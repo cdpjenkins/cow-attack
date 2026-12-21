@@ -1,0 +1,120 @@
+# Cow Attack
+
+Game design and implementation plan · First playable release
+
+**Cow Attack** is a single-screen, top-down arcade shooter inspired by Jeff Minter’s *Llamatron*. Mr Cow, a mutant cow with a gun strapped to his back, can run towards one calf while firing across the field to protect another. That split between movement and aim is the heart of the game.
+
+The MVP delivers the same two playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
+
+## Playing a level
+
+Each level opens on a fixed pasture with all calves and enemies visible. There are no obstacles, reinforcements or scrolling. The player can study the field before pressing Enter to start. A small strip above the field shows level, lives, score, enemies left and calves saved, lost and still in danger.
+
+| Input | Action |
+| --- | --- |
+| Arrow keys or WASD | Walk in eight directions. Opposite inputs cancel and diagonals have the same speed as straight lines. |
+| Mouse | Move a visible crosshair independently of walking. The gun tracks it through a full circle. |
+| Left mouse button | Fire immediately when ready. Hold for continuous fire. |
+| Enter | Start a ready level, advance after a clear or start a fresh run after victory or game over. |
+| Escape | Quit cleanly from any screen. |
+
+Mr Cow stays inside the field. Shots travel in a straight line from the gun towards the crosshair’s position at firing time. They disappear at the boundary or on the first enemy hit. Calves are safe from friendly fire. If the crosshair is exactly over the gun, retain the previous aim, initially right.
+
+### Rescue and threats
+
+Calves wander slowly and independently while play is active. Each calf picks a random direction at the start and a new one every 1–3 seconds. It turns back into the field at an edge. For the MVP, calves neither seek Mr Cow nor flee enemies.
+
+Touching one removes it from danger and awards points. An enemy touching a calf kills it and continues moving. Any live enemy touching Mr Cow costs one life. Both enemy types die in one hit.
+
+| Enemy | Behaviour | How to read it |
+| --- | --- | --- |
+| Stampeder | Pursues Mr Cow directly, trampling calves in its path. | Red wedge pointing along its movement. Draw it away from the herd. |
+| Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. Intercept it or reach the calf first. |
+
+Give Mr Cow a broad, spotted silhouette with horns and a clearly rotating barrel. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use original placeholder sprites throughout the MVP.
+
+### Resolving a frame of play
+
+Run these steps once per simulation tick. On both platforms, use the same ordering for close calls.
+
+1. Read movement, aim and fire. Move Mr Cow and all exposed calves, spawn eligible shots, then move enemies towards their targets using the updated positions.
+2. Advance shots and test their paths against enemies. Remove defeated enemies before resolving contact. For overlapping hits use the first intersection, then spawn order.
+3. If a remaining enemy touches Mr Cow, resolve death immediately and stop the tick. Death takes priority over a level clear.
+4. Rescue calves touching Mr Cow, then remove calves touching enemies. Mr Cow wins a simultaneous rescue. Each calf can be counted only once.
+5. Clear the level when **no enemies and no exposed calves remain**. If enemies die first, collect the remaining calves. If the last calf is lost, finish the fight. Even a level with no survivors can be cleared.
+
+Use circular contact areas for actors. Actors can pass through each other. Keep the invariant `saved + lost + exposed = starting calves` throughout each attempt.
+
+### Lives and scoring
+
+The following values and retry rules are proposed playtest defaults.
+
+- Start a run with three lives and zero points. Each enemy is worth 100 points and each rescue 250. A lost calf earns nothing and costs no life.
+- Award 1,000 extra points once on clear if every starting calf was saved. Show the rescue tally and bonus on the clear screen.
+- Display points as earned. On death, subtract one life and roll the score back to the level-entry total to prevent farming retries. Restore the original layout, calves, enemies and gun cooldown, remove all shots and return to Ready. At zero lives show Game Over instead.
+- Carry score and remaining lives into the next level. Clearing level two shows Victory and the final score. Require a fresh Enter press for each transition.
+
+For example, clearing level one with three kills and two of three calves saved earns 800 points. Saving all three brings the total to 2,050.
+
+## First two levels
+
+Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 playfield. Coordinates below are actor centres measured from the playfield’s top left. Keep starting positions fixed for reproducible testing.
+
+| Level | Mr Cow | Calves | Stampeders | Rustlers |
+| --- | --- | --- | --- | --- |
+| 1 · Home Field | (160,92) | (90,56), (230,56), (160,148) | (20,20), (300,20), (20,164) | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,16), (160,168) | (16,152), (304,152) |
+
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Tune the starting distances until a perfect rescue is achievable on both builds.
+
+Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 24 for Rustlers and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
+
+## Engineering design
+
+The repository starts with a CMake target named `cow_attack` and a C++20 starter in `main.cpp`. Keep that target for desktop. Compile the same gameplay sources for Falcon with a separate cross-build configuration. Confirm the common C++ language subset with a small native build before relying on newer features.
+
+| Component | Responsibility |
+| --- | --- |
+| `src/game/` | Plain C++ state, level tables, fixed-step update, collision, scoring and transitions. No platform headers or wall-clock reads. |
+| `src/view/` | Shared RGB565 palette, bitmap text and drawing order. Draw directly into the supplied buffer and track changed spans for reuse. |
+| `main.cpp` | SDL 3 window, events, timing and rendering. Scale the logical screen with letterboxing and map the mouse through the same viewport. |
+| `src/falcon/` | Native executable, display setup, sprite drawing, keyboard and mouse input, clock and restoration on exit. No SDL dependency. |
+| `tests/` | Headless rule tests and short recorded input sequences with expected state at selected ticks. |
+
+Keep calf movement in a separate shared function so future behaviours can replace wandering without changing rescue, collision or scoring rules. Store each calf’s heading and turn timer in its simulation state. Use the same seeded random generator on both builds. Choose a seed per level, reset it on retry and record it with replay inputs.
+
+Each platform supplies a movement vector, logical crosshair coordinates, fire state and button edges. Preserve short clicks between ticks. Clamp the crosshair to the field and hide the system pointer during play. On Falcon, accumulate mouse deltas if the input interface supplies relative movement.
+
+Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 8 enemies, 8 calves and 16 shots. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
+
+### Native Falcon feasibility
+
+Use a stock Falcon030 as the provisional performance target. Test a native TOS executable, a low-resolution RGB565 display and procedural sprites early. Record the actual toolchain, RAM, monitor and video mode used. Verify simultaneous diagonal movement, aiming and firing, including key releases. Restore the previous display, pointer and any installed input handlers on normal exit and setup failure.
+
+Measure update and draw time separately with the busiest layout and a full shot pool. Aim for 25 presented frames per second within a 40 ms frame budget. If rendering runs over budget, first reduce redraw work and decorative effects. Preserve simulation speed and rules. Use emulation for quick iteration and verify responsiveness and timing on hardware before claiming hardware performance.
+
+## Implementation plan
+
+See [README.md](README.md) for build instructions and measured results. The remaining checks are new-player feedback and physical hardware validation. Each milestone ends with a playable or testable result. Keep both builds working after the first milestone.
+
+- [x] **1. Prove both platform paths.** Replace the sample program with an SDL 3 loop and create the Falcon cross-build. On each, move a placeholder cow, aim a crosshair and fire while walking diagonally. Confirm clean exit, record build commands and measure the Falcon rendering budget.
+- [x] **2. Build Home Field.** Add the shared tick, contact tests, shot pool, Stampeder pursuit, random calf wandering and calf outcomes. Run the first layout on both platforms. Demonstrate a rescue, a trampled calf, a last-moment shot and a player death.
+- [x] **3. Complete the run.** Add Ready, Playing, Level Clear, Victory and Game Over states. Implement score rollback, bonuses, lives and retries. Add Rustlers and Split Herd. Verify that both winning and exhausting all lives lead to a fresh playable run.
+- [ ] **4. Make outcomes readable.** Add the shared sprites, HUD and event markers. Test both layouts with a new player. Check that they can tell which calf is threatened, why a bonus was missed and what remains before the level clears.
+- [ ] **5. Verify and package.** Run the checks below, tune both layouts and repeat performance measurements. Provide desktop build instructions, a native Falcon executable with required assets, launch instructions and a record of tested configurations.
+
+### Release checks
+
+| Check | Expected result |
+| --- | --- |
+| Walk diagonally while firing backwards at a moving target | Constant walking speed, independent aim, no stuck keys or disappearing crosshair. |
+| Watch calves from Ready through play and a retry | Calves wait for Enter, wander slowly in independent directions and stay inside the field. A retry repeats the initial movement with the same seed. |
+| Kill the final enemy with one exposed calf | Play continues until the calf is rescued. |
+| Lose one calf or all calves | No life deducted. Clear when all other objectives are resolved, without the bonus. |
+| Rescue every calf before the last kill | Clear on the last kill and award the bonus exactly once. |
+| Shoot an enemy on a contact tick or reach a calf alongside a Rustler | The shot prevents contact damage. A simultaneous rescue counts as saved. |
+| Die after scoring on level two | Lose one life, keep level-one points and restart level two with its original population. |
+| Replay identical seeds and tick inputs on both builds | Positions, shot hits, calf counts, lives, score and transitions agree at checkpoints. |
+| Finish a run and quit on each platform | Victory and game over both allow replay. Quitting restores the host environment. |
+
+The first playtest should answer whether protecting distant calves while moving feels rewarding, whether Rustlers give enough warning and whether aiming feels precise on Falcon. Defer power-ups, extra enemies, procedural levels, audio, persistent scores and elaborate visual effects until that loop works.

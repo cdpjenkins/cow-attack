@@ -1,0 +1,18 @@
+CROSS ?= m68k-atari-mintelf-
+SOURCES = src/game/game.cpp src/view/view.cpp src/falcon/main.cpp
+OBJECTS = $(patsubst %.cpp,build-falcon/%.o,$(SOURCES))
+# Link with the base runtime. The 020-060 runtime requires an external FPU.
+build-falcon/COW.PRG: $(OBJECTS)
+	$(CROSS)g++ -s $^ -o $@
+build-falcon/%.o: %.cpp src/game/game.hpp src/view/view.hpp Makefile.falcon
+	mkdir -p $(@D)
+	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -c $< -o $@
+
+build-falcon/REPLAY.PRG: build-falcon/tests/replay.o build-falcon/src/game/game.o
+	$(CROSS)g++ -s $^ -o $@
+
+build-falcon/PROFILE.PRG: build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/view/view.o
+	$(CROSS)g++ -s $^ -o $@
+build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp Makefile.falcon
+	mkdir -p $(@D)
+	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -DCOW_PROFILE -Isrc -c $< -o $@
