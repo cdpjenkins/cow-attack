@@ -1,9 +1,25 @@
 #!/bin/sh
 # Package the local Homebrew SDL build for Finder.
 set -eu
-app="build/Cow Attack.app"
-contents="$app/Contents"
 sdl="$(brew --prefix sdl3)"
+target="build/Cow Attack.app"
+stage=$(mktemp -d build/.package.XXXXXXXX)
+app="$stage/Cow Attack.app"
+contents="$app/Contents"
+
+# Stage on the same filesystem so publishing only needs directory renames.
+cleanup() {
+    if [ -d "$stage/previous.app" ] && [ ! -e "$target" ]; then
+        mv "$stage/previous.app" "$target" || {
+            echo "Previous app preserved at $stage/previous.app" >&2
+            return 1
+        }
+    fi
+    rm -rf "$stage"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
 mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources"
 cp build/cow_attack "$contents/MacOS/cow_attack"
 cp "$sdl/lib/libSDL3.0.dylib" "$contents/Frameworks/"
@@ -24,3 +40,9 @@ install_name_tool -change "$dep" '@executable_path/../Frameworks/libSDL3.0.dylib
 codesign --force --deep --sign - "$app"
 codesign --verify --deep "$app"
 SDL_VIDEODRIVER=dummy "$bin" --smoke
+
+# Only replace the existing bundle once the new one passes every check.
+if [ -e "$target" ]; then
+    mv "$target" "$stage/previous.app"
+fi
+mv "$app" "$target"
