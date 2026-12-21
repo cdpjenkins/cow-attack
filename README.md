@@ -36,13 +36,15 @@ hatari --machine falcon --monitor vga --tos "$HOME/Dropbox/AtariST/TOS/emutos-10
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays both levels via normal inputs from seed 1 and writes checkpoints to build/REPLAY.TXT.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays both levels via normal inputs from seed 1 and writes checkpoints every eight ticks to `build/REPLAY.TXT`. CTest checks all 32 checkpoints against [the reference trace](tests/replay.expected), as well as the final victory, lives and score.
+
+After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 
 ```sh
 make -f Makefile.falcon build-falcon/REPLAY.PRG build-falcon/PROFILE.PRG
 ```
 
-Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the desktop trace using `cmp build/REPLAY.TXT build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
+Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
 
 ### MVP test record
 
