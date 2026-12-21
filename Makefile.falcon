@@ -16,3 +16,5 @@ build-falcon/PROFILE.PRG: build-falcon/profile.o build-falcon/src/game/game.o bu
 build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -DCOW_PROFILE -Isrc -c $< -o $@
+
+build-falcon/src/falcon/main.o build-falcon/profile.o: src/falcon/ikbd.hpp
