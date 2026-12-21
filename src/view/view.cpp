@@ -98,6 +98,15 @@ void Canvas::render(const Game &g) {
             box(x + 2, y - 1, 1, 2, ink);
             box(x - 2, y + 1, 5, 2, pink);
         }
+    for (const auto &f : g.foes)
+        if (const Calf *target = g.targetCalf(f)) {
+            auto [x, y] = target->pos.pixels();
+            // Keep the warning inside the pasture even at the top edge.
+            int top = y + hud + (y < 15 ? 6 : -13);
+            box(x - 2, top - 1, 5, 9, ink);
+            box(x - 1, top, 3, 4, violet);
+            box(x - 1, top + 5, 3, 2, white);
+        }
     for (auto &f : g.foes)
         if (f.alive) {
             auto [x, y] = f.pos.pixels();
@@ -148,22 +157,31 @@ void Canvas::render(const Game &g) {
     for (auto &e : g.effects)
         if (e.ticks) {
             auto p = e.pos.pixels();
-            int a = p.x, b = p.y + hud - 15 + e.ticks;
+            int a = p.x, b = p.y + hud;
+            if (e.saved)
+                b = maxI(hud + 5, b - 15 + e.ticks);
+            // Fade through fixed RGB565 shades to avoid per-pixel blending.
+            constexpr int fade[] = {0x426b, 0x726b, 0xa26b, 0xca6a, coral};
             if (e.saved) {
                 box(a - 4, b, 9, 1, gold);
                 box(a, b - 4, 1, 9, gold);
             }
             for (int k = -1; k <= 1; k += 2)
-                line(a - 3, b - 3 * k, 6, 6 * k, e.saved ? gold : coral);
+                line(a - 3, b - 3 * k, 6, 6 * k, e.saved ? gold : fade[(e.ticks - 1) / 3]);
         }
     if (g.phase == Phase::Ready) {
         box(77, 42, 166, 23, mint);
         box(78, 43, 164, 21, ink);
         text(101, 46, "COW ATTACK", gold, 3);
         text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", white, 2);
-        box(68, 125, 184, 30, ink);
-        text(79, 130, "WASD OR ARROWS   MOUSE TO AIM   LEFT FIRE", white);
-        text(105, 140, "ENTER TO START", mint, 2);
+        box(68, 120, 184, 27, ink);
+        if (g.level == 1)
+            text(84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", violet);
+        else
+            text(78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", white);
+        text(105, 134, "ENTER TO START", mint, 2);
+        if (g.level == 0)
+            text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", white);
     } else if (g.phase != Phase::Playing) {
         const char *title = g.phase == Phase::Over    ? "GAME OVER"
                             : g.phase == Phase::Clear ? "FIELD CLEAR"
@@ -176,10 +194,16 @@ void Canvas::render(const Game &g) {
         box(54, 70, 212, 72, ink);
         text(162 - 8 * n, 77, title, gold, 4);
         if (g.phase != Phase::Over) {
-            text(102, 107, "SAVED", white);
-            number(126, 107, g.saved, 1, mint);
-            text(144, 107, "RESCUE BONUS", white);
-            number(198, 107, g.lost ? 0 : 1000, 4, gold);
+            text(98, 103, "SAVED", white);
+            number(122, 103, g.saved, 1, mint);
+            text(146, 103, "LOST", white);
+            number(166, 103, g.lost, 1, g.lost ? pink : white);
+            text(186, 103, "BONUS", white);
+            number(210, 103, g.lost ? 0 : 1000, g.lost ? 1 : 4, gold);
+            if (g.lost)
+                text(92, 114, "SAVE EVERY CALF FOR THE 1000 BONUS", pink);
+            else
+                text(132, 114, "PERFECT RESCUE", mint);
         } else
             text(118, 107, "THE HERD NEEDS YOU", pink);
         text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", mint, 2);
@@ -217,8 +241,19 @@ void Canvas::render(const Game &g) {
     number(192, 5, g.saved, 1, white);
     text(208, 5, "LOST", pink);
     number(230, 5, g.lost, 1, white);
-    text(247, 5, "IN DANGER", gold);
-    number(289, 5, g.exposed(), 1, white);
+    int exposed = g.exposed();
+    if (prevEnemies > 0 && exposed == 0) {
+        text(242, 5, "SHOOT", gold);
+        number(266, 5, prevEnemies, 1, white);
+        text(274, 5, prevEnemies == 1 ? "FOE" : "FOES", gold);
+    } else if (prevEnemies == 0 && exposed > 0) {
+        text(242, 5, "RESCUE", gold);
+        number(270, 5, exposed, 1, white);
+        text(278, 5, exposed == 1 ? "CALF" : "CALVES", gold);
+    } else {
+        text(247, 5, "IN DANGER", gold);
+        number(289, 5, exposed, 1, white);
+    }
     for (int i = 0; i < hud; ++i) {
         left[i] = width;
         right[i] = 0;

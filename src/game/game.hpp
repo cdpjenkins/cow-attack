@@ -46,6 +46,7 @@ struct Game {
     Effect effects[maxCalves]{};
     explicit Game(uint32_t initial = 1);
     void tick(Input input);
+    const Calf *targetCalf(const Foe &foe) const;
     int enemies() const;
     int exposed() const;
     void load();

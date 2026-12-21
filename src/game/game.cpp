@@ -90,7 +90,27 @@ int Game::exposed() const {
         n += c.alive;
     return n;
 }
+// Share the pursuit rule with the warning marker, including spawn-order ties.
+const Calf *Game::targetCalf(const Foe &foe) const {
+    if (!foe.alive || !foe.rustler)
+        return nullptr;
+    const Calf *target = nullptr;
+    int best = 0x7fffffff;
+    for (const auto &c : calves) {
+        if (!c.alive)
+            continue;
+        int distance = square(c.pos - foe.pos);
+        if (distance < best) {
+            best = distance;
+            target = &c;
+        }
+    }
+    return target;
+}
 void Game::tick(Input in) {
+    for (auto &e : effects)
+        if (e.ticks)
+            --e.ticks;
     aim = in.aim;
     if (phase != Phase::Playing) {
         if (!in.enter)
@@ -108,9 +128,6 @@ void Game::tick(Input in) {
         }
         return;
     }
-    for (auto &e : effects)
-        if (e.ticks)
-            --e.ticks;
     player = player + motion(at(32 * in.dx, 32 * in.dy), walk);
     player.x = clamp(player.x, body * scale, (width - body) * scale);
     player.y = clamp(player.y, body * scale, (height - body) * scale);
@@ -132,17 +149,8 @@ void Game::tick(Input in) {
     }
     for (auto &f : foes)
         if (f.alive) {
-            Point target = player;
-            int best = 0x7fffffff;
-            if (f.rustler)
-                for (auto &c : calves)
-                    if (c.alive) {
-                        int distance = square(c.pos - f.pos);
-                        if (distance < best) {
-                            best = distance;
-                            target = c.pos;
-                        }
-                    }
+            const Calf *calf = targetCalf(f);
+            Point target = calf ? calf->pos : player;
             f.velocity = motion(target - f.pos, f.rustler ? hunt : charge);
             f.pos = f.pos + f.velocity;
         }

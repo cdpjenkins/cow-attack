@@ -14,7 +14,48 @@ static Game playing() {
     g.tick({.enter = true});
     return g;
 }
+static void checkWarnings() {
+    Game g;
+    g.level = 1;
+    g.load();
+    CHECK(!g.targetCalf(g.foes[0]));
+    CHECK(g.targetCalf(g.foes[2]) == &g.calves[2]);
+    CHECK(g.targetCalf(g.foes[3]) == &g.calves[3]);
+    auto &rustler = g.foes[2];
+    rustler.pos = at(160, 60);
+    g.calves[2].alive = g.calves[3].alive = false;
+    CHECK(g.targetCalf(rustler) == &g.calves[0]);
+    g.calves[0].alive = false;
+    CHECK(g.targetCalf(rustler) == &g.calves[1]);
+    rustler.alive = false;
+    CHECK(!g.targetCalf(rustler));
+    rustler.alive = true;
+    g.calves[1].alive = false;
+    CHECK(!g.targetCalf(rustler));
+}
+
+static void checkMarkers() {
+    Game g = playing();
+    g.foes[0].pos = g.calves[0].pos;
+    g.calves[1].pos = g.player;
+    g.tick({});
+    CHECK(g.effects[0].ticks && !g.effects[0].saved);
+    CHECK(g.effects[1].ticks && g.effects[1].saved);
+    for (auto &f : g.foes)
+        f.alive = false;
+    g.calves[2].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Clear && g.effects[2].ticks);
+    for (int i = 0; i < 15; ++i)
+        g.tick({});
+    for (const auto &effect : g.effects)
+        CHECK(!effect.ticks);
+    CHECK(g.phase == Phase::Clear && g.saved == 2 && g.lost == 1 && g.score == 500);
+}
+
 int main() {
+    checkWarnings();
+    checkMarkers();
     Game g = playing();
     g.tick({.dx = 1, .dy = 1, .aim = at(0, 0), .fire = true});
     CHECK(g.player.x > 160 * scale && g.shots[0].velocity.x < 0);

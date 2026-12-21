@@ -29,7 +29,7 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Enemy | Behaviour | How to read it |
 | --- | --- | --- |
 | Stampeder | Pursues Mr Cow directly, trampling calves in its path. | Red wedge pointing along its movement. Draw it away from the herd. |
-| Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. Intercept it or reach the calf first. |
+| Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. A purple exclamation mark identifies the calf it is chasing, including on Ready. Intercept it or reach the calf first. |
 
 Give Mr Cow a broad, spotted silhouette with horns and a clearly rotating barrel. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use original placeholder sprites throughout the MVP.
 
@@ -100,8 +100,20 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **1. Prove both platform paths.** Replace the sample program with an SDL 3 loop and create the Falcon cross-build. On each, move a placeholder cow, aim a crosshair and fire while walking diagonally. Confirm clean exit, record build commands and measure the Falcon rendering budget.
 - [x] **2. Build Home Field.** Add the shared tick, contact tests, shot pool, Stampeder pursuit, random calf wandering and calf outcomes. Run the first layout on both platforms. Demonstrate a rescue, a trampled calf, a last-moment shot and a player death.
 - [x] **3. Complete the run.** Add Ready, Playing, Level Clear, Victory and Game Over states. Implement score rollback, bonuses, lives and retries. Add Rustlers and Split Herd. Verify that both winning and exhausting all lives lead to a fresh playable run.
-- [ ] **4. Make outcomes readable.** Add the shared sprites, HUD and event markers. Test both layouts with a new player. Check that they can tell which calf is threatened, why a bonus was missed and what remains before the level clears.
+- [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
+  - [ ] Validate readability with a new player on both layouts using the playtest below.
 - [ ] **5. Verify and package.** Run the checks below, tune both layouts and repeat performance measurements. Provide desktop build instructions, a native Falcon executable with required assets, launch instructions and a record of tested configurations.
+
+### First-time player check
+
+Let a new player try both layouts using only the on-screen instructions. Record their first answer to each question before offering help.
+
+| When | Ask | What to look for |
+| --- | --- | --- |
+| Home Field, after a calf encounter | What happened to that calf? | They distinguish a rescue from a loss using the star, fading X or counters. |
+| One objective remains | What do you need to do to finish? | They identify the remaining enemies or calves and the correct count. Try both completion orders. |
+| Results after a loss | How could you earn the bonus? | They explain that every calf must survive and be rescued. |
+| Split Herd, before pressing Enter | Which calves are in danger first? | They identify both marked calves and can explain what the purple claws will do. |
 
 ### Release checks
 
