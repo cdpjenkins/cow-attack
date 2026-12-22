@@ -10,13 +10,22 @@ add_custom_command(OUTPUT "${atlas}"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites/manifest.json" "${atlas}"
     DEPENDS tools/sprites.py assets/sprites/manifest.json ${sheets}
     VERBATIM)
-add_library(cow_core src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
+file(GLOB recordings CONFIGURE_DEPENDS assets/audio/*.wav)
+set(samples "${CMAKE_CURRENT_BINARY_DIR}/sounds.inc")
+add_custom_command(OUTPUT "${samples}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.py" "${samples}"
+    DEPENDS tools/sounds.py ${recordings}
+    VERBATIM)
+add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(cow_attack main.cpp)
 target_link_libraries(cow_attack PRIVATE cow_core SDL3::SDL3)
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(audio_tests tests/audio.cpp)
+    target_link_libraries(audio_tests PRIVATE cow_core)
+    add_test(NAME audio COMMAND audio_tests)
     add_executable(cow_frames EXCLUDE_FROM_ALL tests/frames.cpp)
     target_link_libraries(cow_frames PRIVATE cow_core)
     add_executable(sprite_tests tests/sprites.cpp)
@@ -37,5 +46,5 @@ if(BUILD_TESTING)
     add_test(NAME replay COMMAND "${CMAKE_COMMAND}"
         "-DREPLAY=$<TARGET_FILE:cow_replay>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay.cmake")
     add_test(NAME desktop COMMAND cow_attack --smoke)
-    set_tests_properties(desktop PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+    set_tests_properties(desktop PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
 endif()

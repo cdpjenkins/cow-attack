@@ -110,6 +110,7 @@ const Calf *Game::targetCalf(const Foe &foe) const {
     return target;
 }
 void Game::tick(Input in) {
+    sounds = 0;
     ++poseAge;
     death.advance();
     extraLife.advance();
@@ -142,6 +143,7 @@ void Game::tick(Input in) {
     // Count full intervals since contact. Resume input on the reward tick.
     if (grazing && --grazing == 0) {
         ++lives;
+        sounds |= ExtraLife;
         extraLife = {player, 0};
     }
     if (grazing)
@@ -158,6 +160,7 @@ void Game::tick(Input in) {
     if (grass.available && lives < maxLives && touches(player, grass.pos, body + 5)) {
         grass.available = false;
         grazing = hz;
+        sounds |= Chewing;
         walking = false;
         poseAge = 0;
         facing = grass.pos - player;
@@ -174,6 +177,7 @@ void Game::tick(Input in) {
         for (auto &s : shots)
             if (!s.active) {
                 s = {player, direction, true};
+                sounds |= Plasma;
                 flashAge = 0;
                 cooldown = hz / 5;
                 break;
@@ -206,6 +210,7 @@ void Game::tick(Input in) {
                     }
                 }
             if (hit) {
+                sounds |= Explosion;
                 blasts[hit - foes] = {hit->pos, 0};
                 hit->alive = false;
                 score += hit->type == FoeType::Snake ? 200 : hit->type == FoeType::Dog ? 150 : 100;
@@ -218,6 +223,7 @@ void Game::tick(Input in) {
     for (auto &f : foes)
         if (f.alive && touches(player, f.pos, 2 * body)) {
             --lives;
+            sounds = lives ? DeathCry : GameOver;
             Point impact = player;
             lastFacing = facing;
             // A retry resets the herd but never replaces a bitten tuft.
@@ -229,6 +235,11 @@ void Game::tick(Input in) {
                 phase = Phase::Over;
             return;
         }
+    // Share one gallop rhythm across nearby Stampeders.
+    if (fieldAge % 12 == 1)
+        for (const auto &f : foes)
+            if (f.alive && f.type == FoeType::Stampeder && touches(player, f.pos, 64))
+                sounds |= Hooves;
     for (int i = 0; i < maxCalves; ++i) {
         Calf &c = calves[i];
         if (!c.alive)
@@ -238,6 +249,8 @@ void Game::tick(Input in) {
         for (auto &f : foes) {
             if (!f.alive || !touches(f.pos, c.pos, body + calfRadius))
                 continue;
+            if (!rescue && !trampled && f.type == FoeType::Dog)
+                sounds |= Bark;
             trampled = true;
             if (!rescue && f.type == FoeType::Snake && f.snake.state == SnakeState::Striking) {
                 f.snake.state = SnakeState::Eating;
@@ -248,16 +261,22 @@ void Game::tick(Input in) {
         if (!rescue && !trampled)
             continue;
         if (rescue) {
+            sounds |= Rescue;
             ++saved;
             score += 250;
-        } else
+        } else {
             ++lost;
+            sounds |= Bleat;
+        }
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
     if (!grazing && !exposed() && !enemies()) {
-        if (!lost)
+        if (!lost) {
             score += 1000;
+            sounds |= Perfect;
+        }
+        sounds |= Moo;
         phase = level + 1 == levelCount ? Phase::Victory : Phase::Clear;
     }
 }

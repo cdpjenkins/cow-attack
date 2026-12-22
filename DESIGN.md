@@ -49,6 +49,10 @@ Run these steps once per simulation tick. On both platforms, use the same orderi
 
 Use circular contact areas for actors. Actors can pass through each other. Keep the invariant `saved + lost + exposed = starting calves` throughout each attempt.
 
+### Sound cues
+
+Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. A 160 ms zap fits between shots. A short explosion confirms a kill. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
+
 ### Grazing
 
 In Lunch Break, a tuft at (124,92) lies on the way to the western calf. Only Mr Cow interacts with it. Below nine lives, contact commits him to eating for 25 ticks. He can aim but cannot move or shoot. The rest of the field stays active. After one second he gains a life and immediately resumes control. A death during grazing costs a life and forfeits the reward.
@@ -143,4 +147,4 @@ Let a new player try both layouts using only the on-screen instructions. Record 
 | Replay identical seeds and tick inputs on both builds | Positions, shot hits, calf counts, lives, score and transitions agree at checkpoints. |
 | Finish a run and quit on each platform | Victory and game over both allow replay. Quitting restores the host environment. |
 
-The first playtest should answer whether protecting distant calves while moving feels rewarding, whether Rustlers give enough warning and whether aiming feels precise on Falcon. Defer power-ups, extra enemies, procedural levels, audio, persistent scores and elaborate visual effects until that loop works.
+The first playtest should answer whether protecting distant calves while moving feels rewarding, whether Rustlers give enough warning and whether aiming feels precise on Falcon. Defer power-ups, extra enemies, procedural levels, persistent scores and elaborate visual effects until that loop works.

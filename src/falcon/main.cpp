@@ -1,5 +1,6 @@
 #include "view/view.hpp"
 #include "ikbd.hpp"
+#include "audio.hpp"
 #include <mint/osbind.h>
 #include <mint/falcon.h>
 #include <stdio.h>
@@ -40,6 +41,7 @@ void play(uint16_t *memory, int rows) {
     int page = 1;
     decltype(Setexc(0x46, acia)) old{};
     handoff([&] { old = Setexc(0x46, acia); });
+    FalconAudio audio(game.sounds);
     uint32_t next = now();
     auto &keys = ikbd.keys;
 #ifdef COW_PROFILE
@@ -75,6 +77,7 @@ void play(uint16_t *memory, int rows) {
 #endif
         do {
             game.tick(input);
+            audio.play(game.sounds);
             input.enter = false;
             input.fire = ikbd.held;
             next += 200 / hz;

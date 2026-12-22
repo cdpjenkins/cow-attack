@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include "view/view.hpp"
+#include "desktop/audio.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -22,6 +23,10 @@ static int play(SDL_Renderer *renderer, bool smoke) {
     Canvas canvas;
     canvas.init(pixels);
     Game game(SDL_GetTicksNS());
+    DesktopAudio audio;
+    if (smoke && !audio.ready())
+        return error();
+    audio.play(game.sounds);
     Input in;
     Uint64 next = SDL_GetTicks();
     int frames = 0;
@@ -63,6 +68,7 @@ static int play(SDL_Renderer *renderer, bool smoke) {
         do {
             in.fire |= (buttons & SDL_BUTTON_LMASK) != 0;
             game.tick(in);
+            audio.play(game.sounds);
             in.enter = in.fire = false;
             next += 1000 / hz;
         } while (next <= now);

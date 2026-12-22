@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "audio/mixer.hpp"
 
 namespace cow {
 constexpr int width = 320, height = 184, hud = 16, scale = 256, hz = 25;
@@ -64,6 +65,7 @@ struct Grass {
     bool available = false;
 };
 struct Game {
+    unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
     Grass grass{};
     int grazing = 0;
     VisualEvent extraLife{};

@@ -1,0 +1,103 @@
+#include "game/game.hpp"
+#include <cstdio>
+using namespace cow;
+#define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "Failed: %s\n", #expr); return 1; } } while (0)
+
+int main() {
+    Game g;
+    CHECK(g.sounds == Moo);
+    g.tick({.enter = true});
+    CHECK(!g.sounds);
+    g.calves[0].pos = g.player;
+    g.tick({});
+    CHECK(g.sounds == Rescue);
+    g.tick({});
+    CHECK(!g.sounds);
+    g.level = 2;
+    g.load();
+    g.tick({.enter = true});
+    g.calves[0].pos = g.foes[0].pos;
+    g.tick({});
+    CHECK(g.sounds == (Bark | Bleat) && g.lost == 1);
+    g.tick({});
+    CHECK(!g.sounds);
+    g.level = 3;
+    g.load();
+    g.tick({.enter = true});
+    g.tick({});
+    CHECK(g.sounds == Hiss);
+    Game striking = g;
+    for (int i = 0; i < 12; ++i)
+        striking.tick({});
+    CHECK(striking.sounds & Snap);
+    g.tick({});
+    CHECK(!g.sounds);
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Clear && g.sounds == (Moo | Rescue | Perfect));
+    g.tick({});
+    CHECK(!g.sounds);
+    g.level = 4;
+    g.load();
+    g.tick({.enter = true});
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.alive = false;
+    g.tick({});
+    CHECK(g.phase == Phase::Victory && g.sounds == (Moo | Perfect));
+    g.tick({.enter = true});
+    CHECK(g.phase == Phase::Ready && g.sounds == Moo);
+
+    g.tick({.enter = true});
+    g.foes[0].pos = g.player + at(20, 0);
+    g.tick({.fire = true});
+    CHECK(g.sounds == (Plasma | Hooves));
+    g.tick({.fire = true});
+    CHECK(g.sounds == Explosion);
+    g.level = 4;
+    g.load();
+    g.tick({.enter = true});
+    g.player = g.grass.pos;
+    g.tick({.fire = true});
+    CHECK(g.sounds == Chewing);
+    Game grazing = g;
+    for (int i = 0; i < hz; ++i)
+        grazing.tick({});
+    CHECK(grazing.sounds & ExtraLife);
+    g.tick({.fire = true});
+    CHECK(!g.sounds);
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.sounds == DeathCry);
+    g.tick({.enter = true});
+    g.lives = 1;
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.sounds == GameOver);
+
+    for (unsigned cue = Moo; cue <= Perfect; cue *= 2) {
+        Mixer mixer;
+        mixer.trigger(cue);
+        int last = 0;
+        for (int i = 0; i < 4 * sampleRate; ++i) {
+            int16_t pair[2];
+            mixer.render(pair, 1, true);
+            CHECK(pair[0] == pair[1]);
+            if (pair[0])
+                last = i;
+        }
+        CHECK(last > sampleRate / 10 && last < 3 * sampleRate);
+        if (cue == Plasma)
+            CHECK(last < sampleRate / 5);
+        if (cue == Chewing)
+            CHECK(last < sampleRate);
+        if (cue == Hiss)
+            CHECK(last <= 12 * sampleRate / hz);
+        if (cue == Rescue)
+            CHECK(last < 2 * sampleRate);
+    }
+}

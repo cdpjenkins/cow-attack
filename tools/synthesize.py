@@ -1,0 +1,137 @@
+"""Regenerate the synthesized arcade WAV masters with Python 3."""
+from math import exp, sin, tanh, tau
+from pathlib import Path
+from random import Random
+import struct
+import wave
+
+RATE = 44100
+ROOT = Path(__file__).resolve().parents[1] / 'assets/audio'
+
+
+def sweep(t, base, drop, decay):
+    # Integral of a frequency that falls exponentially towards base.
+    return tau * (base * t + drop * decay * (1 - exp(-t / decay)))
+
+
+def plasma(t, noise):
+    phase = sweep(t, 145, 1550, .032)
+    core = sin(phase + .62 * sin(phase * 2.01)) + .34 * sin(phase * 1.012)
+    return core * exp(-24 * t) + .45 * noise * exp(-175 * t)
+
+
+def explosion():
+    low = mid = 0
+
+    def render(t, noise):
+        nonlocal low, mid
+        low += .033 * (noise - low)
+        mid += .31 * (noise - mid)
+        boom = sin(sweep(t, 54, 164, .028)) * exp(-11 * t)
+        debris = 6 * low + 1.3 * mid * exp(-9 * t) + noise * exp(-55 * t)
+        return tanh(1.5 * boom + debris * exp(-7 * t)) * exp(-3 * t)
+    return render
+
+
+def chewing():
+    rng = Random(753)
+    snaps = []
+    for bite in (.012, .325, .657):
+        for _ in range(17):
+            snaps.append((bite + .135 * rng.random() ** 2, rng.uniform(700, 5100),
+                          rng.uniform(.002, .013), rng.uniform(.1, .45)))
+    low = 0
+
+    def render(t, noise):
+        nonlocal low
+        low += .16 * (noise - low)
+        value = 0
+        for bite in (.012, .325, .657):
+            age = t - bite
+            if 0 <= age < .28:
+                crunch = (.32 * noise + 2 * low) * exp(-15 * age)
+                chew = sin(sweep(age, 110, 290, .052)) * .16 * exp(-10 * age)
+                value += (crunch + chew) * min(1, age * 230)
+        for start, pitch, decay, gain in snaps:
+            age = t - start
+            if 0 <= age < .06:
+                value += gain * sin(tau * pitch * age) * exp(-age / decay)
+        return tanh(value)
+    return render
+
+
+def save(name, duration, render):
+    rng = Random(83)
+    count = round(duration * RATE)
+    data = [render(i / RATE, rng.uniform(-1, 1)) * min(1, i / 48, (count - i - 1) / 700)
+            for i in range(count)]
+    gain = 26000 / max(map(abs, data))
+    with wave.open(str(ROOT / (name + '.wav')), 'wb') as wav:
+        wav.setparams((1, 2, RATE, 0, 'NONE', 'NONE'))
+        wav.writeframes(struct.pack(f'<{count}h', *(round(x * gain) for x in data)))
+
+
+def pitched_moo(start, speed, fall, vibrato):
+    with wave.open(str(ROOT / 'moo.wav'), 'rb') as wav:
+        assert wav.getparams()[:3] == (1, 2, RATE)
+        source = struct.unpack(f'<{wav.getnframes()}h', wav.readframes(wav.getnframes()))
+    position = start * RATE
+
+    def render(t, noise):
+        nonlocal position
+        i = int(position)
+        value = source[i] + (position - i) * (source[i + 1] - source[i])
+        position += speed - fall * t + vibrato * sin(tau * 7 * t)
+        return value * min(1, t * 30)
+    return render
+
+
+def hoofbeats(t, noise):
+    value = 0
+    for beat, pitch, gain in [(0, 152, .8), (.086, 203, .55), (.207, 125, 1)]:
+        age = t - beat
+        if age >= 0:
+            thud = sin(sweep(age, pitch, 160, .009)) * exp(-32 * age)
+            clop = (noise + sin(tau * 750 * age)) * exp(-125 * age)
+            value += gain * (thud + .5 * clop)
+    return value
+
+
+def snap(t, noise):
+    air = noise * sin(32 * t) * exp(-32 * t)
+    age = t - .038
+    if age < 0:
+        return air
+    return air + (noise + sin(sweep(age, 480, 2650, .003))) * exp(-100 * age)
+
+
+def melody(notes, spacing, bell=False):
+    def render(t, noise):
+        value = 0
+        for i, pitch in enumerate(notes):
+            age = t - i * spacing
+            if age < 0:
+                continue
+            phase = tau * pitch * age
+            if bell:
+                tone = sin(phase) + .8 * sin(phase * 1.484) + .35 * sin(phase * 2.73)
+                tone += noise * exp(-160 * age)
+            else:
+                tone = sin(phase) + .25 * sin(phase * 2)
+            decay = 8 if i == len(notes) - 1 else 16
+            value += tone * min(1, age * 450) * exp(-decay * age)
+        return value
+    return render
+
+
+if __name__ == '__main__':
+    save('plasma', .16, plasma)
+    save('explosion', .46, explosion())
+    save('chewing', .96, chewing())
+    save('death', 1.18, pitched_moo(.88, 1.58, .96, .075))
+    save('gameover', 2.8, pitched_moo(.64, .86, .105, .008))
+    save('bleat', .48, pitched_moo(1.06, 3.25, 1.8, .24))
+    save('hooves', .40, hoofbeats)
+    save('snap', .14, snap)
+    save('life', .57, melody([659, 831, 1319], .10))
+    save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

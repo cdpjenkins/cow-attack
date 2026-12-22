@@ -12,6 +12,16 @@ In **Lunch Break**, touch the bright green tuft for an extra life. Mr Cow spends
 
 The [sprite guide](SPRITES.md) covers the original South Devon artwork, animation manifest, editing workflow and Hatari measurements. Both builds generate the sprite tables automatically from [RGBA PNG sheets](assets/sprites/) using Python 3.8+ with only its standard library. The packaged game needs no external art files.
 
+## Sound
+
+A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
+
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+
+To regenerate all ten derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
+
+Keep the original 44.1 kHz mono WAVs in [assets/audio](assets/audio/). Both builds run [the sample converter](tools/sounds.py) to trim, fade, filter and balance them. The converter pitches the rescue moo up by playing it 1.75 times faster and cuts the hiss to the 480 ms warning. The executable embeds signed 16-bit mono PCM at 24,585 Hz. SDL converts it to the output device format. Falcon DMA plays identical left and right channels from a circular ST RAM buffer.
+
 ## Desktop
 
 Use CMake 3.20 or newer, Python 3.8 or newer, a C++20 compiler and SDL 3 with its CMake package installed. On macOS, Homebrew provides the dependencies via `brew install cmake sdl3`.
@@ -39,7 +49,7 @@ Copy **build-falcon/COW.PRG** to the Falcon and launch it from the desktop with 
 In Hatari, choose Falcon, 4 MiB ST RAM, VGA and a Falcon-compatible ROM, then open COW.PRG as the program to autostart. A command-line Hatari build can run it directly.
 
 ```sh
-hatari --machine falcon --monitor vga --tos "$HOME/Dropbox/AtariST/TOS/emutos-1024k-1.1.1/etos1024k.img" "$PWD/build-falcon/COW.PRG"
+hatari --machine falcon --memsize 4 --monitor vga --tos "$HOME/Dropbox/AtariST/TOS/emutos-1024k-1.1.1/etos1024k.img" "$PWD/build-falcon/COW.PRG"
 ```
 
 ## Packaging both builds
@@ -51,7 +61,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays all five levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 87 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all five levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 87 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

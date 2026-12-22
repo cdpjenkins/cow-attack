@@ -39,7 +39,7 @@ dep=$(otool -L "$bin" | awk '/libSDL3.0.dylib/ {print $1}')
 install_name_tool -change "$dep" '@executable_path/../Frameworks/libSDL3.0.dylib' "$bin"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep "$app"
-SDL_VIDEODRIVER=dummy "$bin" --smoke
+SDL_AUDIO_DRIVER=dummy SDL_VIDEODRIVER=dummy "$bin" --smoke
 
 # Only replace the existing bundle once the new one passes every check.
 if [ -e "$target" ]; then

@@ -31,6 +31,7 @@ void moveSnake(Foe &f, Game &game) {
             roam(f.pos, f.velocity, f.wanderTicks, 6, body, game.random);
             return;
         }
+        game.sounds |= Hiss;
         s = {SnakeState::Preparing, nearest, f.pos, 0};
         f.velocity = {};
         f.wanderTicks = 0;
@@ -39,6 +40,7 @@ void moveSnake(Foe &f, Game &game) {
     case SnakeState::Preparing:
         if (s.age < warning)
             return;
+        game.sounds |= Snap;
         s.state = SnakeState::Striking;
         s.age = 0;
         [[fallthrough]];

@@ -14,7 +14,7 @@ cp build-falcon/COW.PRG "$stage/"
 cat > "$stage/README.TXT" <<'TXT'
 COW ATTACK  /  ATARI FALCON030
 Run COW.PRG from TOS or EmuTOS with a colour monitor and a mouse.
-All artwork is embedded. Avoid MIDI use during play.
+Artwork and sound are embedded. Avoid MIDI use during play.
 
 Enter starts a level, advances or restarts. Escape quits.
 Move with WASD or arrows. Aim with the mouse and hold left to fire.
@@ -28,7 +28,7 @@ sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/README.TXT"
 ditto -c -k --keepParent "build/Cow Attack.app" "$stage/Cow-Attack-macOS.zip"
 ditto -x -k "$stage/Cow-Attack-macOS.zip" "$stage/test"
 codesign --verify --deep --strict "$stage/test/Cow Attack.app"
-SDL_VIDEODRIVER=dummy "$stage/test/Cow Attack.app/Contents/MacOS/cow_attack" --smoke
+SDL_AUDIO_DRIVER=dummy SDL_VIDEODRIVER=dummy "$stage/test/Cow Attack.app/Contents/MacOS/cow_attack" --smoke
 unzip -p "$stage/Cow-Attack-Falcon.zip" COW.PRG > "$stage/test/COW.PRG"
 cmp build-falcon/COW.PRG "$stage/test/COW.PRG"
 mv "$stage"/*.zip build/release/

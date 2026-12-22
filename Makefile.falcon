@@ -1,17 +1,17 @@
 CROSS ?= m68k-atari-mintelf-
-SOURCES = src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp src/falcon/main.cpp
+SOURCES = src/audio/mixer.cpp src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp src/falcon/main.cpp
 OBJECTS = $(patsubst %.cpp,build-falcon/%.o,$(SOURCES))
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 build-falcon/COW.PRG: $(OBJECTS)
 	$(CROSS)g++ -s $^ -o $@
-build-falcon/%.o: %.cpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
+build-falcon/%.o: %.cpp src/audio/mixer.hpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -Ibuild-falcon -c $< -o $@
 
 build-falcon/REPLAY.PRG: build-falcon/tests/replay.o build-falcon/src/game/game.o build-falcon/src/game/foes.o
 	$(CROSS)g++ -s $^ -o $@
 
-build-falcon/PROFILE.PRG: build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
+build-falcon/PROFILE.PRG: build-falcon/src/audio/mixer.o build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
 	$(CROSS)g++ -s $^ -o $@
 build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
 	mkdir -p $(@D)
@@ -28,3 +28,9 @@ build-falcon/src/view/view.o: src/view/actors.hpp
 build-falcon/FRAMES.PRG: build-falcon/tests/frames.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
 	$(CROSS)g++ -s $^ -o $@
 build-falcon/src/game/game.o build-falcon/src/game/foes.o: src/game/movement.hpp
+
+build-falcon/sounds.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
+	mkdir -p $(@D)
+	python3 tools/sounds.py $@
+build-falcon/src/audio/mixer.o: build-falcon/sounds.inc src/audio/mixer.hpp
+build-falcon/src/falcon/main.o build-falcon/profile.o: src/falcon/audio.hpp src/audio/mixer.hpp
