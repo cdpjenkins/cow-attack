@@ -96,7 +96,7 @@ void Canvas::render(const Game &g) {
             // Keep the warning inside the pasture even at the top edge.
             int top = y + hud + (y < 15 ? 6 : -13);
             box(x - 2, top - 1, 5, 9, ink);
-            box(x - 1, top, 3, 4, violet);
+            box(x - 1, top, 3, 4, f.type == FoeType::Dog ? gold : violet);
             box(x - 1, top + 5, 3, 2, white);
         }
     for (const auto &f : g.foes) {
@@ -107,8 +107,10 @@ void Canvas::render(const Game &g) {
             const auto *target = g.targetCalf(f);
             direction = (target ? target->pos : g.player) - f.pos;
         }
-        const Clip &foe = f.rustler ? art::rustler : art::stampeder;
-        sprite(*foe.sample(heading(direction, 8), 0), f.pos.pixels());
+        const Clip &foe = f.type == FoeType::Dog       ? art::dog
+                          : f.type == FoeType::Rustler ? art::rustler
+                                                       : art::stampeder;
+        sprite(*foe.sample(heading(direction, 8), f.gait), f.pos.pixels());
     }
     for (const auto &burst : g.blasts)
         if (auto frame = art::explosion.sample(0, burst.age))
@@ -149,9 +151,14 @@ void Canvas::render(const Game &g) {
         box(77, 42, 166, 23, mint);
         box(78, 43, 164, 21, ink);
         text(101, 46, "COW ATTACK", gold, 3);
-        text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", white, 2);
-        box(68, 120, 184, 27, ink);
-        if (g.level == 1)
+        if (g.level == 2)
+            text(72, 67, "LEVEL 3   OFF THE LEAD", white, 2);
+        else
+            text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", white, 2);
+        box(68, 120, 184, 25, ink);
+        if (g.level == 2)
+            text(82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", gold);
+        else if (g.level == 1)
             text(84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", violet);
         else
             text(78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", white);

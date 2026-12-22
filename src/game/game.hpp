@@ -22,9 +22,14 @@ struct Calf {
     int turns;
     bool alive;
 };
+enum class FoeType { Stampeder, Rustler, Dog };
 struct Foe {
     Point pos, velocity;
-    bool rustler, alive;
+    FoeType type;
+    bool alive;
+    bool fleeing = false;
+    int wanderTicks = 0;
+    unsigned gait = 0;
 };
 struct Shot {
     Point pos, velocity;

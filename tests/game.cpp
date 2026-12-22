@@ -98,7 +98,56 @@ static void checkPointBlankAim() {
     }
 }
 
+static void checkDogs() {
+    Game g;
+    g.level = 2;
+    g.load();
+    for (const auto &foe : g.foes)
+        CHECK(!foe.alive || foe.type == FoeType::Dog);
+    g.tick({.enter = true});
+    auto &dog = g.foes[0];
+    g.foes[1].alive = g.foes[2].alive = false;
+    dog.pos = at(100, 92);
+    g.calves[0].pos = at(136, 92);
+    CHECK(g.targetCalf(dog) == &g.calves[0]);
+    g.tick({});
+    CHECK(!dog.fleeing && dog.velocity.x > 350 && dog.gait == 1);
+    dog.pos = at(112, 92);
+    g.tick({});
+    CHECK(dog.fleeing && dog.velocity.x == -65 * scale / hz && !g.targetCalf(dog) && dog.gait == 3);
+    dog.pos = at(88, 92);
+    g.tick({});
+    CHECK(dog.fleeing);
+    g.tick({});
+    CHECK(!dog.fleeing && g.targetCalf(dog));
+    dog.pos = g.calves[2].pos;
+    g.tick({});
+    CHECK(g.lost == 1 && !g.calves[2].alive && dog.alive);
+    for (auto &calf : g.calves)
+        calf.alive = false;
+    dog.pos = at(10, 10);
+    g.tick({});
+    CHECK(dog.wanderTicks > 0 && !dog.fleeing);
+    for (int i = 0; i < 600; ++i) {
+        g.tick({});
+        CHECK(dog.pos.x >= 6 * scale && dog.pos.x <= (width - 6) * scale);
+        CHECK(dog.pos.y >= 6 * scale && dog.pos.y <= (height - 6) * scale);
+    }
+    dog.pos = at(200, 92);
+    g.tick({});
+    CHECK(dog.fleeing && dog.velocity.x > 0);
+    dog.pos = at(172, 92);
+    g.tick({});
+    CHECK(g.lives == 2 && g.phase == Phase::Ready && g.level == 2);
+    CHECK(!dog.fleeing && !dog.wanderTicks && g.enemies() == 3);
+    g.tick({.enter = true});
+    dog.pos = g.player;
+    g.tick({.fire = true});
+    CHECK(g.score == 150 && !dog.alive && g.lives == 2);
+}
+
 int main() {
+    checkDogs();
     checkPointBlankAim();
     checkFinalObjectives();
     checkWarnings();
@@ -120,7 +169,7 @@ int main() {
     CHECK(g.lives == 3 && g.enemies() == 2 && g.score == 100);
     g = playing();
     g.calves[0].pos = at(168, 92);
-    g.foes[0].rustler = true;
+    g.foes[0].type = FoeType::Rustler;
     g.foes[0].pos = at(176, 92);
     g.tick({});
     CHECK(g.saved == 1 && g.lost == 0);
@@ -167,7 +216,16 @@ int main() {
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Victory && g.score == 2000);
+    CHECK(g.phase == Phase::Clear && g.score == 2000);
+    g.tick({.enter = true});
+    CHECK(g.phase == Phase::Ready && g.level == 2 && g.enemies() == 3 && g.exposed() == 5);
+    g.tick({.enter = true});
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Victory && g.score == 4250);
     g.tick({.enter = true});
     CHECK(g.level == 0 && g.phase == Phase::Ready);
     g = playing();

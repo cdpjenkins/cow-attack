@@ -51,5 +51,12 @@ int main() {
     record(out, g);
     g.tick({.enter = true});
     record(out, g);
+    g.level = 2;
+    g.load();
+    record(out, g);
+    g.tick({.enter = true});
+    for (int i = 0; i < 12; ++i)
+        g.tick({.dy = 1});
+    record(out, g);
     return std::fclose(out) == 0 ? 0 : 1;
 }

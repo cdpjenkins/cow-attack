@@ -20,10 +20,15 @@ static Input steer(const Game &game) {
     for (auto &f : game.foes)
         if (f.alive) {
             auto d = (f.pos - game.player).pixels();
-            int priority = d.x * d.x + d.y * d.y + (f.rustler ? 0 : 100000);
+            int priority = d.x * d.x + d.y * d.y + (f.type == FoeType::Rustler ? 0 : 100000);
             if (priority < best) {
                 best = priority;
-                in.aim = at(f.pos.pixels().x, f.pos.pixels().y);
+                auto p = f.pos.pixels();
+                if (f.type == FoeType::Dog) {
+                    p.x += f.velocity.x * 8 / scale;
+                    p.y += f.velocity.y * 8 / scale;
+                }
+                in.aim = at(p.x, p.y);
                 in.fire = true;
             }
         }
@@ -55,7 +60,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 3 || game.score != 4450)
+    if (game.phase != Phase::Victory || game.lives != 3 || game.score != 7150)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

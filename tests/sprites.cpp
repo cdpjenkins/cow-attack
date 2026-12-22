@@ -90,7 +90,7 @@ static void checkDirections() {
     CHECK(!game.walking && heading(game.facing, 8) == 7);
 }
 static void checkHerd() {
-    for (int level = 0; level < 2; ++level) {
+    for (int level = 0; level < 3; ++level) {
         Game g(7);
         g.level = level;
         g.load();
@@ -103,6 +103,16 @@ static void checkHerd() {
                 Point p = g.targetCalf(g.foes[i])->pos.pixels();
                 CHECK(screen[0][(p.y + hud - 13) * width + p.x] == 0xcaff);
             }
+        if (level == 2) {
+            for (const auto &dog : g.foes) {
+                if (!dog.alive)
+                    continue;
+                const auto *target = g.targetCalf(dog);
+                CHECK(target);
+                auto p = target->pos.pixels();
+                CHECK(screen[0][(p.y + hud - 13) * width + p.x] == 0xfe67);
+            }
+        }
         g.tick({.enter = true});
         for (auto &calf : g.calves)
             calf.pos = g.player;

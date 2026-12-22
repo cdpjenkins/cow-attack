@@ -11,6 +11,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Mr Cow | 16 × 16 | Head and tail are distinct in all eight directions |
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
+| Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
 | Larger enemy | 16 × 16 | Reserved for future designs |
 | Plasma cannon | 16 × 16 | Visible cyan muzzle, independent of body facing |
 | Bullet | 4 × 4 | Bright against the pasture and enemy sprites |
@@ -81,6 +82,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 1 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain eight 320 × 200 frames in big-endian RGB565. They cover both levels, movement, firing, rescue, loss, explosion, hit, death and retry. All 1,024,000 bytes matched. The gameplay trace also matched the existing reference without changing the expected data.
+Run FRAMES.PRG on a writable Hatari drive with at least 2 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain ten 320 × 200 frames in big-endian RGB565. They cover all three levels, movement, firing, rescue, loss, explosion, hit, death and retry. The last two scenes show the dog-only level at Ready and during pursuit and flight. The expected file size is 1,280,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

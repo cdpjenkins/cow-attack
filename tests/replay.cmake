@@ -1,7 +1,7 @@
 # Generate and check the trace together, even when running only this test.
 execute_process(COMMAND "${REPLAY}" RESULT_VARIABLE result)
 if(NOT result STREQUAL "0")
-    message(FATAL_ERROR "Replay failed to complete both levels (result ${result})")
+    message(FATAL_ERROR "Replay failed to complete all levels (result ${result})")
 endif()
 
 set(reference "${CMAKE_CURRENT_LIST_DIR}/replay.expected")
