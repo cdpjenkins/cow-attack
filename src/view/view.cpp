@@ -50,6 +50,41 @@ void Canvas::number(int x, int y, int n, int digits, int color) {
     }
     text(x, y, value, color);
 }
+static void drawSnake(Canvas &canvas, const Foe &foe) {
+    const auto &s = foe.snake;
+    unsigned side = s.lock.x > s.start.x;
+    const Frame *frame = nullptr;
+    switch (s.state) {
+    case SnakeState::Wandering:
+        frame = art::slither.sample(heading(foe.velocity, 8), s.age);
+        break;
+    case SnakeState::Preparing: {
+        frame = art::coil.sample(side, s.age);
+        // Fixed corners mark the original target, even after it moves.
+        auto p = s.lock.pixels();
+        int color = s.age % 4 < 2 ? gold : coral;
+        for (int dx = -1; dx <= 1; dx += 2)
+            for (int dy = -1; dy <= 1; dy += 2) {
+                int x = p.x + 9 * dx, y = maxI(hud, p.y + hud + 9 * dy);
+                canvas.box(x - (dx > 0 ? 3 : 0), y, 4, 1, color);
+                canvas.box(x, y - (dy > 0 ? 3 : 0), 1, 4, color);
+            }
+        break;
+    }
+    case SnakeState::Striking:
+        frame = art::strike.sample(heading(s.lock - s.start, 8), s.age);
+        break;
+    case SnakeState::Recovering:
+        frame = art::rest.sample(side, s.age);
+        break;
+    case SnakeState::Eating:
+        frame = art::eat.sample(side, s.age);
+        break;
+    }
+    if (frame)
+        canvas.sprite(*frame, foe.pos.pixels());
+}
+
 void Canvas::render(const Game &g) {
     for (int y = 0; y < 200; ++y) {
         if (left[y] >= right[y])
@@ -102,6 +137,10 @@ void Canvas::render(const Game &g) {
     for (const auto &f : g.foes) {
         if (!f.alive)
             continue;
+        if (f.type == FoeType::Snake) {
+            drawSnake(*this, f);
+            continue;
+        }
         Point direction = f.velocity;
         if (!direction.x && !direction.y) {
             const auto *target = g.targetCalf(f);
@@ -151,12 +190,16 @@ void Canvas::render(const Game &g) {
         box(77, 42, 166, 23, mint);
         box(78, 43, 164, 21, ink);
         text(101, 46, "COW ATTACK", gold, 3);
-        if (g.level == 2)
+        if (g.level == 3)
+            text(44, 68, "LEVEL 4   SNAKE IN THE GRASS", white, 2);
+        else if (g.level == 2)
             text(72, 67, "LEVEL 3   OFF THE LEAD", white, 2);
         else
             text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", white, 2);
         box(68, 120, 184, 25, ink);
-        if (g.level == 2)
+        if (g.level == 3)
+            text(78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", gold);
+        else if (g.level == 2)
             text(82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", gold);
         else if (g.level == 1)
             text(84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", violet);

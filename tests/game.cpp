@@ -225,7 +225,18 @@ int main() {
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Victory && g.score == 4250);
+    CHECK(g.phase == Phase::Clear && g.score == 4250);
+    g.tick({.enter = true});
+    CHECK(g.level == 3 && g.enemies() == 5 && g.exposed() == 5);
+    for (const auto &f : g.foes)
+        CHECK(!f.alive || f.type == FoeType::Snake);
+    g.tick({.enter = true});
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Victory && g.score == 6500);
     g.tick({.enter = true});
     CHECK(g.level == 0 && g.phase == Phase::Ready);
     g = playing();

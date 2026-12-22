@@ -1,0 +1,124 @@
+#include "movement.hpp"
+namespace cow {
+namespace {
+constexpr int charge = 30, hunt = 24;
+constexpr int detection = 40, strikeRange = 48, strikeSpeed = 180;
+constexpr unsigned warning = 12;
+
+void moveSnake(Foe &f, Game &game) {
+    auto &s = f.snake;
+    ++s.age;
+    switch (s.state) {
+    case SnakeState::Eating:
+    case SnakeState::Recovering:
+        if (s.age < (s.state == SnakeState::Eating ? 2 * hz : hz))
+            return;
+        s = {};
+        [[fallthrough]];
+    case SnakeState::Wandering: {
+        Point nearest = game.player;
+        int best = square(nearest - f.pos);
+        for (const auto &calf : game.calves) {
+            if (!calf.alive)
+                continue;
+            int distance = square(calf.pos - f.pos);
+            if (distance < best) {
+                best = distance;
+                nearest = calf.pos;
+            }
+        }
+        if (!touches(f.pos, nearest, detection)) {
+            roam(f.pos, f.velocity, f.wanderTicks, 6, body, game.random);
+            return;
+        }
+        s = {SnakeState::Preparing, nearest, f.pos, 0};
+        f.velocity = {};
+        f.wanderTicks = 0;
+        return;
+    }
+    case SnakeState::Preparing:
+        if (s.age < warning)
+            return;
+        s.state = SnakeState::Striking;
+        s.age = 0;
+        [[fallthrough]];
+    case SnakeState::Striking: {
+        // Move along the original ray. Keep the last step in Striking
+        // through collision resolution so a late hit still starts feeding.
+        constexpr int range = strikeRange * scale;
+        if (s.finished) {
+            s.state = SnakeState::Recovering;
+            s.age = 0;
+            f.velocity = {};
+            return;
+        }
+        int distance = (s.age + 1) * strikeSpeed * scale / hz;
+        if (distance >= range) {
+            distance = range;
+            s.finished = true;
+        }
+        Point offset = motion(s.lock - s.start, strikeRange * hz);
+        Point p = s.start + Point{offset.x * distance / range, offset.y * distance / range};
+        if (p.x < body * scale || p.x > (width - body) * scale || p.y < body * scale ||
+            p.y > (height - body) * scale)
+            s.finished = true;
+        p.x = clamp(p.x, body * scale, (width - body) * scale);
+        p.y = clamp(p.y, body * scale, (height - body) * scale);
+        f.velocity = p - f.pos;
+        f.pos = p;
+        return;
+    }
+    }
+}
+// At a fence choose the tangent that increases separation. On a tie,
+// head towards the middle of the fence.
+int alongFence(int delta, int position, int extent) {
+    if (delta)
+        return delta > 0 ? 1 : -1;
+    return position < extent * scale / 2 ? 1 : -1;
+}
+void moveDog(Foe &dog, Game &game) {
+    constexpr int approach = 35, escape = 65;
+    Point away = dog.pos - game.player;
+    // Separate thresholds prevent rapid switches at the edge of the danger zone.
+    dog.fleeing = touches(dog.pos, game.player, dog.fleeing ? 72 : 48);
+    dog.gait += dog.fleeing ? 2 : 1;
+    if (dog.fleeing) {
+        dog.wanderTicks = 0;
+        // Contact after the player's step must still count. Shots resolve first.
+        if (touches(dog.pos, game.player, 2 * body)) {
+            dog.velocity = {};
+            return;
+        }
+        dog.velocity = motion(away, escape);
+        Point p = dog.pos + dog.velocity;
+        if (p.x < body * scale || p.x > (width - body) * scale)
+            dog.velocity = motion(at(0, alongFence(away.y, p.y, height)), escape);
+        else if (p.y < body * scale || p.y > (height - body) * scale)
+            dog.velocity = motion(at(alongFence(away.x, p.x, width), 0), escape);
+    } else if (const Calf *target = game.targetCalf(dog)) {
+        dog.velocity = motion(target->pos - dog.pos, approach);
+    } else {
+        roam(dog.pos, dog.velocity, dog.wanderTicks, approach, body, game.random);
+        return;
+    }
+    dog.pos.x = clamp(dog.pos.x + dog.velocity.x, body * scale, (width - body) * scale);
+    dog.pos.y = clamp(dog.pos.y + dog.velocity.y, body * scale, (height - body) * scale);
+}
+
+} // namespace
+void moveFoe(Foe &f, Game &game) {
+    if (f.type == FoeType::Snake) {
+        moveSnake(f, game);
+        return;
+    }
+    if (f.type == FoeType::Dog) {
+        moveDog(f, game);
+        return;
+    }
+    const Calf *calf = game.targetCalf(f);
+    Point target = calf ? calf->pos : game.player;
+    f.velocity = motion(target - f.pos, f.type == FoeType::Rustler ? hunt : charge);
+    f.pos = f.pos + f.velocity;
+}
+} // namespace cow

@@ -40,6 +40,18 @@
     "clips": {"rustler": [0, 1, 1, true]},
     "keyed": true
   },
+  "snake.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"slither": [0, 4, 5, true], "strike": [4, 3, 3, false]}
+  },
+  "coil.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "directions": [0, -1],
+    "clips": {"coil": [0, 3, 4, false], "rest": [3, 2, 7, true], "eat": [5, 2, 5, true]}
+  },
   "dog.png": {
     "size": [12, 12],
     "origin": [6, 6],

@@ -22,7 +22,14 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog };
+enum class FoeType { Stampeder, Rustler, Dog, Snake };
+enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
+struct Snake {
+    SnakeState state = SnakeState::Wandering;
+    Point lock{}, start{};
+    unsigned age = 0;
+    bool finished = false;
+};
 struct Foe {
     Point pos, velocity;
     FoeType type;
@@ -30,6 +37,7 @@ struct Foe {
     bool fleeing = false;
     int wanderTicks = 0;
     unsigned gait = 0;
+    Snake snake{};
 };
 struct Shot {
     Point pos, velocity;

@@ -10,7 +10,7 @@ add_custom_command(OUTPUT "${atlas}"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites/manifest.json" "${atlas}"
     DEPENDS tools/sprites.py assets/sprites/manifest.json ${sheets}
     VERBATIM)
-add_library(cow_core src/game/game.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
+add_library(cow_core src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(cow_attack main.cpp)
@@ -23,6 +23,9 @@ if(BUILD_TESTING)
     target_link_libraries(sprite_tests PRIVATE cow_core)
     add_test(NAME sprites COMMAND sprite_tests)
     add_test(NAME converter COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/converter.py")
+    add_executable(snake_tests tests/snake.cpp)
+    target_link_libraries(snake_tests PRIVATE cow_core)
+    add_test(NAME snake COMMAND snake_tests)
     add_executable(cow_tests tests/game.cpp)
     target_link_libraries(cow_tests PRIVATE cow_core)
     add_test(NAME game COMMAND cow_tests)

@@ -4,7 +4,7 @@ Game design and implementation plan · First playable release
 
 **Cow Attack** is a single-screen, top-down arcade shooter inspired by Jeff Minter’s *Llamatron*. Mr Cow, a mutant cow with a gun strapped to his back, can run towards one calf while firing across the field to protect another. That split between movement and aim is the heart of the game.
 
-The game delivers the same three playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
+The game delivers the same four playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
 
 ## Playing a level
 
@@ -31,6 +31,9 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Stampeder | Pursues Mr Cow directly, trampling calves in its path. | Red wedge pointing along its movement. Draw it away from the herd. |
 | Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. A purple exclamation mark identifies the calf it is chasing, including on Ready. Intercept it or reach the calf first. |
 | Dog | Runs towards the nearest exposed calf at 35 pixels/s. Within 48 pixels of Mr Cow, flees at 65 pixels/s until more than 72 pixels away. Wanders randomly when no calves remain and still avoids Mr Cow. | A gold mark identifies its target. Move in to drive it away, but avoid contact. |
+| Snake | Wanders at 6 pixels/s. Locks onto the nearest calf or Mr Cow within 40 pixels, coils for 0.48 seconds, then lunges up to 48 pixels at 180 pixels/s through the original target position. | Dodge sideways when the marker flashes. One shot kills it in any state. |
+
+A snake stops to eat for two seconds when it kills a calf during a strike. After a miss it rests for one second. Contact is lethal even while wandering, coiling, recovering or eating.
 
 The [arcade sprite system](SPRITES.md) draws Mr Cow as a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use the shared bitmap artwork on both targets.
 
@@ -50,7 +53,7 @@ Use circular contact areas for actors. Actors can pass through each other. Keep 
 
 The following values and retry rules are proposed playtest defaults.
 
-- Start a run with three lives and zero points. Dogs are worth 150 points, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
+- Start a run with three lives and zero points. Snakes are worth 200 points, dogs 150 points, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
 - Award 1,000 extra points once on clear if every starting calf was saved. Show the rescue tally and bonus on the clear screen.
 - Display points as earned. On death, subtract one life and roll the score back to the level-entry total to prevent farming retries. Restore the original layout, calves, enemies and gun cooldown, remove all shots and return to Ready. At zero lives show Game Over instead.
 - Carry score and remaining lives into the next level. Clearing the last level shows Victory and the final score. Require a fresh Enter press for each transition.
@@ -61,13 +64,14 @@ For example, clearing level one with three kills and two of three calves saved e
 
 Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 playfield. Coordinates below are actor centres measured from the playfield’s top left. Keep starting positions fixed for reproducible testing.
 
-| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs |
-| --- | --- | --- | --- | --- | --- |
-| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None |
-| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None |
-| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) |
+| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None |
+| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None |
+| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (122,92), (18,48), (302,48), (44,155), (276,155) |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Off the Lead isolates the dogs so players can practise scaring them away from calves. A perfect three-level run scores 7,150 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. A perfect four-level run scores 10,400 points.
 
 Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 24 for Rustlers and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 
@@ -105,7 +109,7 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
   - [ ] Validate readability with a new player on both layouts using the playtest below.
 - [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#original-mvp-test-record-before-bitmap-sprites).
-  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play both levels with simultaneous keyboard and mouse input.
+  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play all four levels with simultaneous keyboard and mouse input.
 
 ### First-time player check
 

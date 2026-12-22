@@ -1,4 +1,4 @@
-#include "game.hpp"
+#include "movement.hpp"
 namespace cow {
 namespace {
 struct Spawn {
@@ -27,7 +27,15 @@ constexpr Layout levels[] = {
     {5,
      3,
      {at(96, 76), at(224, 76), at(105, 143), at(215, 143), at(160, 13)},
-     {{FoeType::Dog, at(14, 25)}, {FoeType::Dog, at(306, 25)}, {FoeType::Dog, at(160, 172)}}}};
+     {{FoeType::Dog, at(14, 25)}, {FoeType::Dog, at(306, 25)}, {FoeType::Dog, at(160, 172)}}},
+    {5,
+     5,
+     {at(160, 155), at(72, 86), at(72, 20), at(248, 20), at(248, 86)},
+     {{FoeType::Snake, at(122, 92)},
+      {FoeType::Snake, at(18, 48)},
+      {FoeType::Snake, at(302, 48)},
+      {FoeType::Snake, at(44, 155)},
+      {FoeType::Snake, at(276, 155)}}}};
 constexpr int levelCount = sizeof(levels) / sizeof(levels[0]);
 static_assert([] {
     for (const auto &level : levels)
@@ -35,106 +43,8 @@ static_assert([] {
             return false;
     return true;
 }());
-constexpr int walk = 80, wander = 8, charge = 30, hunt = 24, bullet = 200;
-constexpr int body = 6, calfRadius = 4, shotRadius = 1;
-uint32_t next(uint32_t &state) {
-    state = state * 1664525u + 1013904223u;
-    return state >> 8;
-}
-// Use sixteenth-pixel distances so the largest squared field diagonal fits in 32 bits.
-int square(Point d) {
-    int x = d.x / 16, y = d.y / 16;
-    return x * x + y * y;
-}
-bool touches(Point a, Point b, int radius) { return square(a - b) <= radius * radius * 256; }
-int root(int n) {
-    int r = 0;
-    for (int bit = 4096; bit; bit >>= 1)
-        if ((r + bit) * (r + bit) <= n)
-            r += bit;
-    return r;
-}
-// The root rounds down to a whole unit, so a short vector could step up to 41%
-// too far. Doubling it until one component reaches 1024 keeps the error below
-// 0.1% without changing its direction. Scaled products stay within 32 bits.
-Point motion(Point d, int speed) {
-    int x = d.x / 16, y = d.y / 16;
-    if (!x && !y)
-        return {};
-    while (x > -1024 && x < 1024 && y > -1024 && y < 1024) {
-        x *= 2;
-        y *= 2;
-    }
-    int length = root(x * x + y * y);
-    int step = speed * scale / hz;
-    return {x * step / length, y * step / length};
-}
-int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
-void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng) {
-    constexpr Point headings[] = {{1, 0},  {1, 1},   {0, 1},  {-1, 1},
-                                  {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
-    if (!turns) {
-        Point old = velocity;
-        do {
-            Point p = headings[next(rng) % 8];
-            velocity = motion(at(p.x * 32, p.y * 32), speed);
-        } while (velocity.x == old.x && velocity.y == old.y);
-        turns = hz + next(rng) % (2 * hz + 1);
-    }
-    --turns;
-    Point p = pos + velocity;
-    if (p.x < radius * scale || p.x > (width - radius) * scale)
-        velocity.x = -velocity.x;
-    if (p.y < radius * scale || p.y > (height - radius) * scale)
-        velocity.y = -velocity.y;
-    pos = pos + velocity;
-}
-// At a fence choose the tangent that increases separation. On a tie,
-// head towards the middle of the fence.
-int alongFence(int delta, int position, int extent) {
-    if (delta)
-        return delta > 0 ? 1 : -1;
-    return position < extent * scale / 2 ? 1 : -1;
-}
-void moveDog(Foe &dog, Game &game) {
-    constexpr int approach = 35, escape = 65;
-    Point away = dog.pos - game.player;
-    // Separate thresholds prevent rapid switches at the edge of the danger zone.
-    dog.fleeing = touches(dog.pos, game.player, dog.fleeing ? 72 : 48);
-    dog.gait += dog.fleeing ? 2 : 1;
-    if (dog.fleeing) {
-        dog.wanderTicks = 0;
-        // Contact after the player's step must still count. Shots resolve first.
-        if (touches(dog.pos, game.player, 2 * body)) {
-            dog.velocity = {};
-            return;
-        }
-        dog.velocity = motion(away, escape);
-        Point p = dog.pos + dog.velocity;
-        if (p.x < body * scale || p.x > (width - body) * scale)
-            dog.velocity = motion(at(0, alongFence(away.y, p.y, height)), escape);
-        else if (p.y < body * scale || p.y > (height - body) * scale)
-            dog.velocity = motion(at(alongFence(away.x, p.x, width), 0), escape);
-    } else if (const Calf *target = game.targetCalf(dog)) {
-        dog.velocity = motion(target->pos - dog.pos, approach);
-    } else {
-        roam(dog.pos, dog.velocity, dog.wanderTicks, approach, body, game.random);
-        return;
-    }
-    dog.pos.x = clamp(dog.pos.x + dog.velocity.x, body * scale, (width - body) * scale);
-    dog.pos.y = clamp(dog.pos.y + dog.velocity.y, body * scale, (height - body) * scale);
-}
-
-void moveFoe(Foe &f, Game &game) {
-    if (f.type == FoeType::Dog) {
-        moveDog(f, game);
-        return;
-    }
-    const Calf *calf = game.targetCalf(f);
-    Point target = calf ? calf->pos : game.player;
-    f.velocity = motion(target - f.pos, f.type == FoeType::Rustler ? hunt : charge);
-    f.pos = f.pos + f.velocity;
-}
+constexpr int walk = 80, wander = 8, bullet = 200;
+constexpr int calfRadius = 4, shotRadius = 1;
 } // namespace
 Game::Game(uint32_t initial) : seed(initial) { load(); }
 void Game::load() {
@@ -175,7 +85,7 @@ int Game::exposed() const {
 }
 // Share the pursuit rule with the warning marker, including spawn-order ties.
 const Calf *Game::targetCalf(const Foe &foe) const {
-    if (!foe.alive || foe.type == FoeType::Stampeder || foe.fleeing)
+    if (!foe.alive || (foe.type != FoeType::Rustler && foe.type != FoeType::Dog) || foe.fleeing)
         return nullptr;
     const Calf *target = nullptr;
     int best = 0x7fffffff;
@@ -274,7 +184,7 @@ void Game::tick(Input in) {
             if (hit) {
                 blasts[hit - foes] = {hit->pos, 0};
                 hit->alive = false;
-                score += hit->type == FoeType::Dog ? 150 : 100;
+                score += hit->type == FoeType::Snake ? 200 : hit->type == FoeType::Dog ? 150 : 100;
                 s.active = false;
             }
             s.pos = s.pos + s.velocity;
@@ -298,9 +208,16 @@ void Game::tick(Input in) {
             continue;
         bool rescue = touches(player, c.pos, body + calfRadius);
         bool trampled = false;
-        for (auto &f : foes)
-            if (f.alive && touches(f.pos, c.pos, body + calfRadius))
-                trampled = true;
+        for (auto &f : foes) {
+            if (!f.alive || !touches(f.pos, c.pos, body + calfRadius))
+                continue;
+            trampled = true;
+            if (!rescue && f.type == FoeType::Snake && f.snake.state == SnakeState::Striking) {
+                f.snake.state = SnakeState::Eating;
+                f.snake.age = 0;
+                f.velocity = {};
+            }
+        }
         if (!rescue && !trampled)
             continue;
         if (rescue) {

@@ -58,5 +58,14 @@ int main() {
     for (int i = 0; i < 12; ++i)
         g.tick({.dy = 1});
     record(out, g);
+    g.level = 3;
+    g.load();
+    record(out, g);
+    g.tick({.enter = true});
+    for (int i = 1; i <= 21; ++i) {
+        g.tick({.dy = i > 1 && i <= 11 ? -1 : 0});
+        if (i == 10 || i == 16 || i == 21)
+            record(out, g);
+    }
     return std::fclose(out) == 0 ? 0 : 1;
 }

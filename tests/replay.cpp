@@ -39,7 +39,7 @@ int main() {
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;
-    for (int tick = 1; tick <= 500; ++tick) {
+    for (int tick = 1; tick <= 900; ++tick) {
         game.tick(steer(game));
         if (tick % 8 && game.phase != Phase::Victory)
             continue;
@@ -60,7 +60,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 3 || game.score != 7150)
+    if (game.phase != Phase::Victory || game.lives != 3 || game.score != 10400)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.
