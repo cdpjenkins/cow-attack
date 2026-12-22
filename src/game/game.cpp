@@ -32,12 +32,20 @@ int root(int n) {
             r += bit;
     return r;
 }
+// The root rounds down to a whole unit, so a short vector could step up to 41%
+// too far. Doubling it until one component reaches 1024 keeps the error below
+// 0.1% without changing its direction. Scaled products stay within 32 bits.
 Point motion(Point d, int speed) {
-    int length = root(square(d));
-    if (!length)
+    int x = d.x / 16, y = d.y / 16;
+    if (!x && !y)
         return {};
+    while (x > -1024 && x < 1024 && y > -1024 && y < 1024) {
+        x *= 2;
+        y *= 2;
+    }
+    int length = root(x * x + y * y);
     int step = speed * scale / hz;
-    return {(d.x / 16) * step / length, (d.y / 16) * step / length};
+    return {x * step / length, y * step / length};
 }
 int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
 void moveCalf(Calf &c, uint32_t &rng) {

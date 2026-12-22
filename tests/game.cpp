@@ -76,7 +76,30 @@ static void checkFinalObjectives() {
     }
 }
 
+// Shots keep their 200 pixels per second however close the crosshair is.
+static void checkPointBlankAim() {
+    constexpr int step = 200 * scale / hz;
+    for (Point offset : {Point{16, 16}, Point{32, 16}, Point{-48, 16}, Point{0, -16},
+                         Point{256, 256}, Point{at(150, 80)}}) {
+        Game g = playing();
+        Point p = g.player;
+        g.tick({.aim = p + offset, .fire = true});
+        auto [x, y] = g.shots[0].velocity;
+        CHECK(g.shots[0].active);
+        // Integer rounding may miss the exact speed by a fraction of a percent.
+        long long error = x * x + y * y - step * step;
+        CHECK(std::llabs(error) * 1000 <= step * step * 4LL);
+        // Point towards the crosshair: matching signs and parallel within 1%.
+        CHECK((x > 0) == (offset.x > 0) && (x < 0) == (offset.x < 0));
+        CHECK((y > 0) == (offset.y > 0) && (y < 0) == (offset.y < 0));
+        long long cross = 1LL * x * offset.y - 1LL * y * offset.x;
+        long long bound = 1LL * (std::abs(x) + std::abs(y)) * (std::abs(offset.x) + std::abs(offset.y));
+        CHECK(std::llabs(cross) * 100 <= bound);
+    }
+}
+
 int main() {
+    checkPointBlankAim();
     checkFinalObjectives();
     checkWarnings();
     checkMarkers();
