@@ -6,12 +6,12 @@ struct Layout {
     Point herd[maxCalves], threats[maxFoes];
 };
 constexpr Layout levels[] = {
-    {3, 3, 0, {at(90, 56), at(230, 56), at(160, 148)}, {at(20, 20), at(300, 20), at(20, 164)}},
+    {3, 3, 0, {at(90, 80), at(230, 80), at(160, 148)}, {at(20, 20), at(300, 20), at(20, 164)}},
     {4,
      2,
      2,
      {at(68, 60), at(252, 60), at(104, 146), at(216, 146)},
-     {at(160, 16), at(160, 168), at(16, 152), at(304, 152)}}};
+     {at(160, 8), at(160, 176), at(16, 152), at(304, 152)}}};
 static_assert(maxCalves >= 4 && maxFoes >= 4);
 constexpr int walk = 80, wander = 8, charge = 30, hunt = 24, bullet = 200;
 constexpr int body = 6, calfRadius = 4, shotRadius = 1;

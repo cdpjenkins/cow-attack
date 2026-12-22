@@ -49,6 +49,16 @@ static void checkHandoff(int split) {
 }
 
 int main() {
+    Ikbd keyboard;
+    keyboard.receive(dataReady, 0x11);
+    keyboard.receive(dataReady, 0x20);
+    keyboard.receive(dataReady, 0xfa);
+    keyboard.receive(dataReady, 0x91); // Mouse delta matching W release
+    keyboard.receive(dataReady, 0xa0); // Mouse delta matching D release
+    CHECK(keyboard.keys[0x11] && keyboard.keys[0x20] && keyboard.held);
+    keyboard.receive(dataReady, 0x91);
+    keyboard.receive(dataReady, 0xa0);
+    CHECK(!keyboard.keys[0x11] && !keyboard.keys[0x20]);
     for (int split = 0; split <= 3; ++split)
         checkHandoff(split);
     for (int ready = 0; ready <= 1; ++ready) {

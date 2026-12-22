@@ -1,6 +1,7 @@
 #include "view/view.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 using namespace cow;
 #define CHECK(x)                                                                                   \
     do {                                                                                           \
@@ -53,13 +54,36 @@ static void checkMarkers() {
     CHECK(g.phase == Phase::Clear && g.saved == 2 && g.lost == 1 && g.score == 500);
 }
 
+static void checkFinalObjectives() {
+    for (bool rescueFirst : {false, true}) {
+        Game g = playing();
+        for (int i = 0; i < 2; ++i) {
+            g.calves[i].pos = g.player;
+            g.foes[i].alive = false;
+        }
+        g.foes[2].pos = at(178, 92);
+        if (rescueFirst)
+            g.calves[2].pos = g.player;
+        g.tick({.fire = !rescueFirst});
+        g.tick({});
+        CHECK(g.phase == Phase::Playing);
+        CHECK(g.enemies() == int(rescueFirst) && g.exposed() == int(!rescueFirst));
+        if (!rescueFirst)
+            g.calves[2].pos = g.player;
+        g.tick({.fire = rescueFirst});
+        g.tick({});
+        CHECK(g.phase == Phase::Clear && g.score == 1850 && g.lives == 3);
+    }
+}
+
 int main() {
+    checkFinalObjectives();
     checkWarnings();
     checkMarkers();
     Game g = playing();
     g.tick({.dx = 1, .dy = 1, .aim = at(0, 0), .fire = true});
     CHECK(g.player.x > 160 * scale && g.shots[0].velocity.x < 0);
-    CHECK(g.calves[0].pos.x != 90 * scale || g.calves[0].pos.y != 56 * scale);
+    CHECK(g.calves[0].pos.x != 90 * scale || g.calves[0].pos.y != 80 * scale);
     auto p = g.calves[0].pos;
     g.foes[0].pos = g.player;
     g.tick({});
@@ -73,6 +97,7 @@ int main() {
     CHECK(g.lives == 3 && g.enemies() == 2 && g.score == 100);
     g = playing();
     g.calves[0].pos = at(168, 92);
+    g.foes[0].rustler = true;
     g.foes[0].pos = at(176, 92);
     g.tick({});
     CHECK(g.saved == 1 && g.lost == 0);

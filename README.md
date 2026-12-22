@@ -34,9 +34,16 @@ In Hatari, choose Falcon, 4 MiB ST RAM, VGA and a Falcon-compatible ROM, then op
 hatari --machine falcon --monitor vga --tos "$HOME/Dropbox/AtariST/TOS/emutos-1024k-1.1.1/etos1024k.img" "$PWD/build-falcon/COW.PRG"
 ```
 
+## Packaging both builds
+
+On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds both targets, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Falcon executable matches the build.
+
+- Unzip `build/release/Cow-Attack-macOS.zip` and open **Cow Attack.app** in Finder. The local package is built for the host architecture and ad hoc signed. It has no Apple notarisation.
+- Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide. No ROM or emulator is bundled.
+
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays both levels via normal inputs from seed 1 and writes checkpoints every eight ticks to `build/REPLAY.TXT`. CTest checks all 32 checkpoints against [the reference trace](tests/replay.expected), as well as the final victory, lives and score.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays both levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 32 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 
@@ -48,8 +55,18 @@ Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes R
 
 ### MVP test record
 
-- Apple silicon macOS, AppleClang 17, SDL 3.4.20 and CMake 4.3.4. All three tests and the packaged app smoke test passed.
-- CrossMiNT GCC 15.2.0, command-line Hatari 2.6.1-devel built from the local source, EmuTOS 1.1.1, 4 MiB and VGA. Verified launch, movement, mouse aim, firing, a kill and Escape to the desktop. The 256-tick replay matched the desktop trace byte for byte, with seven rescues, three lives and 4,450 points.
-- Hatari stress sample averaged 24.7 fps over 100 frames, with 2.5 ms for setup and update and 23.5 ms for drawing per frame. Physical Falcon timing, RGB monitor output, desktop systems beyond macOS and playtesting with a new player remain unverified.
+- macOS 15.8.3 on Apple silicon, AppleClang 17, SDL 3.4.20 and CMake 4.3.4. All four tests passed in Release and with AddressSanitizer and UndefinedBehaviorSanitizer. The extracted app passed signature verification and a headless SDL smoke test.
+- CrossMiNT GCC 15.2.0, command-line Hatari 2.6.1-devel, EmuTOS 1.1.1 and 4 MiB ST RAM. The archived game ran in VGA mode. Verified diagonal movement while firing backwards, key releases, visible crosshair and Escape back to the desktop. The native replay matched the reference byte for byte. It reached victory on tick 251 with seven rescues, three lives and 4,450 points, then verified both restart paths.
+
+| Hatari monitor | Frames | Elapsed | Setup and update per frame | Draw per frame | Presented fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| VGA | 100 | 4.045 s | 2.50 ms | 23.50 ms | 24.7 |
+| RGB | 100 | 4.095 s | 2.40 ms | 23.75 ms | 24.4 |
+
+Both stress samples were slightly below the 25 fps presentation target. These are emulator measurements. Physical Falcon timing, other desktop platforms and first-time player feedback remain open.
+
+### Layout tuning
+
+For each level independently, the replay controller tried seeds 1 through 500. On Home Field, moving the two upper calves down 24 pixels gave players more time to react. With a simulated 0.8 second start delay, perfect clears rose from 369 to 500. On Split Herd, moving both Stampeders eight pixels towards the edges increased perfect clears with immediate input from 141 to 184. These results compare layouts for one scripted strategy. Human difficulty still needs a playtest.
 
 See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderer in src/view, the SDL entry point in main.cpp and the native backend in src/falcon.

@@ -34,9 +34,9 @@ int main() {
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;
-    for (int tick = 1; tick <= 256; ++tick) {
+    for (int tick = 1; tick <= 500; ++tick) {
         game.tick(steer(game));
-        if (tick % 8)
+        if (tick % 8 && game.phase != Phase::Victory)
             continue;
         fprintf(log, "%d %d %d %d %d %d %d %d", tick, int(game.phase), game.level, game.lives,
                 game.score, game.saved, game.lost, game.enemies());
@@ -52,7 +52,23 @@ int main() {
             if (s.active)
                 point(s.pos);
         fprintf(log, "\n");
+        if (game.phase == Phase::Victory)
+            break;
     }
-    fclose(log);
-    return game.phase == Phase::Victory && game.lives == 3 && game.score == 4450 ? 0 : 1;
+    if (game.phase != Phase::Victory || game.lives != 3 || game.score != 4450)
+        return 1;
+
+    // Exercise both restart paths on Falcon as well as desktop.
+    game.tick({.enter = true});
+    if (game.phase != Phase::Ready || game.level || game.score || game.lives != 3)
+        return 1;
+    for (int i = 0; i < 500 && game.phase != Phase::Over; ++i)
+        game.tick({.enter = game.phase == Phase::Ready});
+    if (game.phase != Phase::Over || game.lives)
+        return 1;
+    game.tick({.enter = true});
+    if (game.phase != Phase::Ready || game.level || game.score || game.lives != 3)
+        return 1;
+    fprintf(log, "Restarted after victory and game over\n");
+    return fclose(log) == 0 ? 0 : 1;
 }

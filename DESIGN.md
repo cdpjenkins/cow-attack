@@ -31,7 +31,7 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Stampeder | Pursues Mr Cow directly, trampling calves in its path. | Red wedge pointing along its movement. Draw it away from the herd. |
 | Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. A purple exclamation mark identifies the calf it is chasing, including on Ready. Intercept it or reach the calf first. |
 
-Give Mr Cow a broad, spotted silhouette with horns and a clearly rotating barrel. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use original placeholder sprites throughout the MVP.
+The MVP uses a spotted placeholder. The [arcade sprite plan](SPRITES.md) replaces it with a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use original placeholder sprites throughout the MVP.
 
 ### Resolving a frame of play
 
@@ -62,10 +62,10 @@ Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 pl
 
 | Level | Mr Cow | Calves | Stampeders | Rustlers |
 | --- | --- | --- | --- | --- |
-| 1 · Home Field | (160,92) | (90,56), (230,56), (160,148) | (20,20), (300,20), (20,164) | None |
-| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,16), (160,168) | (16,152), (304,152) |
+| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Tune the starting distances until a perfect rescue is achievable on both builds.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Both layouts allow a perfect rescue in the shared replay.
 
 Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 24 for Rustlers and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 
@@ -102,7 +102,8 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **3. Complete the run.** Add Ready, Playing, Level Clear, Victory and Game Over states. Implement score rollback, bonuses, lives and retries. Add Rustlers and Split Herd. Verify that both winning and exhausting all lives lead to a fresh playable run.
 - [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
   - [ ] Validate readability with a new player on both layouts using the playtest below.
-- [ ] **5. Verify and package.** Run the checks below, tune both layouts and repeat performance measurements. Provide desktop build instructions, a native Falcon executable with required assets, launch instructions and a record of tested configurations.
+- [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#mvp-test-record).
+  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play both levels with simultaneous keyboard and mouse input.
 
 ### First-time player check
 
