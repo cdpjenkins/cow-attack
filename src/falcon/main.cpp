@@ -3,6 +3,7 @@
 #include <mint/osbind.h>
 #include <mint/falcon.h>
 #include <stdio.h>
+#include <string.h>
 
 using namespace cow;
 namespace {
@@ -106,36 +107,94 @@ void play(uint16_t *memory, int rows) {
     }
 #endif
 }
-} // namespace
-int main() {
-    int monitor = VgetMonitor();
-    if (monitor == STmono) {
-        puts("Colour monitor required");
-        return 1;
-    }
-    auto logical = Logbase();
-    auto physical = Physbase();
-    int original = VsetMode(-1);
-    int mode = BPS16 | (monitor == VGAcolor ? VGA | VERTFLAG : original & PAL);
+
+struct DisplayState {
+    void *logical, *physical;
+    int mode;
+};
+
+struct ScreenBuffers {
+    long allocation;
+    uint16_t *pixels;
+    int rows;
+};
+
+constexpr long bytesPerRow = width * sizeof(uint16_t);
+
+bool checkMonitor(int monitor) {
+    if (monitor != STmono)
+        return true;
+    puts("Colour monitor required");
+    return false;
+}
+
+DisplayState currentDisplay() {
+    return {Logbase(), Physbase(), VsetMode(-1)};
+}
+
+int gameVideoMode(int monitor, int originalMode) {
+    return BPS16 | (monitor == VGAcolor ? VGA | VERTFLAG : originalMode & PAL);
+}
+
+int screenRows(int mode) {
     long bytes = VgetSize(mode);
-    if (bytes < 320 * 200 * 2 || bytes > 320 * 256 * 2 || bytes % 640) {
+    if (bytes < bytesPerRow * (height + hud) || bytes > bytesPerRow * 256 || bytes % bytesPerRow) {
         puts("Unsupported Falcon video mode");
-        return 1;
+        return 0;
     }
-    long allocation = Mxalloc(2 * bytes + 255, 0);
+    return bytes / bytesPerRow;
+}
+
+ScreenBuffers allocateScreens(int rows) {
+    // Align the display base to 256 bytes, keeping the original address for Mfree.
+    constexpr long mask = 255;
+    long allocation = Mxalloc(2 * rows * bytesPerRow + mask, 0);
     if (allocation <= 0) {
         puts("Insufficient ST RAM");
-        return 1;
+        return {};
     }
-    auto screen = reinterpret_cast<uint16_t *>((allocation + 255) & ~255L);
-    for (long i = 0; i < bytes; ++i)
-        screen[i] = 0;
+    auto pixels = reinterpret_cast<uint16_t *>((allocation + mask) & ~mask);
+    return {allocation, pixels, rows};
+}
+
+void clearScreens(const ScreenBuffers &screens) {
+    memset(screens.pixels, 0, 2 * screens.rows * bytesPerRow);
+}
+
+void setDisplay(const DisplayState &display) {
     Vsync();
-    VsetScreen(screen, screen, 3, mode);
-    play(screen, bytes / 640);
-    Vsync();
-    VsetScreen(logical, physical, 3, original);
-    Vsync();
-    Mfree(allocation);
+    VsetScreen(display.logical, display.physical, 3, display.mode);
+}
+
+void restoreDisplay(const DisplayState &original) {
+    setDisplay(original);
+    Vsync(); // Wait for the switch before releasing the game's screen memory.
+}
+
+void freeScreens(const ScreenBuffers &screens) {
+    Mfree(screens.allocation);
+}
+} // namespace
+
+int main() {
+    const int monitor = VgetMonitor();
+    if (!checkMonitor(monitor))
+        return 1;
+
+    const auto original = currentDisplay();
+    const int mode = gameVideoMode(monitor, original.mode);
+    const int rows = screenRows(mode);
+    if (!rows)
+        return 1;
+
+    const auto screens = allocateScreens(rows);
+    if (!screens.pixels)
+        return 1;
+
+    clearScreens(screens);
+    setDisplay({screens.pixels, screens.pixels, mode});
+    play(screens.pixels, screens.rows);
+    restoreDisplay(original);
+    freeScreens(screens);
     return 0;
 }
