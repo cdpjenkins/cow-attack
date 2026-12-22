@@ -9,6 +9,7 @@ struct Layout {
     int calves, enemies;
     Point herd[maxCalves];
     Spawn threats[maxFoes];
+    Grass grass{};
 };
 constexpr Layout levels[] = {
     {3,
@@ -35,7 +36,12 @@ constexpr Layout levels[] = {
       {FoeType::Snake, at(18, 48)},
       {FoeType::Snake, at(302, 48)},
       {FoeType::Snake, at(44, 155)},
-      {FoeType::Snake, at(276, 155)}}}};
+      {FoeType::Snake, at(276, 155)}}},
+    {2,
+     2,
+     {at(68, 92), at(245, 92)},
+     {{FoeType::Stampeder, at(302, 24)}, {FoeType::Stampeder, at(26, 160)}},
+     {at(124, 92), true}}};
 constexpr int levelCount = sizeof(levels) / sizeof(levels[0]);
 static_assert([] {
     for (const auto &level : levels)
@@ -57,11 +63,14 @@ void Game::load() {
     walking = false;
     poseAge = fieldAge = 0;
     death = {};
+    grazing = 0;
+    extraLife = {};
     flashAge = UINT32_MAX;
     for (auto &burst : blasts)
         burst = {};
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
+    grass = l.grass;
     for (int i = 0; i < maxCalves; ++i)
         calves[i] = {l.herd[i], {}, 0, i < l.calves};
     for (int i = 0; i < maxFoes; ++i)
@@ -103,6 +112,7 @@ const Calf *Game::targetCalf(const Foe &foe) const {
 void Game::tick(Input in) {
     ++poseAge;
     death.advance();
+    extraLife.advance();
     if (flashAge != UINT32_MAX)
         ++flashAge;
     for (auto &burst : blasts)
@@ -129,6 +139,13 @@ void Game::tick(Input in) {
         return;
     }
     ++fieldAge;
+    // Count full intervals since contact. Resume input on the reward tick.
+    if (grazing && --grazing == 0) {
+        ++lives;
+        extraLife = {player, 0};
+    }
+    if (grazing)
+        in.dx = in.dy = 0;
     bool moving = in.dx || in.dy;
     if (moving != walking)
         poseAge = 0;
@@ -138,6 +155,13 @@ void Game::tick(Input in) {
     player = player + motion(at(32 * in.dx, 32 * in.dy), walk);
     player.x = clamp(player.x, body * scale, (width - body) * scale);
     player.y = clamp(player.y, body * scale, (height - body) * scale);
+    if (grass.available && lives < maxLives && touches(player, grass.pos, body + 5)) {
+        grass.available = false;
+        grazing = hz;
+        walking = false;
+        poseAge = 0;
+        facing = grass.pos - player;
+    }
     for (auto &c : calves)
         if (c.alive)
             roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
@@ -146,7 +170,7 @@ void Game::tick(Input in) {
         direction = motion(delta, bullet);
     if (cooldown)
         --cooldown;
-    if (in.fire && !cooldown) {
+    if (in.fire && !grazing && !cooldown) {
         for (auto &s : shots)
             if (!s.active) {
                 s = {player, direction, true};
@@ -196,7 +220,10 @@ void Game::tick(Input in) {
             --lives;
             Point impact = player;
             lastFacing = facing;
+            // A retry resets the herd but never replaces a bitten tuft.
+            Grass remaining = grass;
             load();
+            grass = remaining;
             death = {impact, 0};
             if (!lives)
                 phase = Phase::Over;
@@ -228,7 +255,7 @@ void Game::tick(Input in) {
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
-    if (!exposed() && !enemies()) {
+    if (!grazing && !exposed() && !enemies()) {
         if (!lost)
             score += 1000;
         phase = level + 1 == levelCount ? Phase::Victory : Phase::Clear;

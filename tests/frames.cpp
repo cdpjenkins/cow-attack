@@ -67,5 +67,14 @@ int main() {
         if (i == 10 || i == 16 || i == 21)
             record(out, g);
     }
+    g.level = 4;
+    g.load();
+    record(out, g);
+    g.tick({.enter = true});
+    for (int i = 1; i <= 34; ++i) {
+        g.tick({.dx = -1});
+        if (i == 20 || i == 34)
+            record(out, g);
+    }
     return std::fclose(out) == 0 ? 0 : 1;
 }

@@ -146,7 +146,46 @@ static void checkDogs() {
     CHECK(g.score == 150 && !dog.alive && g.lives == 2);
 }
 
+static void testGrass() {
+    Game g;
+    g.level = 4;
+    g.load();
+    g.tick({.enter = true});
+    g.player = g.grass.pos + at(11, 0);
+    Game start = g;
+    g.tick({.fire = true});
+    CHECK(!g.grass.available && g.grazing == hz && !g.shots[0].active);
+    Point stopped = g.player;
+    for (int i = 1; i < hz; ++i) {
+        g.tick({.dx = 1, .dy = -1, .fire = true});
+        CHECK(g.grazing == hz - i && g.lives == 3 && !g.walking && !g.shots[0].active);
+        CHECK(g.player.x == stopped.x && g.player.y == stopped.y);
+    }
+    Game interrupted = start;
+    for (int i = 0; i < hz - 1; ++i)
+        interrupted.tick({});
+    interrupted.foes[0].pos = stopped;
+    // Contact just before finishing costs a life and consumes the grass.
+    CHECK(interrupted.grazing == 2);
+    interrupted.tick({});
+    CHECK(interrupted.phase == Phase::Ready && interrupted.lives == 2);
+    CHECK(!interrupted.grass.available && !interrupted.grazing);
+    g.tick({.dx = 1, .fire = true});
+    CHECK(g.lives == 4 && !g.grazing && g.player.x > stopped.x && g.shots[0].active);
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && g.lives == 3 && !g.grass.available);
+
+    g = start;
+    g.lives = maxLives;
+    g.tick({.dx = -1, .fire = true});
+    CHECK(g.grass.available && !g.grazing && g.walking && g.shots[0].active);
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && g.grass.available && g.lives == maxLives - 1);
+}
 int main() {
+    testGrass();
     checkDogs();
     checkPointBlankAim();
     checkFinalObjectives();
@@ -236,7 +275,16 @@ int main() {
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Victory && g.score == 6500);
+    CHECK(g.phase == Phase::Clear && g.score == 6500);
+    g.tick({.enter = true});
+    CHECK(g.level == 4 && g.grass.available && g.exposed() == 2 && g.enemies() == 2);
+    g.tick({.enter = true});
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Victory && g.grass.available && g.score == 8000);
     g.tick({.enter = true});
     CHECK(g.level == 0 && g.phase == Phase::Ready);
     g = playing();

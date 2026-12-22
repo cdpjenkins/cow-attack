@@ -58,7 +58,15 @@ struct VisualEvent {
             ++age;
     }
 };
+constexpr int maxLives = 9;
+struct Grass {
+    Point pos{};
+    bool available = false;
+};
 struct Game {
+    Grass grass{};
+    int grazing = 0;
+    VisualEvent extraLife{};
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
     uint32_t seed = 1, random = 1;

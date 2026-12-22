@@ -118,6 +118,8 @@ void Canvas::render(const Game &g) {
     box(0, 16, 320, 1, mint);
     box(0, 199, 320, 1, mint);
 
+    if (g.grass.available)
+        sprite(*art::grass.sample(0, g.fieldAge), g.grass.pos.pixels());
     for (int i = 0; i < maxCalves; ++i) {
         const auto &c = g.calves[i];
         if (!c.alive)
@@ -170,7 +172,20 @@ void Canvas::render(const Game &g) {
         const Clip &pose = g.walking ? art::walk : art::idle;
         auto body = pose.sample(heading(g.facing, 8), g.poseAge);
         Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
-        auto muzzle = drawRider(*this, g.player.pixels(), *body, art::plasma, aim);
+        Point pos = g.player.pixels();
+        if (g.grazing) {
+            Point tuft = g.grass.pos.pixels();
+            bool bite = (g.poseAge / 4) % 2;
+            if (bite) {
+                pos.x += (tuft.x - pos.x) / 4;
+                pos.y += (tuft.y - pos.y) / 4;
+            }
+            sprite(*art::grass.sample(0, g.fieldAge), tuft);
+            int y = tuft.y + hud - 16;
+            box(tuft.x - 9, y, 18, 4, ink);
+            box(tuft.x - 8, y + 1, 16 * (hz - g.grazing) / hz, 2, mint);
+        }
+        auto muzzle = drawRider(*this, pos, *body, art::plasma, aim);
         if (auto flash = art::flash.sample(0, g.flashAge))
             sprite(*flash, muzzle);
     }
@@ -184,20 +199,34 @@ void Canvas::render(const Game &g) {
         if (auto frame = (e.saved ? art::rescue : art::loss).sample(0, age))
             sprite(*frame, p);
     }
+    if (g.extraLife.age < hz) {
+        auto [x, y] = g.extraLife.pos.pixels();
+        x = maxI(1, minI(width - 29, x - 14));
+        y = hud + maxI(1, y - 16 - int(g.extraLife.age) / 2);
+        box(x - 1, y - 1, 30, 7, ink);
+        box(x, y + 2, 3, 1, gold);
+        box(x + 1, y + 1, 1, 3, gold);
+        text(x + 4, y, "1 LIFE", gold);
+    }
     // The simulation already accepts Enter. Only delay the panel, so it
     // cannot obscure an impact at the centre of the field.
     if (!impact && g.phase == Phase::Ready) {
         box(77, 42, 166, 23, mint);
         box(78, 43, 164, 21, ink);
         text(101, 46, "COW ATTACK", gold, 3);
-        if (g.level == 3)
+        if (g.level == 4)
+            text(68, 68, "LEVEL 5   LUNCH BREAK", white, 2);
+        else if (g.level == 3)
             text(44, 68, "LEVEL 4   SNAKE IN THE GRASS", white, 2);
         else if (g.level == 2)
             text(72, 67, "LEVEL 3   OFF THE LEAD", white, 2);
         else
             text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", white, 2);
         box(68, 120, 184, 25, ink);
-        if (g.level == 3)
+        if (g.level == 4)
+            text(78, 124, g.grass.available ? "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND"
+                                           : "GRASS GONE   RESCUE THE CALVES", gold);
+        else if (g.level == 3)
             text(78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", gold);
         else if (g.level == 2)
             text(82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", gold);

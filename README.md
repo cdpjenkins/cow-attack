@@ -8,6 +8,8 @@ In **Off the Lead**, three dogs chase five calves. A gold marker identifies a ta
 
 In **Snake in the Grass**, watch for a coiled snake and a flashing marker. Step sideways as soon as it coils. The snake strikes through the marked spot even if you move. Shoot it at any time for 200 points. Even a snake eating a calf is deadly to touch.
 
+In **Lunch Break**, touch the bright green tuft for an extra life. Mr Cow spends one second eating and cannot move or fire. If he dies during that second, the grass is gone and he gets no reward. At nine lives he walks straight through. You can finish the level without eating.
+
 The [sprite guide](SPRITES.md) covers the original South Devon artwork, animation manifest, editing workflow and Hatari measurements. Both builds generate the sprite tables automatically from [RGBA PNG sheets](assets/sprites/) using Python 3.8+ with only its standard library. The packaged game needs no external art files.
 
 ## Desktop
@@ -49,7 +51,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays all four levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 73 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses the dummy video driver. The replay test plays all five levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 87 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 
