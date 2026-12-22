@@ -31,7 +31,7 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Stampeder | Pursues Mr Cow directly, trampling calves in its path. | Red wedge pointing along its movement. Draw it away from the herd. |
 | Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. A purple exclamation mark identifies the calf it is chasing, including on Ready. Intercept it or reach the calf first. |
 
-The MVP uses a spotted placeholder. The [arcade sprite plan](SPRITES.md) replaces it with a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use original placeholder sprites throughout the MVP.
+The [arcade sprite system](SPRITES.md) draws Mr Cow as a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use the shared bitmap artwork on both targets.
 
 ### Resolving a frame of play
 
@@ -102,7 +102,7 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **3. Complete the run.** Add Ready, Playing, Level Clear, Victory and Game Over states. Implement score rollback, bonuses, lives and retries. Add Rustlers and Split Herd. Verify that both winning and exhausting all lives lead to a fresh playable run.
 - [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
   - [ ] Validate readability with a new player on both layouts using the playtest below.
-- [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#mvp-test-record).
+- [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#original-mvp-test-record-before-bitmap-sprites).
   - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play both levels with simultaneous keyboard and mouse input.
 
 ### First-time player check

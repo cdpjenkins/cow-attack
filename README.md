@@ -4,9 +4,11 @@ Rescue the wandering calves and shoot every enemy. A dead calf costs you the per
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. On Split Herd, try shooting at one purple claw while running towards the other.
 
+The [sprite guide](SPRITES.md) covers the original South Devon artwork, animation manifest, editing workflow and Hatari measurements. Both builds generate the sprite tables automatically from [RGBA PNG sheets](assets/sprites/) using Python 3.8+ with only its standard library. The packaged game needs no external art files.
+
 ## Desktop
 
-Use CMake 3.20 or newer, a C++20 compiler and SDL 3 with its CMake package installed. On macOS, Homebrew provides the dependencies via `brew install cmake sdl3`.
+Use CMake 3.20 or newer, Python 3.8 or newer, a C++20 compiler and SDL 3 with its CMake package installed. On macOS, Homebrew provides the dependencies via `brew install cmake sdl3`.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -19,7 +21,7 @@ With a multi-configuration generator, look in the Release subdirectory. On macOS
 
 ## Atari Falcon030
 
-Use the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.
+Use Python 3.8 or newer, the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.
 
 ```sh
 export PATH="$HOME/opt/crossmint/gcc-15.2.0-mintelf-20250810-bin-macos/opt/cross-mint/bin:$PATH"
@@ -53,7 +55,7 @@ make -f Makefile.falcon build-falcon/REPLAY.PRG build-falcon/PROFILE.PRG
 
 Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
 
-### MVP test record
+### Original MVP test record (before bitmap sprites)
 
 - macOS 15.8.3 on Apple silicon, AppleClang 17, SDL 3.4.20 and CMake 4.3.4. All four tests passed in Release and with AddressSanitizer and UndefinedBehaviorSanitizer. The extracted app passed signature verification and a headless SDL smoke test.
 - CrossMiNT GCC 15.2.0, command-line Hatari 2.6.1-devel, EmuTOS 1.1.1 and 4 MiB ST RAM. The archived game ran in VGA mode. Verified diagonal movement while firing backwards, key releases, visible crosshair and Escape back to the desktop. The native replay matched the reference byte for byte. It reached victory on tick 251 with seven rescues, three lives and 4,450 points, then verified both restart paths.

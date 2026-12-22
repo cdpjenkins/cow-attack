@@ -1,20 +1,29 @@
 CROSS ?= m68k-atari-mintelf-
-SOURCES = src/game/game.cpp src/view/view.cpp src/falcon/main.cpp
+SOURCES = src/game/game.cpp src/view/view.cpp src/view/sprite.cpp src/falcon/main.cpp
 OBJECTS = $(patsubst %.cpp,build-falcon/%.o,$(SOURCES))
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 build-falcon/COW.PRG: $(OBJECTS)
 	$(CROSS)g++ -s $^ -o $@
-build-falcon/%.o: %.cpp src/game/game.hpp src/view/view.hpp Makefile.falcon
+build-falcon/%.o: %.cpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
 	mkdir -p $(@D)
-	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -c $< -o $@
+	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -Ibuild-falcon -c $< -o $@
 
 build-falcon/REPLAY.PRG: build-falcon/tests/replay.o build-falcon/src/game/game.o
 	$(CROSS)g++ -s $^ -o $@
 
-build-falcon/PROFILE.PRG: build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/view/view.o
+build-falcon/PROFILE.PRG: build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
 	$(CROSS)g++ -s $^ -o $@
-build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp Makefile.falcon
+build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
 	mkdir -p $(@D)
-	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -DCOW_PROFILE -Isrc -c $< -o $@
+	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -DCOW_PROFILE -Isrc -Ibuild-falcon -c $< -o $@
 
 build-falcon/src/falcon/main.o build-falcon/profile.o: src/falcon/ikbd.hpp
+
+build-falcon/src/view/view.o: build-falcon/atlas.hpp
+build-falcon/atlas.hpp: tools/sprites.py assets/sprites/manifest.json $(wildcard assets/sprites/*.png)
+	mkdir -p $(@D)
+	python3 tools/sprites.py assets/sprites/manifest.json $@
+build-falcon/src/view/view.o: src/view/actors.hpp
+
+build-falcon/FRAMES.PRG: build-falcon/tests/frames.o build-falcon/src/game/game.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
+	$(CROSS)g++ -s $^ -o $@

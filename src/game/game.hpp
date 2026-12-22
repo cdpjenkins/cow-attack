@@ -30,19 +30,35 @@ struct Shot {
     Point pos, velocity;
     bool active;
 };
+constexpr int calfEffectTicks = 15;
 struct Effect {
     Point pos;
     int ticks;
     bool saved;
+};
+// Visual event ages saturate so a completed one-shot never reappears.
+struct VisualEvent {
+    Point pos{};
+    unsigned age = UINT32_MAX;
+    void advance() {
+        if (age != UINT32_MAX)
+            ++age;
+    }
 };
 struct Game {
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
     uint32_t seed = 1, random = 1;
     Point player{}, aim = at(220, 92), direction = {8 * scale, 0};
+    Point facing{0, 1};
+    bool walking = false;
+    uint32_t poseAge = 0, fieldAge = 0;
     Calf calves[maxCalves]{};
     Foe foes[maxFoes]{};
     Shot shots[maxShots]{};
+    VisualEvent blasts[maxFoes]{}, death{};
+    unsigned flashAge = UINT32_MAX;
+    Point lastFacing{};
     Effect effects[maxCalves]{};
     explicit Game(uint32_t initial = 1);
     void tick(Input input);

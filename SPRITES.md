@@ -45,9 +45,42 @@ Draw the weapon separately at the current body frame’s back mount. Each weapon
 
 ## Implementation plan
 
-- [ ] **1. Engine and converter.** Build a small fixture sheet, converter, clipped blitter and animation player. Test transparent holes, fully transparent rows, overlapping sprites, all four edges, HUD protection and alternating buffers. Compare incremental rendering with a clean redraw.
-- [ ] **2. Mr Cow and cannon.** Review a native-size arcade pose and an armed diagonal pose before drawing the complete set. Verify all eight movement directions against all 32 aim angles, especially shots fired behind the cow.
-- [ ] **3. Calves and enemies.** Replace the procedural characters. Test both layouts, Rustler warnings, simultaneous rescues and crowded contact points.
-- [ ] **4. Effects and verification.** Add the one-shot clips, muzzle flashes and explosions. Verify clipping and cleanup through deaths, retries and level changes. Run the existing replay unchanged and compare desktop and Falcon frames.
+- [x] **1. Engine and converter.** Build a small fixture sheet, converter, clipped blitter and animation player. Test transparent holes, fully transparent rows, overlapping sprites, all four edges, HUD protection and alternating buffers. Compare incremental rendering with a clean redraw.
+- [x] **2. Mr Cow and cannon.** Review a native-size arcade pose and an armed diagonal pose before drawing the complete set. Verify all eight movement directions against all 32 aim angles, especially shots fired behind the cow.
+- [x] **3. Calves and enemies.** Replace the procedural characters. Test both layouts, Rustler warnings, simultaneous rescues and crowded contact points.
+- [x] **4. Effects and verification.** Add the one-shot clips, muzzle flashes and explosions. Verify clipping and cleanup through deaths, retries and level changes. Run the existing replay unchanged and compare desktop and Falcon frames.
 
-Use Hatari as the Falcon reference environment. At each stage measure the full 16-shot Split Herd scene, executable size and sprite storage. Compare against the [MVP measurements](README.md#mvp-test-record) and the 25 fps target. Start in C++ and profile before considering assembly.
+Use Hatari as the Falcon reference environment. At each stage measure the full 16-shot Split Herd scene, executable size and sprite storage. Compare against the [MVP measurements](README.md#original-mvp-test-record-before-bitmap-sprites) and the 25 fps target. Start in C++ and profile before considering assembly.
+
+## Editing the sheets
+
+Edit the PNGs in `assets/sprites/` directly. Export non-interlaced 8-bit RGBA. Each entry in `manifest.json` gives the cell size, origin and named clips. Clip values are [first column, frame count, ticks per frame, loop]. Direction entries are zero-based source rows. A negative entry mirrors row `-entry - 1`. Omitted direction lists use all rows in order. Anchors default to the origin, or specify one [x,y] pair per row or a list of pairs per frame in each row. The build generates `atlas.hpp` with Python 3 and no external modules. The small rectangular fixture is for tests.
+
+### Measured formats and performance
+
+The default format stores opaque runs. Set `"keyed": true` for a dense bitmap. The converter picks an RGB565 value absent from the frame after quantisation, so black and any other visible colour can still appear. The calf, Stampeder, Rustler and bolt use keyed bitmaps. The cow, cannon and effects use runs.
+
+In a Hatari microbenchmark of 5,000 unclipped draws, the bolt took 70 timer ticks with runs and 28 with a colour key. The calf took 117 and 83, and the Rustler took 183 and 81. Each timer tick is 5 ms. The microbenchmark used a simple colour-key loop. The production renderer also clips to the field.
+
+| Stage | COW.PRG bytes | Sprite data bytes | Mean draw time | Presented fps |
+| --- | ---: | ---: | ---: | ---: |
+| Engine and test fixture | 72,506 | 0 | 23.60 ms | 24.7 |
+| Cow and cannon | 91,955 | 17,820 | 22.10 ms | 24.7 |
+| Herd, enemies and shots | 96,723 | 22,398 | 10.80 ms | 24.8 |
+| Effects and mixed formats | 113,087 | 36,094 | 11.25 ms | 24.8 |
+
+Sprite data counts pixels and run records, excluding descriptors and fixtures. The final format trades some memory for cheaper small sprites. These are 100-frame Split Herd stress runs with 16 shots in Hatari, VGA, 4 MiB, EmuTOS 1.1.1. The final sample took 806 five-millisecond ticks including waits, with 50 ticks in setup and update and 225 in drawing. Presentation remains slightly below the 25 Hz simulation target.
+
+### Verification
+
+Run CTest for clipping, playback, converter validation, weapon alignment, both layouts and the gameplay reference. To compare rendered output, build the two optional diagnostics.
+
+```sh
+cmake --build build --target cow_frames
+(cd build && ./cow_frames)
+make -f Makefile.falcon build-falcon/FRAMES.PRG
+```
+
+Run FRAMES.PRG on a writable Hatari drive with at least 1 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain eight 320 × 200 frames in big-endian RGB565. They cover both levels, movement, firing, rescue, loss, explosion, hit, death and retry. All 1,024,000 bytes matched. The gameplay trace also matched the existing reference without changing the expected data.
+
+The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

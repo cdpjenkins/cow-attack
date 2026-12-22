@@ -1,0 +1,184 @@
+#include "atlas.hpp"
+#include "view/actors.hpp"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <initializer_list>
+using namespace cow;
+#define CHECK(x)                                                                                   \
+    do {                                                                                           \
+        if (!(x)) {                                                                                \
+            std::fprintf(stderr, "Sprite check line %d: %s\n", __LINE__, #x);                      \
+            std::abort();                                                                          \
+        }                                                                                          \
+    } while (0)
+
+static uint16_t screen[3][width * (hud + height)];
+static Canvas canvas[3];
+
+static void checkBlit() {
+    using namespace art;
+    const Frame &f = *fixture.sample(0, 0);
+    CHECK(f.count == 3 && fixture.sample(0, 1) == &f && fixture.sample(0, 4) == &f);
+    CHECK(fixture.sample(0, 2) != &f && !fixture.sample(2, 0));
+    CHECK(once.sample(0, 1) && !once.sample(0, 2));
+    auto mirror = fixture.sample(1, 0);
+    CHECK(mirror->originX == 2 && mirror->anchorX == 1);
+    for (int y : {-2, 0, 10, height - 1, height + 2})
+        for (int x : {-3, 0, 10, width - 1, width + 2}) {
+            auto &c = canvas[0];
+            c.init(screen[0]);
+            std::memset(screen[0], 0x55, sizeof screen[0]);
+            c.sprite(f, {x, y});
+            const int expected[3][4] = {
+                {63488, -1, 0, 2016}, {-1, -1, -1, -1}, {2016, 31, 63488, 63488}};
+            for (int j = -hud; j < height; ++j)
+                for (int i = 0; i < width; ++i) {
+                    int a = i - x + 1, b = j - y + 1;
+                    int color = j >= 0 && a >= 0 && a < 4 && b >= 0 && b < 3 ? expected[b][a] : -1;
+                    CHECK(screen[0][(j + hud) * width + i] == (color < 0 ? 0x5555 : color));
+                }
+        }
+}
+static void checkBuffers() {
+    Game game;
+    for (int i = 0; i < 2; ++i)
+        canvas[i].init(screen[i]);
+    for (int i = 0; i < 80; ++i) {
+        game.tick({.dx = 1, .dy = -1, .aim = at(i * 4, i * 2), .fire = true, .enter = i == 0});
+        int page = i % 2;
+        canvas[2].init(screen[2]);
+        for (int n : {page, 2}) {
+            canvas[n].render(game);
+            canvas[n].sprite(*art::fixture.sample(i % 2, i), {i * 4, i * 2});
+            canvas[n].sprite(*art::fixture.sample(0, 0), {i * 4 + 1, i * 2});
+        }
+        CHECK(!std::memcmp(screen[page], screen[2], sizeof screen[2]));
+    }
+}
+static void checkDirections() {
+    auto &c = canvas[0];
+    c.init(screen[0]);
+    Point centre{100, 100};
+    for (int d = 0; d < 8; ++d) {
+        auto body = art::walk.sample(d, 0);
+        CHECK(body);
+        for (int angle = 0; angle < 32; ++angle) {
+            double radians = angle * 3.141592653589793 / 16;
+            Point aim{int(2048 * std::sin(radians)), int(-2048 * std::cos(radians))};
+            CHECK(heading(aim, 32) == angle);
+            if (angle % 4 == 0)
+                CHECK(heading(aim, 8) == angle / 4);
+            Point tip = drawRider(c, centre, *body, art::plasma, aim);
+            CHECK(screen[0][(tip.y + hud) * width + tip.x] == 0xdfff);
+        }
+    }
+    // A different pivot and muzzle must work without changing the body.
+    Frame frames[8];
+    for (auto &frame : frames)
+        frame = *art::fixture.sample(0, 0);
+    Clip other{frames, 8, 1, 1, true};
+    auto body = art::idle.sample(4, 0);
+    auto tip = drawRider(c, centre, *body, other, {1, 0});
+    CHECK(tip.x == 101 && tip.y == 98);
+    Game game;
+    game.tick({.enter = true});
+    game.tick({.dx = -1, .dy = -1});
+    CHECK(game.walking && heading(game.facing, 8) == 7);
+    game.tick({});
+    CHECK(!game.walking && heading(game.facing, 8) == 7);
+}
+static void checkHerd() {
+    for (int level = 0; level < 2; ++level) {
+        Game g(7);
+        g.level = level;
+        g.load();
+        auto &c = canvas[0];
+        c.init(screen[0]);
+        c.render(g);
+        // Each Rustler's warning must survive the Ready panel.
+        if (level == 1)
+            for (int i : {2, 3}) {
+                Point p = g.targetCalf(g.foes[i])->pos.pixels();
+                CHECK(screen[0][(p.y + hud - 13) * width + p.x] == 0xcaff);
+            }
+        g.tick({.enter = true});
+        for (auto &calf : g.calves)
+            calf.pos = g.player;
+        g.tick({});
+        c.render(g);
+        CHECK(g.saved == 3 + level && !g.exposed());
+        for (auto &f : g.foes)
+            CHECK(!g.targetCalf(f));
+        canvas[1].init(screen[1]);
+        canvas[1].render(g);
+        CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
+    }
+}
+static void checkEffects() {
+    Game g;
+    g.tick({.enter = true});
+    g.foes[0].pos = g.player;
+    g.tick({.fire = true});
+    CHECK(g.blasts[0].age == 0 && !g.foes[0].alive && g.flashAge == 0);
+    // Isolate the blast from the cow and compare against a frame without it.
+    g.blasts[0].pos = at(52, 92);
+    Game plain = g;
+    plain.blasts[0] = {};
+    canvas[0].init(screen[0]);
+    canvas[1].init(screen[1]);
+    for (int i = 0; i < 12; ++i) {
+        canvas[0].render(g);
+        canvas[1].render(plain);
+        CHECK(std::memcmp(screen[0], screen[1], sizeof screen[0]) != 0);
+        plain.tick({});
+        CHECK(art::explosion.sample(0, g.blasts[0].age));
+        g.tick({});
+    }
+    CHECK(!art::explosion.sample(0, g.blasts[0].age));
+    canvas[0].render(g);
+    canvas[1].render(plain);
+    CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
+    g.player = at(6, 6);
+    g.foes[1].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && !g.death.age && g.death.pos.x == 6 * scale);
+    CHECK(g.blasts[0].age == UINT32_MAX && g.flashAge == UINT32_MAX);
+    canvas[0].init(screen[0]);
+    for (int i = 0; i < 18; ++i) {
+        canvas[0].render(g);
+        canvas[1].init(screen[1]);
+        canvas[1].render(g);
+        CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
+        g.tick({});
+    }
+    g.tick({.enter = true});
+    g.foes[1].pos = g.player;
+    g.tick({});
+    g.tick({.enter = true});
+    CHECK(g.phase == Phase::Playing && g.death.age == UINT32_MAX);
+}
+
+static void checkKeyed() {
+    auto &c = canvas[0];
+    c.init(screen[0]);
+    auto &bolt = *art::bolt.sample(0, 0);
+    CHECK(!bolt.runs);
+    std::memset(screen[0], 0x55, sizeof screen[0]);
+    for (int x : {0, width - 1})
+        for (int y : {0, height - 1})
+            c.sprite(bolt, {x, y});
+    CHECK(screen[0][hud * width] == 0xdfff);
+    CHECK(screen[0][hud * width + width + 1] == 0x5555);
+    for (int i = 0; i < hud * width; ++i)
+        CHECK(screen[0][i] == 0x5555);
+}
+int main() {
+    checkKeyed();
+    checkEffects();
+    checkHerd();
+    checkDirections();
+    checkBlit();
+    checkBuffers();
+}

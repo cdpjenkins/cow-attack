@@ -67,6 +67,13 @@ void Game::load() {
     score = checkpoint;
     player = at(160, 92);
     direction = {8 * scale, 0};
+    facing = {0, 1};
+    walking = false;
+    poseAge = fieldAge = 0;
+    death = {};
+    flashAge = UINT32_MAX;
+    for (auto &burst : blasts)
+        burst = {};
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
     for (int i = 0; i < maxCalves; ++i)
@@ -108,6 +115,12 @@ const Calf *Game::targetCalf(const Foe &foe) const {
     return target;
 }
 void Game::tick(Input in) {
+    ++poseAge;
+    death.advance();
+    if (flashAge != UINT32_MAX)
+        ++flashAge;
+    for (auto &burst : blasts)
+        burst.advance();
     for (auto &e : effects)
         if (e.ticks)
             --e.ticks;
@@ -115,9 +128,10 @@ void Game::tick(Input in) {
     if (phase != Phase::Playing) {
         if (!in.enter)
             return;
-        if (phase == Phase::Ready)
+        if (phase == Phase::Ready) {
+            death = {};
             phase = Phase::Playing;
-        else if (phase == Phase::Clear) {
+        } else if (phase == Phase::Clear) {
             ++level;
             checkpoint = score;
             next(seed);
@@ -128,6 +142,13 @@ void Game::tick(Input in) {
         }
         return;
     }
+    ++fieldAge;
+    bool moving = in.dx || in.dy;
+    if (moving != walking)
+        poseAge = 0;
+    walking = moving;
+    if (walking)
+        facing = {in.dx, in.dy};
     player = player + motion(at(32 * in.dx, 32 * in.dy), walk);
     player.x = clamp(player.x, body * scale, (width - body) * scale);
     player.y = clamp(player.y, body * scale, (height - body) * scale);
@@ -143,6 +164,7 @@ void Game::tick(Input in) {
         for (auto &s : shots)
             if (!s.active) {
                 s = {player, direction, true};
+                flashAge = 0;
                 cooldown = hz / 5;
                 break;
             }
@@ -178,6 +200,7 @@ void Game::tick(Input in) {
                     }
                 }
             if (hit) {
+                blasts[hit - foes] = {hit->pos, 0};
                 hit->alive = false;
                 score += 100;
                 s.active = false;
@@ -189,7 +212,10 @@ void Game::tick(Input in) {
     for (auto &f : foes)
         if (f.alive && touches(player, f.pos, 2 * body)) {
             --lives;
+            Point impact = player;
+            lastFacing = facing;
             load();
+            death = {impact, 0};
             if (!lives)
                 phase = Phase::Over;
             return;
@@ -210,7 +236,7 @@ void Game::tick(Input in) {
             score += 250;
         } else
             ++lost;
-        effects[i] = {c.pos, 15, rescue};
+        effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
     if (!exposed() && !enemies()) {

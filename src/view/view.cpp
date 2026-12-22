@@ -1,4 +1,5 @@
-#include "view.hpp"
+#include "actors.hpp"
+#include "atlas.hpp"
 namespace cow {
 namespace {
 constexpr int ink = 0x08eb, grass = 0x126b, light = 0x1acb, white = 0xffde, gold = 0xfe67,
@@ -49,10 +50,6 @@ void Canvas::number(int x, int y, int n, int digits, int color) {
     }
     text(x, y, value, color);
 }
-void Canvas::line(int x, int y, int dx, int dy, int color) {
-    for (int i = 0; i <= 8; ++i)
-        box(x + dx * i / 8, y + dy * i / 8, 2, 2, color);
-}
 void Canvas::render(const Game &g) {
     for (int y = 0; y < 200; ++y) {
         if (left[y] >= right[y])
@@ -86,18 +83,13 @@ void Canvas::render(const Game &g) {
     box(0, 16, 320, 1, mint);
     box(0, 199, 320, 1, mint);
 
-    for (auto &c : g.calves)
-        if (c.alive) {
-            auto [x, y] = c.pos.pixels();
-            y += hud;
-            box(x - 4, y + 2, 9, 3, shadow);
-            box(x - 4, y - 3, 9, 7, gold);
-            box(x - 3, y - 2, 7, 5, white);
-            box(x - 5, y - 3, 11, 2, gold);
-            box(x - 2, y - 1, 1, 2, ink);
-            box(x + 2, y - 1, 1, 2, ink);
-            box(x - 2, y + 1, 5, 2, pink);
-        }
+    for (int i = 0; i < maxCalves; ++i) {
+        const auto &c = g.calves[i];
+        if (!c.alive)
+            continue;
+        int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
+        sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
+    }
     for (const auto &f : g.foes)
         if (const Calf *target = g.targetCalf(f)) {
             auto [x, y] = target->pos.pixels();
@@ -107,69 +99,53 @@ void Canvas::render(const Game &g) {
             box(x - 1, top, 3, 4, violet);
             box(x - 1, top + 5, 3, 2, white);
         }
-    for (auto &f : g.foes)
-        if (f.alive) {
-            auto [x, y] = f.pos.pixels();
-            y += hud;
-            int divisor = f.rustler ? 245 : 307;
-            int u = f.velocity.x * 7 / divisor, v = f.velocity.y * 7 / divisor;
-            if (!u && !v)
-                u = x < 160 ? 7 : -7;
-            box(x - 5, y + 3, 11, 4, shadow);
-            if (f.rustler) {
-                for (int k = -1; k <= 1; k += 2) {
-                    line(x - u / 2, y - v / 2, u / 2 + k * v, v / 2 - k * u, violet);
-                    line(x + k * v, y - k * u, u * 3 / 4 - k * v / 2, v * 3 / 4 + k * u / 2, pink);
-                }
-                box(x - 3, y - 3, 7, 7, ink);
-            } else {
-                for (int k = -6; k <= 6; ++k)
-                    line(x + u, y + v, -2 * u + k * v / 7, -2 * v - k * u / 7, coral);
-                box(x - 3, y - 2, 7, 5, ink);
-            }
-            box(x + u / 3 - 1, y + v / 3 - 1, 3, 3, gold);
+    for (const auto &f : g.foes) {
+        if (!f.alive)
+            continue;
+        Point direction = f.velocity;
+        if (!direction.x && !direction.y) {
+            const auto *target = g.targetCalf(f);
+            direction = (target ? target->pos : g.player) - f.pos;
         }
-    for (auto &s : g.shots)
-        if (s.active) {
-            auto [x, y] = s.pos.pixels();
-            box(x - 1, y + hud - 1, 3, 3, gold);
-            box(x, y + hud, 1, 1, white);
-        }
-    auto [x, y] = g.player.pixels();
-    y += hud;
-    box(x - 7, y + 4, 15, 5, shadow);
-    for (int k = -1; k <= 1; k += 2) {
-        box(x + k * 5 - 1, y + 4, 3, 4, ink);
-        box(x + k * 7 - 1, y - 7, 3, 5, gold);
-        box(x + k * 6 - 1, y - 4, 3, 3, gold);
+        const Clip &foe = f.rustler ? art::rustler : art::stampeder;
+        sprite(*foe.sample(heading(direction, 8), 0), f.pos.pixels());
     }
-    box(x - 6, y - 5, 13, 11, white);
-    box(x - 6, y - 5, 5, 5, ink);
-    box(x - 4, y - 2, 2, 2, mint);
-    box(x + 3, y - 2, 2, 2, ink);
-    box(x - 4, y + 2, 9, 4, pink);
-    box(x - 2, y + 3, 1, 2, ink);
-    box(x + 2, y + 3, 1, 2, ink);
-    int u = g.direction.x * 11 / (8 * scale), v = g.direction.y * 11 / (8 * scale);
-    line(x, y, u, v, ink);
-    line(x - 1, y - 1, u, v, mint);
-    box(x + u - 1, y + v - 1, 3, 3, white);
-    for (auto &e : g.effects)
-        if (e.ticks) {
-            auto p = e.pos.pixels();
-            int a = p.x, b = p.y + hud;
-            if (e.saved)
-                b = maxI(hud + 5, b - 15 + e.ticks);
-            // Fade through fixed RGB565 shades to avoid per-pixel blending.
-            constexpr int fade[] = {0x426b, 0x726b, 0xa26b, 0xca6a, coral};
-            if (e.saved) {
-                box(a - 4, b, 9, 1, gold);
-                box(a, b - 4, 1, 9, gold);
-            }
-            for (int k = -1; k <= 1; k += 2)
-                line(a - 3, b - 3 * k, 6, 6 * k, e.saved ? gold : fade[(e.ticks - 1) / 3]);
-        }
-    if (g.phase == Phase::Ready) {
+    for (const auto &burst : g.blasts)
+        if (auto frame = art::explosion.sample(0, burst.age))
+            sprite(*frame, burst.pos.pixels());
+    for (const auto &s : g.shots)
+        if (s.active)
+            sprite(*art::bolt.sample(0, 0), s.pos.pixels());
+    const Frame *impact = nullptr;
+    if (g.death.age < art::hit.duration() + art::death.duration()) {
+        int d = heading(g.lastFacing, 8);
+        impact = g.death.age < art::hit.duration()
+                     ? art::hit.sample(d, g.death.age)
+                     : art::death.sample(d, g.death.age - art::hit.duration());
+    }
+    if (impact) {
+        sprite(*impact, g.death.pos.pixels());
+    } else {
+        const Clip &pose = g.walking ? art::walk : art::idle;
+        auto body = pose.sample(heading(g.facing, 8), g.poseAge);
+        Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
+        auto muzzle = drawRider(*this, g.player.pixels(), *body, art::plasma, aim);
+        if (auto flash = art::flash.sample(0, g.flashAge))
+            sprite(*flash, muzzle);
+    }
+    for (const auto &e : g.effects) {
+        if (!e.ticks)
+            continue;
+        auto p = e.pos.pixels();
+        int age = calfEffectTicks - e.ticks;
+        if (e.saved)
+            p.y = maxI(5, p.y - age);
+        if (auto frame = (e.saved ? art::rescue : art::loss).sample(0, age))
+            sprite(*frame, p);
+    }
+    // The simulation already accepts Enter. Only delay the panel, so it
+    // cannot obscure an impact at the centre of the field.
+    if (!impact && g.phase == Phase::Ready) {
         box(77, 42, 166, 23, mint);
         box(78, 43, 164, 21, ink);
         text(101, 46, "COW ATTACK", gold, 3);
@@ -182,7 +158,7 @@ void Canvas::render(const Game &g) {
         text(105, 134, "ENTER TO START", mint, 2);
         if (g.level == 0)
             text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", white);
-    } else if (g.phase != Phase::Playing) {
+    } else if (!impact && g.phase != Phase::Playing) {
         const char *title = g.phase == Phase::Over    ? "GAME OVER"
                             : g.phase == Phase::Clear ? "FIELD CLEAR"
                                                       : "VICTORY";
@@ -207,7 +183,8 @@ void Canvas::render(const Game &g) {
         } else
             text(118, 107, "THE HERD NEEDS YOU", pink);
         text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", mint, 2);
-    } else {
+    }
+    if (g.phase == Phase::Playing || g.phase == Phase::Ready) {
         auto p = g.aim.pixels();
         int a = p.x, b = p.y + hud;
         for (int k = -1; k <= 1; k += 2) {
