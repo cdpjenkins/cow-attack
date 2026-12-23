@@ -75,6 +75,17 @@ In a Hatari microbenchmark of 5,000 unclipped draws, the bolt took 70 timer tick
 
 Sprite data counts pixels and run records, excluding descriptors and fixtures. The final format trades some memory for cheaper small sprites. These are 100-frame Split Herd stress runs with 16 shots in Hatari, VGA, 4 MiB, EmuTOS 1.1.1. The final sample took 806 five-millisecond ticks including waits, with 50 ticks in setup and update and 225 in drawing. Presentation remains slightly below the 25 Hz simulation target.
 
+#### With sound and weapons
+
+The same stress run on the five-level game with sound, before adding the 256- and 16-colour modes. Times are per frame.
+
+| Hatari monitor | COW.PRG bytes | Setup and update | Draw | Presented fps |
+| --- | ---: | ---: | ---: | ---: |
+| VGA | 864,941 | 5.00 ms | 12.50 ms | 24.8 |
+| RGB | 864,941 | 4.25 ms | 14.00 ms | 24.8 |
+
+To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
+
 ### Verification
 
 Run CTest for clipping, playback, converter validation, weapon alignment, both layouts and the gameplay reference. To compare rendered output, build the two optional diagnostics.
