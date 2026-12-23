@@ -1,0 +1,71 @@
+"""Make the starting point for the 16-colour artwork from the RGBA sheets.
+
+The builds do not run this. The sheets in assets/sprites/16 are source artwork
+to be retouched by hand, so existing files are kept unless --force is given.
+Name sheets to convert only those, for example: tools/reduce.py --force dog.png
+"""
+import json
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+import sprites
+
+# Palette index for each RGB565 colour. See assets/sprites/16/palette.json.
+COMMON = {
+    0x30e5: 0, 0x1125: 0, 0x20e5: 0, 0x2066: 0, 0x1107: 0,  # Outlines
+    0x71a6: 4, 0x8a08: 4, 0x9225: 4, 0xbae6: 5, 0xe489: 6, 0xe448: 6,  # Hide
+    0xfe2e: 6, 0xff97: 8, 0xf531: 12,
+    0xffbb: 8, 0xffdb: 8, 0xfffb: 8, 0xdfff: 8, 0xff0c: 9,
+    0xf9a9: 11, 0xfa2c: 11, 0xfbab: 6, 0x27df: 14, 0x1477: 7,
+}
+SHEETS = {
+    'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'death.png': {}, 'explosion.png': {},
+    'flash.png': {}, 'stampeder.png': {},
+    'coil.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0x3aa4: 3, 0xf752: 8, 0xfd48: 9},
+    'dog.png': {0x6206: 4, 0x4986: 4, 0x9b08: 5, 0xc679: 7, 0x93ae: 7, 0xfc12: 12},
+    'fixture.png': {0xf800: 11, 0: 0, 0x07e0: 10, 0x001f: 1},
+    'grass.png': {0x56a7: 10, 0xbfc8: 15, 0x1428: 3, 0xffcf: 9},
+    'hit.png': {0xfbab: 11},
+    'laser.png': {0xd8aa: 11, 0x96df: 7, 0xfb12: 12},
+    'loss.png': {0xfaac: 11, 0xca8a: 11, 0xa26a: 4, 0x726a: 4, 0x428a: 3},
+    'plasma.png': {0x428e: 1, 0x8d17: 7},
+    'rescue.png': {0xfe2e: 9},
+    'rustler.png': {0xc41f: 13, 0x71d7: 1, 0xfe7f: 12},
+    'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
+}
+
+
+def write_png(path, rows, palette):
+    """Write an indexed PNG with one extra, fully transparent entry."""
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag+data))
+    clear = len(palette)
+    raw = b''.join(b'\0' + bytes(clear if c is None else c for c in row) for row in rows)
+    colours = b''.join(c.to_bytes(3, 'big') for c in palette) + bytes(3)
+    path.write_bytes(b'\x89PNG\r\n\x1a\n'
+                     + chunk(b'IHDR', struct.pack('>IIBBBBB', len(rows[0]), len(rows), 8, 3, 0, 0, 0))
+                     + chunk(b'PLTE', colours) + chunk(b'tRNS', b'\xff' * clear + b'\0')
+                     + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+
+def main(args):
+    folder = Path(__file__).resolve().parents[1] / 'assets/sprites'
+    palette, _ = sprites.read_palette(folder / '16/palette.json')
+    force = '--force' in args
+    chosen = [a for a in args if a != '--force'] or list(SHEETS)
+    for name in chosen:
+        target = folder / '16' / name
+        if target.exists() and not force:
+            print(f'{name}: kept')
+            continue
+        colours = {**COMMON, **SHEETS[name]}
+        rows = [[None if c is None else colours[c] for c in row]
+                for row in sprites.read_png(folder / name)]
+        write_png(target, rows, palette)
+        print(f'{name}: written')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

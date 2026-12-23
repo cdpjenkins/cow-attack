@@ -8,12 +8,18 @@ import sys
 import zlib
 
 
-def read_png(path):
+def rgb565(r, g, b):
+    return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
+
+
+def read_png(path, colour=rgb565):
+    """Return rows of colour(r, g, b), or None for transparent pixels."""
     data = path.read_bytes()
     if data[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError(f'{path}: invalid PNG signature')
     offset = 8
     compressed = bytearray()
+    palette, alphas = b'', b''
     while True:
         n, tag = struct.unpack_from('>I4s', data, offset)
         chunk = data[offset+8:offset+8+n]
@@ -21,14 +27,20 @@ def read_png(path):
             raise ValueError(f'{path}: bad checksum')
         offset += 12 + n
         if tag == b'IHDR':
-            w, h = struct.unpack('>II', chunk[:8])
-            if chunk[8:] != bytes([8, 6, 0, 0, 0]):
-                raise ValueError(f'{path}: expected non-interlaced RGBA8')
+            w, h, bits, kind = struct.unpack('>IIBB', chunk[:10])
+            indexed = kind == 3
+            if chunk[10:] != bytes(3) or not (indexed or (bits, kind) == (8, 6)):
+                raise ValueError(f'{path}: expected non-interlaced RGBA8 or indexed colour')
+        elif tag == b'PLTE':
+            palette = chunk
+        elif tag == b'tRNS':
+            alphas = chunk
         elif tag == b'IDAT':
             compressed.extend(chunk)
         elif tag == b'IEND':
             break
-    stride = w * 4 + 1
+    step = 1 if indexed else 4
+    stride = ((w * bits + 7) // 8 if indexed else w * 4) + 1
     raw = zlib.decompress(compressed)
     if len(raw) != stride * h:
         raise ValueError(f'{path}: invalid row length')
@@ -39,9 +51,9 @@ def read_png(path):
         row = bytearray(raw[start+1:start+stride])
         # Reverse PNG filtering before interpreting alpha or quantising RGB.
         for i, value in enumerate(row):
-            a = row[i-4] if i >= 4 else 0
+            a = row[i-step] if i >= step else 0
             b = above[i]
-            c = above[i-4] if i >= 4 else 0
+            c = above[i-step] if i >= step else 0
             if mode == 4:
                 p = a + b - c
                 predictor = min((a, b, c), key=lambda v: abs(p-v))
@@ -51,13 +63,42 @@ def read_png(path):
                 raise ValueError(f'{path}: invalid PNG filter')
             row[i] = (value + predictor) & 255
         above = row
+        if indexed:
+            pixels = []
+            for x in range(w):
+                i = row[x * bits // 8] >> (8 - bits - x * bits % 8) & ((1 << bits) - 1)
+                pixels.append((*palette[3*i:3*i+3], alphas[i] if i < len(alphas) else 255))
+        else:
+            pixels = struct.iter_unpack('4B', row)
         result = []
-        for r, g, b, alpha in struct.iter_unpack('4B', row):
+        for r, g, b, alpha in pixels:
             if alpha not in (0, 255):
                 raise ValueError(f'{path}: partial alpha')
-            result.append(((r >> 3) << 11 | (g >> 2) << 5 | b >> 3) if alpha else None)
+            result.append(colour(r, g, b) if alpha else None)
         rows.append(result)
     return rows
+
+
+def read_palette(path):
+    """Return the 16 STE colours as 0xRRGGBB and the index of each ink."""
+    source = json.loads(path.read_text())
+    colours = [int(''.join(c * 2 for c in value[1:]), 16) for value in source['colours']
+               if re.fullmatch('#[0-9a-f]{3}', value)]
+    if len(colours) != 16 or len(set(colours)) != 16:
+        raise ValueError(f'{path}: expected 16 different colours like #1af')
+    if not all(0 <= i < 16 for i in source['inks'].values()):
+        raise ValueError(f'{path}: ink outside the palette')
+    return colours, source['inks']
+
+
+def read_indexed(path, palette):
+    """Match pixels by colour, so an editor may reorder the palette it saves."""
+    def index(r, g, b):
+        c = r << 16 | g << 8 | b
+        if c not in palette:
+            raise ValueError(f'{path}: #{c:06x} is not in the 16-colour palette')
+        return palette.index(c)
+    return read_png(path, index)
 
 
 def cut_clips(path, spec, pixels):
@@ -179,13 +220,18 @@ def rgb888(c):
 
 def compile_atlas(depth, folder, target):
     manifest = json.loads((folder / 'manifest.json').read_text())
-    inks = {name: int(value, 16)
-            for name, value in json.loads((folder / 'inks.json').read_text()).items()}
-    sheets = {name: read_png(folder / name) for name in manifest}
+    names = json.loads((folder / 'inks.json').read_text())
+    inks = {name: int(value, 16) for name, value in names.items()}
     tables = []
-    if depth == 65536:
-        encode = encode_runs
+    if depth == 16:
+        rgb, indices = read_palette(folder / '16/palette.json')
+        inks = {name: indices[name] for name in names}
+        sheets = {name: read_indexed(folder / '16' / name, rgb) for name in manifest}
+        encode = partial(encode_planes, 4)
     else:
+        sheets = {name: read_png(folder / name) for name in manifest}
+        encode = encode_runs
+    if depth == 256:
         encode = partial(encode_planes, 8)
         colours = exact_palette(sheets.values(), inks)
         index = {c: i for i, c in enumerate(colours)}
@@ -193,9 +239,10 @@ def compile_atlas(depth, folder, target):
                   for name, sheet in sheets.items()}
         inks = {name: index[c] for name, c in inks.items()}
         rgb = [rgb888(c) for c in colours]
+        print(f'{target.name}: {len(colours)} colours')
+    if depth != 65536:
         tables = [f'    static constexpr uint32_t palette[{depth}] = {{'
                   + ','.join(map(hex, rgb)) + '};']
-        print(f'{target.name}: {len(colours)} colours')
     data, clips, total = [], [], 0
     for filename, spec in manifest.items():
         for name, directions, clip, frames in cut_clips(filename, spec, sheets[filename]):

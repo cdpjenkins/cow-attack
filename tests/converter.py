@@ -2,11 +2,13 @@
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'tools'))
+import reduce
 import sprites
 
 
@@ -50,6 +52,43 @@ class ConverterTest(unittest.TestCase):
         self.assertIn('{0xb000,0x9000,0x1000}', out[0])
         with self.assertRaisesRegex(ValueError, '16 pixels'):
             sprites.encode_planes(2, 'wide', {'size': [17, 1]}, [], out)
+
+    def test_sixteen_colours(self):
+        folder = root / 'assets' / 'sprites'
+        palette, inks = sprites.read_palette(folder / '16' / 'palette.json')
+        self.assertEqual(list(inks), list(json.loads((folder / 'inks.json').read_text())))
+        # Every sheet must stay compatible with the shared manifest.
+        for name in json.loads((folder / 'manifest.json').read_text()):
+            full = sprites.read_png(folder / name)
+            small = sprites.read_indexed(folder / '16' / name, palette)
+            self.assertEqual((len(full), len(full[0])), (len(small), len(small[0])), name)
+
+    def test_indexed_png(self):
+        palette = [0x000000, 0xff0000, 0x00ff00]
+        rows = [[0, None, 2], [1, 1, None]]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'sheet.png'
+            reduce.write_png(path, rows, palette)
+            self.assertEqual(sprites.read_indexed(path, palette), rows)
+            # The order of the palette in the file does not matter.
+            self.assertEqual(sprites.read_indexed(path, palette[::-1]),
+                             [[2, None, 0], [1, 1, None]])
+            with self.assertRaisesRegex(ValueError, 'ff0000 is not in'):
+                sprites.read_indexed(path, [0, 0x00ff00])
+
+    def test_packed_indices(self):
+        # Paint programs save small palettes with fewer than eight bits per pixel.
+        def chunk(tag, data):
+            crc = sprites.zlib.crc32(tag + data)
+            return len(data).to_bytes(4, 'big') + tag + data + crc.to_bytes(4, 'big')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'packed.png'
+            path.write_bytes(b'\x89PNG\r\n\x1a\n'
+                             + chunk(b'IHDR', bytes([0, 0, 0, 3, 0, 0, 0, 1, 4, 3, 0, 0, 0]))
+                             + chunk(b'PLTE', bytes([0, 0, 0, 255, 0, 0, 0, 255, 0]))
+                             + chunk(b'IDAT', sprites.zlib.compress(bytes([0, 0x12, 0x00])))
+                             + chunk(b'IEND', b''))
+            self.assertEqual(sprites.read_indexed(path, [0, 0xff0000, 0x00ff00]), [[1, 2, 0]])
 
 
 if __name__ == '__main__':
