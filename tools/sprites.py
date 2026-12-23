@@ -1,4 +1,5 @@
 """Compile PNG sprite sheets into C++ tables for one colour depth."""
+from functools import partial
 import json
 from pathlib import Path
 import re
@@ -142,15 +143,63 @@ def encode_runs(name, spec, frames, out):
     return entries, len(runs)*3 + len(colours)*2
 
 
+def encode_planes(planes, name, spec, frames, out):
+    """Store a mask word then one word per bitplane for every row."""
+    w, h = spec['size']
+    if w > 16:
+        raise ValueError(f'{name}: bitplane sprites are limited to 16 pixels wide')
+    entries, words = [], []
+    for bitmap, placement in frames:
+        place = ','.join(map(str, placement + [w, h]))
+        entries.append(f'{{{{{place}}},{name}_rows+{len(words)}}}')
+        for line in bitmap:
+            words.append(sum(0x8000 >> x for x, c in enumerate(line) if c is not None))
+            for p in range(planes):
+                words.append(sum(0x8000 >> x for x, c in enumerate(line)
+                                 if c is not None and c >> p & 1))
+    out.append(array('uint16_t', f'{name}_rows', map(hex, words)))
+    return entries, len(words)*2
+
+
+def exact_palette(sheets, inks):
+    """Give every RGB565 colour in the game an index. Black comes first for the border."""
+    used = {c for sheet in sheets for row in sheet for c in row if c is not None}
+    colours = [0] + sorted((used | set(inks.values())) - {0})
+    if len(colours) > 256:
+        raise ValueError(f'The artwork uses {len(colours)} colours, but the limit is 256')
+    return colours
+
+
+def rgb888(c):
+    """Widen RGB565 through the Falcon's six bits per component."""
+    r, g, b = c >> 11, c >> 5 & 63, c & 31
+    return sum((v << 2 | v >> 4) << shift
+               for v, shift in [(r << 1 | r >> 4, 16), (g, 8), (b << 1 | b >> 4, 0)])
+
+
 def compile_atlas(depth, folder, target):
     manifest = json.loads((folder / 'manifest.json').read_text())
     inks = {name: int(value, 16)
             for name, value in json.loads((folder / 'inks.json').read_text()).items()}
+    sheets = {name: read_png(folder / name) for name in manifest}
+    tables = []
+    if depth == 65536:
+        encode = encode_runs
+    else:
+        encode = partial(encode_planes, 8)
+        colours = exact_palette(sheets.values(), inks)
+        index = {c: i for i, c in enumerate(colours)}
+        sheets = {name: [[index.get(c) for c in row] for row in sheet]
+                  for name, sheet in sheets.items()}
+        inks = {name: index[c] for name, c in inks.items()}
+        rgb = [rgb888(c) for c in colours]
+        tables = [f'    static constexpr uint32_t palette[{depth}] = {{'
+                  + ','.join(map(hex, rgb)) + '};']
+        print(f'{target.name}: {len(colours)} colours')
     data, clips, total = [], [], 0
     for filename, spec in manifest.items():
-        path = folder / filename
-        for name, directions, clip, frames in cut_clips(path, spec, read_png(path)):
-            entries, size = encode_runs(name, spec, frames, data)
+        for name, directions, clip, frames in cut_clips(filename, spec, sheets[filename]):
+            entries, size = encode(name, spec, frames, data)
             data.append(array(f'Frame<{depth}>', f'{name}_frames', entries))
             _, count, ticks, loop = clip
             clips.append(f'    static constexpr Clip<Frame<{depth}>> {name}{{data{depth}::{name}_frames,'
@@ -162,7 +211,7 @@ def compile_atlas(depth, folder, target):
     out += [f'static_assert(int(Ink::{name}) == {i});' for i, name in enumerate(inks)]
     out += [f'static_assert(int(Ink::Count) == {len(inks)});', f'template <> struct Art<{depth}> {{',
             '    static constexpr uint16_t inks[] = {' + ','.join(map(hex, inks.values())) + '};',
-            *clips, '};', '}', '']
+            *tables, *clips, '};', '}', '']
     target.write_text('\n'.join(out))
     print(f'{target.name}: {total} bytes of sprite data')
 

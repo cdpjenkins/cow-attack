@@ -1,28 +1,24 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include "view/view.hpp"
 #include "desktop/audio.hpp"
+#include "desktop/screen.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
 #include <cstring>
 
 using namespace cow;
-static uint16_t pixels[320 * 200];
 static int error() {
     std::fprintf(stderr, "Cow Attack: %s\n", SDL_GetError());
     return 1;
 }
-static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
+template <int Colours> static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
     if (!SDL_SetRenderLogicalPresentation(renderer, 320, 200, SDL_LOGICAL_PRESENTATION_LETTERBOX))
         return error();
-    auto texture =
-        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, 320, 200);
-    if (!texture || !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST))
+    static DesktopScreen<Colours> screen;
+    if (!screen.init(renderer))
         return error();
     SDL_HideCursor();
-    Canvas<65536> canvas;
-    canvas.init(pixels);
     Game game(SDL_GetTicksNS());
     if (startLevel != 1) {
         game.level = startLevel - 1;
@@ -79,27 +75,34 @@ static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
             in.enter = in.fire = in.cycle = false;
             next += 1000 / hz;
         } while (next <= now);
-        canvas.render(game);
-        if (!SDL_UpdateTexture(texture, nullptr, pixels, 640) || !SDL_RenderClear(renderer) ||
-            !SDL_RenderTexture(renderer, texture, nullptr, nullptr) || !SDL_RenderPresent(renderer))
+        if (!screen.show(renderer, game))
             return error();
         if (smoke && ++frames == 5)
             return game.level + 1 == startLevel && game.player.x > 160 * scale ? 0 : 1;
     }
 }
+// Parse the number after argv[i] and step past it. Reject trailing characters.
+static bool number(int argc, char **argv, int &i, int &out) {
+    const char *value = ++i < argc ? argv[i] : "";
+    const char *end = value + std::strlen(value);
+    auto result = std::from_chars(value, end, out);
+    return result.ec == std::errc{} && result.ptr == end;
+}
 int main(int argc, char **argv) {
     bool smoke = false;
-    int startLevel = 1;
+    int startLevel = 1, colours = 65536;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--smoke")) {
             smoke = true;
         } else if (!std::strcmp(argv[i], "--level")) {
-            const char *value = ++i < argc ? argv[i] : "";
-            const char *end = value + std::strlen(value);
-            auto result = std::from_chars(value, end, startLevel);
-            if (result.ec != std::errc{} || result.ptr != end ||
-                startLevel < 1 || startLevel > Game::levelCount()) {
+            if (!number(argc, argv, i, startLevel) || startLevel < 1 ||
+                startLevel > Game::levelCount()) {
                 std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
+                return 2;
+            }
+        } else if (!std::strcmp(argv[i], "--colours")) {
+            if (!number(argc, argv, i, colours) || (colours != 256 && colours != 65536)) {
+                std::fprintf(stderr, "--colours requires 256 or 65536\n");
                 return 2;
             }
         }
@@ -111,7 +114,8 @@ int main(int argc, char **argv) {
     if (!SDL_CreateWindowAndRenderer("Cow Attack", 960, 600, SDL_WINDOW_RESIZABLE, &window,
                                      &renderer))
         return error();
-    int result = play(renderer, smoke, startLevel);
+    int result = colours == 256 ? play<256>(renderer, smoke, startLevel)
+                                : play<65536>(renderer, smoke, startLevel);
     SDL_ShowCursor();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

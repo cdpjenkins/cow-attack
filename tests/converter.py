@@ -37,6 +37,20 @@ class ConverterTest(unittest.TestCase):
                 list(sprites.cut_clips(self.path, {**self.spec, **overrides},
                                        sprites.read_png(self.path)))
 
+    def test_exact_palette(self):
+        palette = sprites.exact_palette([[[0x1234, None, 0]]], {'Gold': 0xfe67})
+        self.assertEqual(palette, [0, 0x1234, 0xfe67])
+        self.assertEqual(sprites.rgb888(0xffff), 0xffffff)
+        with self.assertRaisesRegex(ValueError, '257 colours'):
+            sprites.exact_palette([[list(range(257))]], {})
+
+    def test_bitplanes(self):
+        out = []
+        sprites.encode_planes(2, 'dot', {'size': [4, 1]}, [([[1, None, 0, 3]], [0] * 4)], out)
+        self.assertIn('{0xb000,0x9000,0x1000}', out[0])
+        with self.assertRaisesRegex(ValueError, '16 pixels'):
+            sprites.encode_planes(2, 'wide', {'size': [17, 1]}, [], out)
+
 
 if __name__ == '__main__':
     unittest.main()

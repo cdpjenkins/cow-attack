@@ -11,7 +11,11 @@ struct Run {
 struct Placement {
     uint8_t originX, originY, anchorX, anchorY, w, h;
 };
-template <int Colours> struct Frame;
+// Bitplane artwork, at most 16 pixels wide. Each row holds a mask of the opaque
+// pixels then one word per plane. Bit 15 is the leftmost pixel.
+template <int Colours> struct Frame : Placement {
+    const uint16_t *rows;
+};
 template <> struct Frame<65536> : Placement {
     const Run *runs; // null for a rectangular colour-key bitmap
     const uint16_t *pixels;

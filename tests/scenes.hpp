@@ -1,0 +1,70 @@
+#pragma once
+#include "game/game.hpp"
+
+namespace cow {
+// Show 20 scenes covering every level, effect and weapon.
+template <typename Record> void showScenes(Record record) {
+    Game g(7);
+    record(g);
+    g.level = 1;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 0; i < 11; ++i)
+        g.tick({.dx = -1, .dy = 1, .aim = at(305, 152), .fire = true});
+    record(g);
+    g.foes[0].pos = g.player + at(15, 0);
+    g.cooldown = 0;
+    g.calves[0].pos = g.player + at(-8, 0);
+    g.calves[1].pos = g.foes[3].pos;
+    g.tick({.aim = at(305, 152), .fire = true});
+    record(g);
+    for (int i = 0; i < 5; ++i)
+        g.tick({});
+    record(g);
+    g.foes[1].pos = g.player;
+    g.tick({});
+    record(g);
+    for (int i = 0; i < 9; ++i)
+        g.tick({});
+    record(g);
+    g.tick({.enter = true});
+    record(g);
+    g.level = 2;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 0; i < 12; ++i)
+        g.tick({.dy = 1});
+    record(g);
+    g.level = 3;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 1; i <= 21; ++i) {
+        g.tick({.dy = i > 1 && i <= 11 ? -1 : 0});
+        if (i == 10 || i == 16 || i == 21)
+            record(g);
+    }
+    g.level = 4;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 1; i <= 34; ++i) {
+        g.tick({.dx = -1});
+        if (i == 20 || i == 34)
+            record(g);
+    }
+    g = Game(7);
+    g.level = 1;
+    g.load();
+    g.tick({.enter = true});
+    for (int i = 0; i < 9; ++i)
+        g.tick({.dx = 1});
+    record(g);
+    g.tick({.aim = at(300, 32), .fire = true});
+    record(g);
+    g.tick({.cycle = true});
+    record(g);
+}
+} // namespace cow
