@@ -40,6 +40,8 @@ static int play(SDL_Renderer *renderer, bool smoke) {
                     return 0;
                 if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
                     in.enter = true;
+                if (event.key.key == SDLK_SPACE)
+                    in.cycle = true;
             }
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT)
                 in.fire = true;
@@ -69,7 +71,7 @@ static int play(SDL_Renderer *renderer, bool smoke) {
             in.fire |= (buttons & SDL_BUTTON_LMASK) != 0;
             game.tick(in);
             audio.play(game.sounds);
-            in.enter = in.fire = false;
+            in.enter = in.fire = in.cycle = false;
             next += 1000 / hz;
         } while (next <= now);
         canvas.render(game);

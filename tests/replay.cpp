@@ -9,22 +9,33 @@ static Input steer(const Game &game) {
         in.enter = true;
         return in;
     }
-    for (auto &c : game.calves)
+    // On Split Herd, run to the lower calves first to get within range of the Rustlers.
+    for (int i = 0; i < maxCalves; ++i) {
+        const auto &c = game.calves[game.level == 1 ? (i + 2) % maxCalves : i];
         if (c.alive) {
             auto d = c.pos - game.player;
             in.dx = (d.x > scale) - (d.x < -scale);
             in.dy = (d.y > scale) - (d.y < -scale);
             break;
         }
+    }
+    // Use the longer-reaching plasma cannon against scattered snakes.
+    in.cycle = game.level == 3 && game.arsenal.selected == Weapon::Laser;
     int best = 1000000;
     for (auto &f : game.foes)
         if (f.alive) {
             auto d = (f.pos - game.player).pixels();
-            int priority = d.x * d.x + d.y * d.y + (f.type == FoeType::Rustler ? 0 : 100000);
+            int distance = d.x * d.x + d.y * d.y;
+            bool urgent = f.type == FoeType::Rustler || distance < 40 * 40;
+            int priority = distance + (urgent ? 0 : 100000);
             if (priority < best) {
                 best = priority;
+                if (!game.exposed()) {
+                    in.dx = (d.x > 0) - (d.x < 0);
+                    in.dy = (d.y > 0) - (d.y < 0);
+                }
                 auto p = f.pos.pixels();
-                if (f.type == FoeType::Dog) {
+                if (f.type == FoeType::Dog && game.arsenal.selected == Weapon::Plasma) {
                     p.x += f.velocity.x * 8 / scale;
                     p.y += f.velocity.y * 8 / scale;
                 }

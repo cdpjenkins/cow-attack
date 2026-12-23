@@ -20,6 +20,12 @@ def plasma(t, noise):
     return core * exp(-24 * t) + .45 * noise * exp(-175 * t)
 
 
+def laser(t, noise):
+    carrier = sweep(t, 780, 2300, .012)
+    shimmer = sin(carrier + 1.4 * sin(2.01 * carrier))
+    return (shimmer + .5 * sin(carrier * 1.015) + noise * exp(-80 * t)) * exp(-13 * t)
+
+
 def explosion():
     low = mid = 0
 
@@ -125,6 +131,7 @@ def melody(notes, spacing, bell=False):
 
 
 if __name__ == '__main__':
+    save('laser', .27, laser)
     save('plasma', .16, plasma)
     save('explosion', .46, explosion())
     save('chewing', .96, chewing())

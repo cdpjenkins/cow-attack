@@ -50,6 +50,16 @@ static void checkHandoff(int split) {
 
 int main() {
     Ikbd keyboard;
+    keyboard.receive(dataReady, 0x39);
+    CHECK(keyboard.cycle);
+    keyboard.cycle = 0;
+    keyboard.receive(dataReady, 0x39);
+    CHECK(!keyboard.cycle);
+    keyboard.receive(dataReady, 0xb9);
+    keyboard.receive(dataReady, 0x39);
+    CHECK(keyboard.cycle);
+    keyboard.recover();
+    CHECK(!keyboard.cycle && !keyboard.keys[0x39]);
     keyboard.receive(dataReady, 0x11);
     keyboard.receive(dataReady, 0x20);
     keyboard.receive(dataReady, 0xfa);

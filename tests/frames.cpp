@@ -76,5 +76,16 @@ int main() {
         if (i == 20 || i == 34)
             record(out, g);
     }
+    g = Game(7);
+    g.level = 1;
+    g.load();
+    g.tick({.enter = true});
+    for (int i = 0; i < 9; ++i)
+        g.tick({.dx = 1});
+    record(out, g);
+    g.tick({.aim = at(300, 32), .fire = true});
+    record(out, g);
+    g.tick({.cycle = true});
+    record(out, g);
     return std::fclose(out) == 0 ? 0 : 1;
 }

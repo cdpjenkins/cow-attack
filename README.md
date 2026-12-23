@@ -2,7 +2,9 @@
 
 Rescue the wandering calves and shoot every enemy. A dead calf costs you the perfect rescue bonus, but you can still finish the level. Getting hit costs one of three lives and resets the current field and its points.
 
-Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. On Split Herd, try shooting at one purple claw while running towards the other.
+Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
+
+Walk over the pink laser in a flashing frame on levels 2, 3 or 5 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
 
 In **Off the Lead**, three dogs chase five calves. A gold marker identifies a targeted calf. Get close to scare a dog away, but touching it costs a life. Each dog is worth 150 points. Dogs keep wandering after the last calf is gone, so finish the fight to advance.
 
@@ -18,7 +20,7 @@ A moo announces a new run and each level clear. A perfect rescue adds a cowbell 
 
 Each plasma shot plays a short zap. Defeating a foe triggers an explosion. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
-To regenerate all ten derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
+To regenerate all eleven derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
 Keep the original 44.1 kHz mono WAVs in [assets/audio](assets/audio/). Both builds run [the sample converter](tools/sounds.py) to trim, fade, filter and balance them. The converter pitches the rescue moo up by playing it 1.75 times faster and cuts the hiss to the 480 ms warning. The executable embeds signed 16-bit mono PCM at 24,585 Hz. SDL converts it to the output device format. Falcon DMA plays identical left and right channels from a circular ST RAM buffer.
 
@@ -61,7 +63,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all five levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 87 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all five levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 94 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

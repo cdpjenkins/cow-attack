@@ -15,7 +15,7 @@ constexpr Point at(int x, int y) { return {x * scale, y * scale}; }
 struct Input {
     int dx = 0, dy = 0;
     Point aim = at(220, 92);
-    bool fire = false, enter = false;
+    bool fire = false, enter = false, cycle = false;
 };
 enum class Phase { Ready, Playing, Clear, Victory, Over };
 struct Calf {
@@ -40,9 +40,30 @@ struct Foe {
     unsigned gait = 0;
     Snake snake{};
 };
+enum class Weapon { Plasma, Laser, Count };
+constexpr int weaponCount = int(Weapon::Count);
+struct Arsenal {
+    bool owned[weaponCount]{true};
+    Weapon selected = Weapon::Plasma;
+    void cycle();
+};
+struct Pickup {
+    Point pos{};
+    Weapon weapon = Weapon::Count;
+    bool available() const { return weapon != Weapon::Count; }
+};
+constexpr int beamTicks = 3;
+struct Beam {
+    Point start{}, end{};
+    int ticks = 0;
+};
+constexpr int laserRange = 96;
+constexpr int plasmaSpeed = 200, plasmaRange = 112;
+static_assert(plasmaRange * hz % plasmaSpeed == 0);
 struct Shot {
     Point pos, velocity;
     bool active;
+    int ticksLeft = plasmaRange * hz / plasmaSpeed;
 };
 constexpr int calfEffectTicks = 15;
 struct Effect {
@@ -66,6 +87,9 @@ struct Grass {
 };
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
+    Arsenal arsenal{};
+    Pickup pickup{};
+    Beam beam{};
     Grass grass{};
     int grazing = 0;
     VisualEvent extraLife{};
@@ -84,10 +108,15 @@ struct Game {
     Point lastFacing{};
     Effect effects[maxCalves]{};
     explicit Game(uint32_t initial = 1);
+    static int levelCount();
     void tick(Input input);
     const Calf *targetCalf(const Foe &foe) const;
     int enemies() const;
     int exposed() const;
     void load();
+
+  private:
+    void fire();
+    void resolveShots();
 };
 } // namespace cow

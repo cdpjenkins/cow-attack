@@ -16,6 +16,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Larger enemy | 16 × 16 | Reserved for future designs |
 | Plasma cannon | 16 × 16 | Visible cyan muzzle, independent of body facing |
+| Laser | 16 × 16 | Pink forked muzzle and white core. Use the same artwork in the flashing pickup frame and on the cow. |
 | Bullet | 4 × 4 | Bright against the pasture and enemy sprites |
 | Explosion | 16 × 16 | Brief enough to keep nearby threats visible |
 
@@ -84,6 +85,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 2 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 17 320 × 200 frames in big-endian RGB565. They cover all five levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. The final three show Lunch Break at Ready, during grazing and after the reward. The expected file size is 2,176,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 3 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 20 320 × 200 frames in big-endian RGB565. They cover all five levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. The final three show laser collection, firing and switching back to plasma. The expected file size is 2,560,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

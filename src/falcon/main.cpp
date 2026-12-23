@@ -61,6 +61,8 @@ void play(uint16_t *memory, int rows) {
         input.aim = at(ikbd.mouseX, ikbd.mouseY);
         input.fire = ikbd.click || ikbd.held;
         input.enter = ikbd.enter;
+        input.cycle = ikbd.cycle;
+        ikbd.cycle = 0;
         ikbd.click = 0;
         ikbd.enter = 0;
         if (time - next > 40)
@@ -78,7 +80,7 @@ void play(uint16_t *memory, int rows) {
         do {
             game.tick(input);
             audio.play(game.sounds);
-            input.enter = false;
+            input.enter = input.cycle = false;
             input.fire = ikbd.held;
             next += 200 / hz;
         } while (int32_t(time - next) >= 0);

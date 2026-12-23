@@ -16,7 +16,7 @@ add_custom_command(OUTPUT "${samples}"
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.py" "${samples}"
     DEPENDS tools/sounds.py ${recordings}
     VERBATIM)
-add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
+add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(cow_attack main.cpp)

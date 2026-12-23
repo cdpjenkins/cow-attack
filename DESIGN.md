@@ -15,10 +15,11 @@ Each level opens on a fixed pasture with all calves and enemies visible. There a
 | Arrow keys or WASD | Walk in eight directions. Opposite inputs cancel and diagonals have the same speed as straight lines. |
 | Mouse | Move a visible crosshair independently of walking. The gun tracks it through a full circle. |
 | Left mouse button | Fire immediately when ready. Hold for continuous fire. |
+| Space | Cycle through collected weapons in order, once per press during play. |
 | Enter | Start a ready level, advance after a clear or start a fresh run after victory or game over. |
 | Escape | Quit cleanly from any screen. |
 
-Mr Cow stays inside the field. Shots travel in a straight line from the gun towards the crosshair’s position at firing time. They disappear at the boundary or on the first enemy hit. Calves are safe from friendly fire. If the crosshair is exactly over the gun, retain the previous aim, initially right.
+Mr Cow stays inside the field. Plasma shots travel in a straight line from the gun towards the crosshair’s position at firing time. Each shot travels up to 112 pixels from its firing position (14 ticks at 200 pixels/s). It disappears sooner at the boundary or on the first enemy hit. Calves are safe from friendly fire. If the crosshair is exactly over the gun, retain the previous aim, initially right.
 
 ### Rescue and threats
 
@@ -49,9 +50,20 @@ Run these steps once per simulation tick. On both platforms, use the same orderi
 
 Use circular contact areas for actors. Actors can pass through each other. Keep the invariant `saved + lost + exposed = starting calves` throughout each attempt.
 
+### Weapons
+
+Each run starts with plasma. Before obtaining the laser, Mr Cow can find one at (196,92) on Split Herd, (116,92) on Off the Lead and (200,92) on Lunch Break. Contact within 12 pixels collects and equips it. Keep the inventory and selected weapon on retries and level changes. Hide pickups for owned weapons. Switching preserves the current cooldown and any shots in flight.
+
+| Weapon | Range | Interval | Hit rule |
+| --- | --- | --- | --- |
+| Plasma | 112 px | 5 ticks | A bolt travels at 200 px/s and hits only the first foe. |
+| Laser | 96 px | 10 ticks | Each pulse hits every intersecting foe immediately. Its pink and white glow lasts three ticks and deals damage only on the first. |
+
+Both guns ignore calves. To add a gun, extend the Weapon enum before Count, add its firing behaviour in src/game/weapons.cpp, register its sprite in weaponSprite and add its sound cue. The inventory and cycling code use the enum order.
+
 ### Sound cues
 
-Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. A 160 ms zap fits between shots. A short explosion confirms a kill. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
+Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
 
 ### Grazing
 
@@ -82,7 +94,7 @@ Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 pl
 | 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (122,92), (18,48), (302,48), (44,155), (276,155) |
 | 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Try running left while shooting right. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. Lunch Break gives players a choice between grazing and racing to the western calf. A perfect five-level run scores 12,100 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. Lunch Break gives players a choice between grazing and racing to the western calf. A perfect five-level run scores 12,100 points.
 
 Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 24 for Rustlers and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 

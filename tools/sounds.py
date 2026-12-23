@@ -11,6 +11,7 @@ CLIPS = {
     'moo': ('moo', .39, 3.35, 1, 14500),
     'rescue': ('moo', .42, 3.16, 1.75, 11500),
     'bark': ('wrrf_wrrf', .485, 1.23, 1, 15500),
+    'laser': ('laser', 0, .27, 1, 8100),
     'plasma': ('plasma', 0, .16, 1, 5200),
     'explosion': ('explosion', 0, .46, 1, 9400),
     'chewing': ('chewing', 0, .96, 1, 14000),

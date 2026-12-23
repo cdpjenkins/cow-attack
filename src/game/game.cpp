@@ -10,6 +10,7 @@ struct Layout {
     Point herd[maxCalves];
     Spawn threats[maxFoes];
     Grass grass{};
+    Pickup pickup{};
 };
 constexpr Layout levels[] = {
     {3,
@@ -24,11 +25,13 @@ constexpr Layout levels[] = {
      {{FoeType::Stampeder, at(160, 8)},
       {FoeType::Stampeder, at(160, 176)},
       {FoeType::Rustler, at(16, 152)},
-      {FoeType::Rustler, at(304, 152)}}},
+      {FoeType::Rustler, at(304, 152)}},
+     {}, {at(196, 92), Weapon::Laser}},
     {5,
      3,
      {at(96, 76), at(224, 76), at(105, 143), at(215, 143), at(160, 13)},
-     {{FoeType::Dog, at(14, 25)}, {FoeType::Dog, at(306, 25)}, {FoeType::Dog, at(160, 172)}}},
+     {{FoeType::Dog, at(14, 25)}, {FoeType::Dog, at(306, 25)}, {FoeType::Dog, at(160, 172)}},
+     {}, {at(116, 92), Weapon::Laser}},
     {5,
      5,
      {at(160, 155), at(72, 86), at(72, 20), at(248, 20), at(248, 86)},
@@ -41,17 +44,17 @@ constexpr Layout levels[] = {
      2,
      {at(68, 92), at(245, 92)},
      {{FoeType::Stampeder, at(302, 24)}, {FoeType::Stampeder, at(26, 160)}},
-     {at(124, 92), true}}};
-constexpr int levelCount = sizeof(levels) / sizeof(levels[0]);
+     {at(124, 92), true}, {at(200, 92), Weapon::Laser}}};
 static_assert([] {
     for (const auto &level : levels)
         if (level.calves > maxCalves || level.enemies > maxFoes)
             return false;
     return true;
 }());
-constexpr int walk = 80, wander = 8, bullet = 200;
-constexpr int calfRadius = 4, shotRadius = 1;
+constexpr int walk = 80, wander = 8;
+constexpr int calfRadius = 4;
 } // namespace
+int Game::levelCount() { return sizeof(levels) / sizeof(levels[0]); }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
 void Game::load() {
     phase = Phase::Ready;
@@ -71,6 +74,10 @@ void Game::load() {
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
     grass = l.grass;
+    beam = {};
+    pickup = l.pickup;
+    if (pickup.available() && arsenal.owned[int(pickup.weapon)])
+        pickup = {};
     for (int i = 0; i < maxCalves; ++i)
         calves[i] = {l.herd[i], {}, 0, i < l.calves};
     for (int i = 0; i < maxFoes; ++i)
@@ -111,6 +118,8 @@ const Calf *Game::targetCalf(const Foe &foe) const {
 }
 void Game::tick(Input in) {
     sounds = 0;
+    if (beam.ticks)
+        --beam.ticks;
     ++poseAge;
     death.advance();
     extraLife.advance();
@@ -157,6 +166,16 @@ void Game::tick(Input in) {
     player = player + motion(at(32 * in.dx, 32 * in.dy), walk);
     player.x = clamp(player.x, body * scale, (width - body) * scale);
     player.y = clamp(player.y, body * scale, (height - body) * scale);
+    if (in.cycle) {
+        arsenal.cycle();
+        flashAge = UINT32_MAX;
+    }
+    if (pickup.available() && touches(player, pickup.pos, body + 6)) {
+        arsenal.owned[int(pickup.weapon)] = true;
+        arsenal.selected = pickup.weapon;
+        flashAge = UINT32_MAX;
+        pickup = {};
+    }
     if (grass.available && lives < maxLives && touches(player, grass.pos, body + 5)) {
         grass.available = false;
         grazing = hz;
@@ -170,56 +189,15 @@ void Game::tick(Input in) {
             roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
     Point delta = aim - player;
     if (square(delta))
-        direction = motion(delta, bullet);
+        direction = motion(delta, plasmaSpeed);
     if (cooldown)
         --cooldown;
-    if (in.fire && !grazing && !cooldown) {
-        for (auto &s : shots)
-            if (!s.active) {
-                s = {player, direction, true};
-                sounds |= Plasma;
-                flashAge = 0;
-                cooldown = hz / 5;
-                break;
-            }
-    }
+    if (in.fire && !grazing && !cooldown)
+        fire();
     for (auto &f : foes)
         if (f.alive)
             moveFoe(f, *this);
-    // Sweep in travel order. Project each centre onto the shot segment in
-    // sixteenth-pixels and compare entry distances, retaining spawn-order ties.
-    for (auto &s : shots)
-        if (s.active) {
-            Foe *hit = nullptr;
-            int first = 0x7fffffff;
-            int vx = s.velocity.x / 16, vy = s.velocity.y / 16;
-            int len = root(vx * vx + vy * vy);
-            for (auto &f : foes)
-                if (f.alive && len) {
-                    Point d = f.pos - s.pos;
-                    int x = d.x / 16, y = d.y / 16;
-                    int along = (x * vx + y * vy) / len, side = (x * vy - y * vx) / len;
-                    constexpr int radius = (body + shotRadius) * 16;
-                    if (side > radius || side < -radius)
-                        continue;
-                    int half = root(radius * radius - side * side);
-                    int entry = along > half ? along - half : 0;
-                    if (along + half >= 0 && entry <= len && entry < first) {
-                        first = entry;
-                        hit = &f;
-                    }
-                }
-            if (hit) {
-                sounds |= Explosion;
-                blasts[hit - foes] = {hit->pos, 0};
-                hit->alive = false;
-                score += hit->type == FoeType::Snake ? 200 : hit->type == FoeType::Dog ? 150 : 100;
-                s.active = false;
-            }
-            s.pos = s.pos + s.velocity;
-            if (s.pos.x < 0 || s.pos.x >= width * scale || s.pos.y < 0 || s.pos.y >= height * scale)
-                s.active = false;
-        }
+    resolveShots();
     for (auto &f : foes)
         if (f.alive && touches(player, f.pos, 2 * body)) {
             --lives;
@@ -277,7 +255,7 @@ void Game::tick(Input in) {
             sounds |= Perfect;
         }
         sounds |= Moo;
-        phase = level + 1 == levelCount ? Phase::Victory : Phase::Clear;
+        phase = level + 1 == levelCount() ? Phase::Victory : Phase::Clear;
     }
 }
 } // namespace cow

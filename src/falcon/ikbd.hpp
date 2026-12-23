@@ -18,7 +18,7 @@ void mouseHandoff(Send send, Wait wait, Change change) {
 }
 
 struct Ikbd {
-    volatile uint8_t keys[128]{}, click{}, enter{}, held{}, quit{};
+    volatile uint8_t keys[128]{}, click{}, cycle{}, enter{}, held{}, quit{};
     volatile int mouseX = 220, mouseY = 92;
     volatile bool desynced = false;
 
@@ -48,6 +48,8 @@ struct Ikbd {
                 held = b & 2;
             }
         } else {
+            if (b == 0x39 && !keys[b])
+                cycle = 1;
             if (b == 1)
                 quit = 1;
             if ((b == 0x1c || b == 0x72) && !keys[b])
@@ -62,6 +64,7 @@ struct Ikbd {
         for (auto &key : keys)
             key = 0;
         click = 0;
+        cycle = 0;
         enter = 0;
         held = 0;
         remaining = 0;

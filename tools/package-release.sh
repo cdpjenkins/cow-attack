@@ -18,6 +18,8 @@ Artwork and sound are embedded. Avoid MIDI use during play.
 
 Enter starts a level, advances or restarts. Escape quits.
 Move with WASD or arrows. Aim with the mouse and hold left to fire.
+Walk over a laser to equip it. Space cycles through your guns.
+Plasma reaches 112 pixels. The laser pierces foes up to 96 pixels away.
 Touch calves to rescue them. Purple marks show Rustler targets.
 Shoot all enemies and rescue all survivors to finish a level.
 Save every calf for a 1000 point bonus. A hit costs a life and

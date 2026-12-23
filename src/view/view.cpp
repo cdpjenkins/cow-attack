@@ -85,6 +85,41 @@ static void drawSnake(Canvas &canvas, const Foe &foe) {
         canvas.sprite(*frame, foe.pos.pixels());
 }
 
+static const Clip &weaponSprite(Weapon weapon) {
+    static constexpr const Clip *guns[] = {&art::plasma, &art::laser};
+    static_assert(sizeof guns / sizeof *guns == weaponCount);
+    return *guns[int(weapon)];
+}
+
+static void drawBeam(Canvas &canvas, const Beam &beam) {
+    auto [x, y] = beam.start.pixels();
+    auto [endX, endY] = beam.end.pixels();
+    int sx = endX > x ? 1 : -1, sy = endY > y ? 1 : -1;
+    int dx = (endX - x) * sx, dy = (endY - y) * sy;
+    int error = dx - dy;
+    while (x >= 0 && x < width && y >= 0 && y < height) {
+        if (beam.ticks == beamTicks && x && y && x < width - 1 && y < height - 1) {
+            // Draw the glow perpendicular to the beam.
+            if (dx >= dy)
+                canvas.box(x, y + hud - 1, 1, 3, 0xf829);
+            else
+                canvas.box(x - 1, y + hud, 3, 1, 0xf829);
+        }
+        canvas.box(x, y + hud, 1, 1, beam.ticks == 1 ? pink : white);
+        if (x == endX && y == endY)
+            break;
+        int twice = 2 * error;
+        if (twice > -dy) {
+            error -= dy;
+            x += sx;
+        }
+        if (twice < dx) {
+            error += dx;
+            y += sy;
+        }
+    }
+}
+
 void Canvas::render(const Game &g) {
     for (int y = 0; y < 200; ++y) {
         if (left[y] >= right[y])
@@ -118,6 +153,13 @@ void Canvas::render(const Game &g) {
     box(0, 16, 320, 1, mint);
     box(0, 199, 320, 1, mint);
 
+    if (g.pickup.available()) {
+        auto p = g.pickup.pos.pixels();
+        int rim = g.fieldAge % hz < 13 ? gold : white;
+        box(p.x - 10, p.y + hud - 9, 21, 18, rim);
+        box(p.x - 9, p.y + hud - 8, 19, 16, ink);
+        sprite(*weaponSprite(g.pickup.weapon).sample(4, 0), {p.x - 2, p.y + 2});
+    }
     if (g.grass.available)
         sprite(*art::grass.sample(0, g.fieldAge), g.grass.pos.pixels());
     for (int i = 0; i < maxCalves; ++i) {
@@ -153,6 +195,8 @@ void Canvas::render(const Game &g) {
                                                        : art::stampeder;
         sprite(*foe.sample(heading(direction, 8), f.gait), f.pos.pixels());
     }
+    if (g.beam.ticks)
+        drawBeam(*this, g.beam);
     for (const auto &burst : g.blasts)
         if (auto frame = art::explosion.sample(0, burst.age))
             sprite(*frame, burst.pos.pixels());
@@ -185,7 +229,7 @@ void Canvas::render(const Game &g) {
             box(tuft.x - 9, y, 18, 4, ink);
             box(tuft.x - 8, y + 1, 16 * (hz - g.grazing) / hz, 2, mint);
         }
-        auto muzzle = drawRider(*this, pos, *body, art::plasma, aim);
+        auto muzzle = drawRider(*this, pos, *body, weaponSprite(g.arsenal.selected), aim);
         if (auto flash = art::flash.sample(0, g.flashAge))
             sprite(*flash, muzzle);
     }
@@ -237,6 +281,10 @@ void Canvas::render(const Game &g) {
         text(105, 134, "ENTER TO START", mint, 2);
         if (g.level == 0)
             text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", white);
+        else if (g.pickup.available())
+            text(76, 179, "TOUCH THE LASER   SPACE TO SWITCH WEAPONS", gold);
+        else if (g.arsenal.owned[int(Weapon::Laser)])
+            text(112, 179, "SPACE TO SWITCH WEAPONS", gold);
     } else if (!impact && g.phase != Phase::Playing) {
         const char *title = g.phase == Phase::Over    ? "GAME OVER"
                             : g.phase == Phase::Clear ? "FIELD CLEAR"

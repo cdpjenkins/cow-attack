@@ -98,6 +98,41 @@ static void checkPointBlankAim() {
     }
 }
 
+static void checkShotRange() {
+    constexpr int ticks = plasmaRange * hz / plasmaSpeed;
+    for (Point aim : {at(310, 92), at(245, 177)}) {
+        Game g = playing();
+        for (auto &f : g.foes)
+            f.alive = false;
+        Point start = g.player;
+        g.tick({.aim = aim, .fire = true});
+        for (int i = 1; i < ticks; ++i) {
+            CHECK(g.shots[0].active);
+            g.tick({.dx = -1});
+        }
+        CHECK(!g.shots[0].active);
+        Point d = g.shots[0].pos - start;
+        long long squared = 1LL * d.x * d.x + 1LL * d.y * d.y;
+        CHECK(std::llabs(squared - 1LL * plasmaRange * plasmaRange * scale * scale) <
+              2LL * plasmaRange * scale * scale);
+    }
+    // A resting snake and the shot have a combined contact radius of seven pixels.
+    for (int gap : {7, 8}) {
+        Game g = playing();
+        auto &target = g.foes[0];
+        target.type = FoeType::Snake;
+        target.snake.state = SnakeState::Eating;
+        target.pos = g.player + at(plasmaRange + gap, 0);
+        g.tick({.aim = target.pos, .fire = true});
+        for (int i = 1; i < ticks - 1; ++i)
+            g.tick({});
+        CHECK(target.alive);
+        g.tick({});
+        CHECK(target.alive == (gap == 8));
+        CHECK(!g.shots[0].active);
+    }
+}
+
 static void checkDogs() {
     Game g;
     g.level = 2;
@@ -184,10 +219,58 @@ static void testGrass() {
     g.tick({});
     CHECK(g.phase == Phase::Ready && g.grass.available && g.lives == maxLives - 1);
 }
+static void checkWeapons() {
+    Game g = playing();
+    g.tick({.cycle = true});
+    CHECK(g.arsenal.selected == Weapon::Plasma && !g.pickup.available());
+    for (int level : {1, 2, 4}) {
+        g.level = level;
+        g.load();
+        CHECK(g.pickup.available() && g.pickup.weapon == Weapon::Laser);
+    }
+    g.tick({.enter = true});
+    g.player = g.pickup.pos;
+    g.tick({});
+    CHECK(!g.pickup.available() && g.arsenal.selected == Weapon::Laser);
+    g.tick({.aim = at(319, 92), .fire = true, .cycle = true});
+    CHECK(g.arsenal.selected == Weapon::Plasma && g.shots[0].active);
+    g.tick({.fire = true, .cycle = true});
+    CHECK(g.arsenal.selected == Weapon::Laser && g.shots[0].active && !g.beam.ticks);
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && g.arsenal.selected == Weapon::Laser);
+    CHECK(!g.pickup.available() && !g.shots[0].active);
+    g.tick({.enter = true});
+    g.player = at(100, 92);
+    auto snake = [&](int slot, int x, int y) {
+        auto &f = g.foes[slot];
+        f = {g.player + at(x, y), {}, FoeType::Snake, true};
+        f.snake.state = SnakeState::Eating;
+    };
+    snake(0, 30, 0);
+    snake(1, 70, 0);
+    snake(2, laserRange, 0);
+    snake(3, laserRange + 8, 0);
+    snake(4, 50, 8);
+    g.calves[0].pos = g.player + at(16, 0);
+    g.tick({.aim = at(310, 92), .fire = true});
+    CHECK(g.enemies() == 2 && g.score == 600 && g.calves[0].alive);
+    CHECK(g.foes[3].alive && g.foes[4].alive && (g.sounds & LaserPulse));
+    CHECK(g.beam.end.x == g.player.x + laserRange * scale);
+    snake(4, 50, 0);
+    g.tick({.fire = true});
+    CHECK(g.beam.ticks && g.foes[4].alive && !(g.sounds & LaserPulse));
+    g.phase = Phase::Over;
+    g.tick({.enter = true});
+    CHECK(g.arsenal.selected == Weapon::Plasma && !g.arsenal.owned[int(Weapon::Laser)]);
+}
+
 int main() {
+    checkWeapons();
     testGrass();
     checkDogs();
     checkPointBlankAim();
+    checkShotRange();
     checkFinalObjectives();
     checkWarnings();
     checkMarkers();
