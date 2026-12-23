@@ -260,7 +260,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     bool hudDirty = false;
     for (int i = 0; i < hud; ++i)
-        if (left[i] < width)
+        if (touched(i))
             hudDirty = true;
     if (prevScore == g.score && prevLives == g.lives && prevEnemies == g.enemies() &&
         prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !hudDirty)

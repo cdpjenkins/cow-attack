@@ -15,32 +15,21 @@ constexpr int most(int a, int b) { return a > b ? a : b; }
 // Five rows of three bits for A-Z and 0-9, top left first. Zero for a blank.
 int glyph(char c);
 
-// Each back buffer remembers which spans to restore on its next use.
-struct Spans {
-    uint16_t *pixels;
-    int left[screenHeight], right[screenHeight];
-    void touch(int row, int from, int to) {
-        if (from < left[row])
-            left[row] = from;
-        if (to > right[row])
-            right[row] = to;
-    }
-    void clean(int row) {
-        left[row] = width;
-        right[row] = 0;
-    }
-};
-
 // A surface knows how to draw in one screen format. Coordinates passed to
-// sprite are relative to the playfield. All others include the HUD.
+// sprite are relative to the playfield. All others include the HUD. Each back
+// buffer remembers which parts to restore on its next use.
 //
 // The general case is the interleaved bitplane layout of the ST and Falcon.
 // Each group of 16 pixels is one word per plane, lowest plane first.
-template <int Colours> struct Surface : Spans {
+template <int Colours> struct Surface {
     static_assert(Colours == 16 || Colours == 256);
     static constexpr int planes = Colours == 16 ? 4 : 8, groups = width / 16;
     static constexpr int stride = groups * planes, words = stride * screenHeight;
     static const uint32_t *palette(); // 0xRRGGBB for each colour index
+    uint16_t *pixels;
+    uint32_t dirty[screenHeight]; // One bit per group, leftmost lowest
+    bool touched(int row) const { return dirty[row]; }
+    void clean(int row) { dirty[row] = 0; }
     void init(uint16_t *buffer);
     void sprite(const Frame<Colours> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
@@ -48,17 +37,34 @@ template <int Colours> struct Surface : Spans {
     void restore(); // Put back the pasture beneath the last frame.
 
   private:
+    void touch(int from, int to, int top, int bottom);
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };
 
 // One RGB565 word per pixel.
-template <> struct Surface<65536> : Spans {
+template <> struct Surface<65536> {
     static constexpr int words = width * screenHeight;
+    static const uint32_t *palette() { return nullptr; } // Pixels hold their own colour.
+    uint16_t *pixels;
+    int left[screenHeight], right[screenHeight];
+    bool touched(int row) const { return left[row] < width; }
+    void clean(int row) {
+        left[row] = width;
+        right[row] = 0;
+    }
     void init(uint16_t *buffer);
     void sprite(const Frame<65536> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
     void restore(); // Put back the pasture beneath the last frame.
+
+  private:
+    void touch(int row, int from, int to) {
+        if (from < left[row])
+            left[row] = from;
+        if (to > right[row])
+            right[row] = to;
+    }
 };
 
 template <int Colours> struct Canvas : Surface<Colours> {
@@ -68,7 +74,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
     using Surface<Colours>::sprite;
 
   private:
-    using Surface<Colours>::left, Surface<Colours>::right, Surface<Colours>::clean;
+    using Surface<Colours>::touched, Surface<Colours>::clean;
     using Surface<Colours>::box, Surface<Colours>::text;
     void number(int x, int y, int value, int digits, Ink ink);
     void drawSnake(const Foe &foe);

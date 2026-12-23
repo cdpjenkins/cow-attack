@@ -6,8 +6,17 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifndef COW_COLOURS
+#define COW_COLOURS 65536
+#endif
+
 using namespace cow;
 namespace {
+constexpr int colours = COW_COLOURS;
+using Screen = Canvas<colours>;
+constexpr int rowWords = Screen::words / screenHeight;
+constexpr long bytesPerRow = rowWords * sizeof(uint16_t);
+
 falcon::Ikbd ikbd;
 inline volatile uint8_t &reg(uintptr_t addr) { return *reinterpret_cast<volatile uint8_t *>(addr); }
 
@@ -33,10 +42,10 @@ void __attribute__((interrupt)) acia() {
 }
 long ticks() { return *reinterpret_cast<volatile unsigned long *>(0x4ba); }
 uint32_t now() { return Supexec(ticks); }
-static Canvas<65536> buffers[2];
+Screen buffers[2];
 void play(uint16_t *memory, int rows) {
     for (int i = 0; i < 2; ++i)
-        buffers[i].init(memory + width * (rows * i + (rows - 200) / 2));
+        buffers[i].init(memory + rowWords * (rows * i + (rows - screenHeight) / 2));
     Game game(now());
     int page = 1;
     decltype(Setexc(0x46, acia)) old{};
@@ -97,7 +106,7 @@ void play(uint16_t *memory, int rows) {
         }
 #endif
         Vsync();
-        Setscreen(-1L, memory + width * rows * page, -1);
+        Setscreen(-1L, memory + rowWords * rows * page, -1);
         page ^= 1;
     }
 #ifdef COW_PROFILE
@@ -118,13 +127,37 @@ struct DisplayState {
     int mode;
 };
 
+// The desktop's colours. The chip has separate registers for ST and Falcon
+// modes and the XBIOS only reaches those of the current mode, so copy both.
+struct {
+    uint32_t falcon[256];
+    uint16_t st[16];
+} desktopPalette;
+
+template <bool Save, typename T> void copyRegisters(uintptr_t address, T *values, int count) {
+    auto registers = reinterpret_cast<volatile T *>(address);
+    for (int i = 0; i < count; ++i)
+        if (Save)
+            values[i] = registers[i];
+        else
+            registers[i] = values[i];
+}
+template <bool Save> long copyPalette() {
+    copyRegisters<Save>(0xffff9800, desktopPalette.falcon, 256);
+    copyRegisters<Save>(0xffff8240, desktopPalette.st, 16);
+    return 0;
+}
+
+void setGamePalette() {
+    if constexpr (colours == 256)
+        VsetRGB(0, 256, const_cast<uint32_t *>(Screen::palette()));
+}
+
 struct ScreenBuffers {
     long allocation;
     uint16_t *pixels;
     int rows;
 };
-
-constexpr long bytesPerRow = width * sizeof(uint16_t);
 
 bool checkMonitor(int monitor) {
     if (monitor != STmono)
@@ -138,12 +171,13 @@ DisplayState currentDisplay() {
 }
 
 int gameVideoMode(int monitor, int originalMode) {
-    return BPS16 | (monitor == VGAcolor ? VGA | VERTFLAG : originalMode & PAL);
+    constexpr int depth = colours == 256 ? BPS8 : BPS16;
+    return depth | (monitor == VGAcolor ? VGA | VERTFLAG : originalMode & PAL);
 }
 
 int screenRows(int mode) {
     long bytes = VgetSize(mode);
-    if (bytes < bytesPerRow * (height + hud) || bytes > bytesPerRow * 256 || bytes % bytesPerRow) {
+    if (bytes < bytesPerRow * screenHeight || bytes > bytesPerRow * 256 || bytes % bytesPerRow) {
         puts("Unsupported Falcon video mode");
         return 0;
     }
@@ -197,9 +231,14 @@ int main() {
         return 1;
 
     clearScreens(screens);
+    if (colours != 65536)
+        Supexec(copyPalette<true>);
     setDisplay({screens.pixels, screens.pixels, mode});
+    setGamePalette();
     play(screens.pixels, screens.rows);
     restoreDisplay(original);
+    if (colours != 65536)
+        Supexec(copyPalette<false>);
     freeScreens(screens);
     return 0;
 }

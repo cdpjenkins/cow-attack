@@ -1,9 +1,15 @@
 #pragma once
 // Bitplane drawing for the 16- and 256-colour screens.
 #include "render.hpp"
-#include <string.h>
 
 namespace cow {
+// Two neighbouring planes handled as one value. Screen rows and artwork are
+// only word-aligned.
+typedef uint32_t __attribute__((may_alias, aligned(2))) Pair;
+inline const Pair *pairs(const uint16_t *words) { return reinterpret_cast<const Pair *>(words); }
+inline Pair *pairs(uint16_t *words) { return reinterpret_cast<Pair *>(words); }
+inline uint32_t both(uint16_t mask) { return uint32_t(mask) << 16 | mask; }
+
 // The empty field, copied back wherever the last frame drew something.
 template <int Colours> uint16_t backdrop[Surface<Colours>::words];
 
@@ -43,22 +49,34 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
                         out[p] = out[p] << 1 | (colour >> p & 1);
                 }
     }
-    for (int y = 0; y < screenHeight; ++y) {
-        left[y] = 0;
-        right[y] = width;
-    }
+    for (auto &row : dirty)
+        row = (1u << groups) - 1;
+}
+
+// Mark the groups holding pixels from <= x < to.
+template <int Colours> void Surface<Colours>::touch(int from, int to, int top, int bottom) {
+    const uint32_t mask = (2u << ((to - 1) >> 4)) - (1u << (from >> 4));
+    for (int y = top; y < bottom; ++y)
+        dirty[y] |= mask;
 }
 
 template <int Colours> void Surface<Colours>::restore() {
     for (int y = 0; y < screenHeight; ++y) {
-        if (left[y] >= right[y])
+        uint32_t mask = dirty[y];
+        if (!mask)
             continue;
-        int first = left[y] >> 4, last = (right[y] + 15) >> 4;
-        auto from = backdrop<Colours> + y * stride + first * planes;
-        auto to = pixels + y * stride + first * planes;
-        for (int n = last - first; n; --n, from += planes, to += planes)
-            memcpy(to, from, planes * 2);
-        clean(y);
+        dirty[y] = 0;
+        auto from = pairs(backdrop<Colours> + y * stride);
+        auto to = pairs(pixels + y * stride);
+        for (; mask; mask >>= 1, from += planes / 2, to += planes / 2)
+            if (mask & 1) {
+                to[0] = from[0];
+                to[1] = from[1];
+                if constexpr (planes == 8) {
+                    to[2] = from[2];
+                    to[3] = from[3];
+                }
+            }
     }
 }
 
@@ -68,16 +86,13 @@ void Surface<Colours>::fill(int group, int y, int h, uint16_t mask, unsigned col
     uint16_t bits[planes];
     for (int p = 0; p < planes; ++p)
         bits[p] = colour >> p & 1 ? mask : 0;
-    auto to = pixels + y * stride + group * planes;
-    if (mask == 0xffff) {
-        for (; h > 0; --h, to += stride)
-            memcpy(to, bits, sizeof bits);
-        return;
+    auto row = pixels + y * stride + group * planes;
+    const uint32_t keep = ~both(mask);
+    for (; h > 0; --h, row += stride) {
+        auto to = pairs(row);
+        for (auto from = pairs(bits); from != pairs(bits + planes); ++to)
+            *to = (*to & keep) | *from++;
     }
-    const uint16_t keep = ~mask;
-    for (; h > 0; --h, to += stride)
-        for (int p = 0; p < planes; ++p)
-            to[p] = (to[p] & keep) | bits[p];
 }
 
 template <int Colours> void Surface<Colours>::box(int x, int y, int w, int h, Ink ink) {
@@ -85,8 +100,7 @@ template <int Colours> void Surface<Colours>::box(int x, int y, int w, int h, In
     int top = most(y, 0), bottom = least(y + h, screenHeight);
     if (a >= b || top >= bottom)
         return;
-    for (int j = top; j < bottom; ++j)
-        touch(j, a, b);
+    touch(a, b, top, bottom);
     const int first = a >> 4, last = (b - 1) >> 4;
     for (int group = first; group <= last; ++group) {
         uint16_t mask = 0xffff;
@@ -118,8 +132,7 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
             if (!mask)
                 continue;
             int top = y + row * size;
-            for (int j = top; j < top + size; ++j)
-                touch(j, x, x + glyphWidth);
+            touch(x, x + glyphWidth, top, top + size);
             if (mask >> 16)
                 fill(group, top, size, mask >> 16, colour);
             if (mask & 0xffff)
@@ -135,29 +148,27 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
     const int top = most(y, 0), bottom = least(y + frame.h, height);
     if (a >= b || top >= bottom)
         return;
-    for (int row = top + hud; row < bottom + hud; ++row)
-        touch(row, a, b);
-    // A shifted sprite can straddle two groups, either of which may be off screen.
+    touch(a, b, top + hud, bottom + hud);
+    // A shifted sprite can straddle two groups, either of which may be off
+    // screen. The mask discards bits shifted across from the paired plane.
     const int shift = x & 15, group = x >> 4;
     const bool near = group >= 0, far = shift + frame.w > 16 && group + 1 < groups;
-    auto from = frame.rows + (top - y) * (planes + 1);
-    auto to = pixels + (top + hud) * stride + group * planes;
-    for (int n = bottom - top; n; --n, to += stride) {
-        const uint32_t keep = ~((uint32_t(*from++) << 16) >> shift);
-        if (near && far) {
-            for (int p = 0; p < planes; ++p) {
-                uint32_t bits = (uint32_t(*from++) << 16) >> shift;
-                to[p + planes] = (to[p + planes] & keep) | bits;
-                to[p] = (to[p] & (keep >> 16)) | (bits >> 16);
-            }
-        } else if (near) {
-            for (int p = 0; p < planes; ++p)
-                to[p] = (to[p] & (keep >> 16)) | (*from++ >> shift);
-        } else {
-            for (int p = 0; p < planes; ++p) {
-                uint32_t bits = (uint32_t(*from++) << 16) >> shift;
-                to[p + planes] = (to[p + planes] & keep) | bits;
-            }
+    auto row = frame.rows + (top - y) * (planes + 1);
+    auto screen = pixels + (top + hud) * stride + group * planes;
+    for (int n = bottom - top; n; --n, screen += stride) {
+        const uint16_t mask = *row++;
+        const auto first = pairs(row), end = pairs(row += planes);
+        if (near) {
+            const uint32_t draw = both(mask >> shift);
+            auto to = pairs(screen);
+            for (auto from = first; from != end; ++to)
+                *to = (*to & ~draw) | (*from++ >> shift & draw);
+        }
+        if (far) {
+            const uint32_t draw = both(mask << (16 - shift));
+            auto to = pairs(screen + planes);
+            for (auto from = first; from != end; ++to)
+                *to = (*to & ~draw) | (*from++ << (16 - shift) & draw);
         }
     }
 }

@@ -4,13 +4,22 @@ BUILD = build-falcon
 CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
 GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
 AUDIO = $(BUILD)/src/audio/mixer.o
-VIEW = $(BUILD)/src/view/font.o $(BUILD)/src/view/colour65536.o
+FONT = $(BUILD)/src/view/font.o
+DEPTHS = 256 65536
 HEADERS = $(wildcard src/*/*.hpp)
 SHEETS = $(wildcard assets/sprites/*.png assets/sprites/*.json)
 
-$(BUILD)/COW.PRG: $(BUILD)/src/falcon/main.o $(GAME) $(AUDIO) $(VIEW)
-$(BUILD)/PROFILE.PRG: $(BUILD)/profile.o $(GAME) $(AUDIO) $(VIEW)
-$(BUILD)/FRAMES.PRG: $(BUILD)/tests/frames.o $(GAME) $(VIEW)
+all: $(BUILD)/COW.PRG $(BUILD)/COW256.PRG
+
+# One program per colour depth, each with only its own artwork.
+$(BUILD)/COW.PRG $(BUILD)/PROFILE.PRG: $(BUILD)/src/view/colour65536.o
+$(BUILD)/COW256.PRG $(BUILD)/PROF256.PRG: $(BUILD)/src/view/colour256.o
+$(BUILD)/COW.PRG: $(BUILD)/main65536.o
+$(BUILD)/COW256.PRG: $(BUILD)/main256.o
+$(BUILD)/PROFILE.PRG: $(BUILD)/profile65536.o
+$(BUILD)/PROF256.PRG: $(BUILD)/profile256.o
+$(BUILD)/COW.PRG $(BUILD)/COW256.PRG $(BUILD)/PROFILE.PRG $(BUILD)/PROF256.PRG: $(GAME) $(AUDIO) $(FONT)
+$(BUILD)/FRAMES.PRG: $(BUILD)/tests/frames.o $(GAME) $(FONT) $(DEPTHS:%=$(BUILD)/src/view/colour%.o)
 $(BUILD)/REPLAY.PRG: $(BUILD)/tests/replay.o $(GAME)
 $(BUILD)/%.PRG:
 	$(CROSS)g++ -s $^ -o $@
@@ -18,10 +27,14 @@ $(BUILD)/%.PRG:
 $(BUILD)/%.o: %.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -c $< -o $@
-$(BUILD)/profile.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
+$(BUILD)/main%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
-	$(CROSS)g++ $(CXXFLAGS) -DCOW_PROFILE -c $< -o $@
+	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -c $< -o $@
+$(BUILD)/profile%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
+	mkdir -p $(@D)
+	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -DCOW_PROFILE -c $< -o $@
 
+$(BUILD)/src/view/colour256.o: $(BUILD)/atlas256.hpp
 $(BUILD)/src/view/colour65536.o: $(BUILD)/atlas65536.hpp
 $(BUILD)/atlas%.hpp: tools/sprites.py $(SHEETS)
 	mkdir -p $(@D)
