@@ -5,20 +5,23 @@ CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -
 GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
 AUDIO = $(BUILD)/src/audio/mixer.o
 FONT = $(BUILD)/src/view/font.o
-DEPTHS = 256 65536
+DEPTHS = 16 256 65536
 HEADERS = $(wildcard src/*/*.hpp)
-SHEETS = $(wildcard assets/sprites/*.png assets/sprites/*.json)
+SHEETS = $(wildcard assets/sprites/*.png assets/sprites/*.json assets/sprites/16/*)
 
-all: $(BUILD)/COW.PRG $(BUILD)/COW256.PRG
+all: $(BUILD)/COW.PRG $(BUILD)/COW256.PRG $(BUILD)/COW16.PRG
 
 # One program per colour depth, each with only its own artwork.
 $(BUILD)/COW.PRG $(BUILD)/PROFILE.PRG: $(BUILD)/src/view/colour65536.o
 $(BUILD)/COW256.PRG $(BUILD)/PROF256.PRG: $(BUILD)/src/view/colour256.o
+$(BUILD)/COW16.PRG $(BUILD)/PROF16.PRG: $(BUILD)/src/view/colour16.o
 $(BUILD)/COW.PRG: $(BUILD)/main65536.o
 $(BUILD)/COW256.PRG: $(BUILD)/main256.o
+$(BUILD)/COW16.PRG: $(BUILD)/main16.o
 $(BUILD)/PROFILE.PRG: $(BUILD)/profile65536.o
 $(BUILD)/PROF256.PRG: $(BUILD)/profile256.o
-$(BUILD)/COW.PRG $(BUILD)/COW256.PRG $(BUILD)/PROFILE.PRG $(BUILD)/PROF256.PRG: $(GAME) $(AUDIO) $(FONT)
+$(BUILD)/PROF16.PRG: $(BUILD)/profile16.o
+$(patsubst %,$(BUILD)/%.PRG,COW COW256 COW16 PROFILE PROF256 PROF16): $(GAME) $(AUDIO) $(FONT)
 $(BUILD)/FRAMES.PRG: $(BUILD)/tests/frames.o $(GAME) $(FONT) $(DEPTHS:%=$(BUILD)/src/view/colour%.o)
 $(BUILD)/REPLAY.PRG: $(BUILD)/tests/replay.o $(GAME)
 $(BUILD)/%.PRG:
@@ -34,6 +37,7 @@ $(BUILD)/profile%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -DCOW_PROFILE -c $< -o $@
 
+$(BUILD)/src/view/colour16.o: $(BUILD)/atlas16.hpp
 $(BUILD)/src/view/colour256.o: $(BUILD)/atlas256.hpp
 $(BUILD)/src/view/colour65536.o: $(BUILD)/atlas65536.hpp
 $(BUILD)/atlas%.hpp: tools/sprites.py $(SHEETS)
@@ -44,3 +48,10 @@ $(BUILD)/src/audio/mixer.o: $(BUILD)/sounds.inc
 $(BUILD)/sounds.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
 	mkdir -p $(@D)
 	python3 tools/sounds.py $@
+
+# Prove that everything a plain 68000 STE port would share still compiles.
+.PHONY: all ste-check
+ste-check: $(BUILD)/atlas16.hpp $(BUILD)/sounds.inc
+	for f in src/game/*.cpp src/audio/mixer.cpp src/view/font.cpp src/view/colour16.cpp; do \
+		$(CROSS)g++ $(subst -m68030,-m68000,$(CXXFLAGS)) -c $$f -o $(BUILD)/ste-check.o || exit 1; \
+	done

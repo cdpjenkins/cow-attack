@@ -151,6 +151,19 @@ template <bool Save> long copyPalette() {
 void setGamePalette() {
     if constexpr (colours == 256)
         VsetRGB(0, 256, const_cast<uint32_t *>(Screen::palette()));
+    if constexpr (colours == 16) {
+        // The STE keeps each component's lowest bit above the three ST bits.
+        static uint16_t st[16];
+        auto component = [](uint32_t rgb, int shift) {
+            unsigned c = rgb >> shift & 15;
+            return c >> 1 | (c & 1) << 3;
+        };
+        for (int i = 0; i < 16; ++i) {
+            uint32_t rgb = Screen::palette()[i];
+            st[i] = component(rgb, 16) << 8 | component(rgb, 8) << 4 | component(rgb, 0);
+        }
+        Setpalette(st);
+    }
 }
 
 struct ScreenBuffers {
@@ -171,7 +184,8 @@ DisplayState currentDisplay() {
 }
 
 int gameVideoMode(int monitor, int originalMode) {
-    constexpr int depth = colours == 256 ? BPS8 : BPS16;
+    // The 16-colour screen is ST low resolution, with STE colours.
+    constexpr int depth = colours == 16 ? BPS4 | STMODES : colours == 256 ? BPS8 : BPS16;
     return depth | (monitor == VGAcolor ? VGA | VERTFLAG : originalMode & PAL);
 }
 

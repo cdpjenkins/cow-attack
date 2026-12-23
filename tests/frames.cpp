@@ -26,5 +26,5 @@ template <int Colours> static bool dump(const char *name) {
 }
 
 int main() {
-    return dump<65536>("FRAMES.BIN") && dump<256>("FRAME256.BIN") ? 0 : 1;
+    return dump<65536>("FRAMES.BIN") && dump<256>("FRAME256.BIN") && dump<16>("FRAME16.BIN") ? 0 : 1;
 }

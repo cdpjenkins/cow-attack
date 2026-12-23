@@ -5,10 +5,11 @@
 set -eu
 : "${HATARI:=hatari}" "${TOS:?Set TOS to a Falcon-compatible ROM image}"
 cmake --build build --target cow_frames cow_replay
-profiles="PROFILE PROF256"
+profiles="PROFILE PROF256 PROF16"
 for app in FRAMES REPLAY $profiles; do
     make -f Makefile.falcon "build-falcon/$app.PRG"
 done
+make -f Makefile.falcon ste-check
 root=$PWD
 work=$(mktemp -d "$root/build/.falcon.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -26,7 +27,7 @@ cmp tests/replay.expected "$work/REPLAY-vga/REPLAY.TXT"
 echo "Replay matches"
 run FRAMES vga 6000
 (cd "$work" && "$root/build/cow_frames")
-for frames in FRAMES.BIN FRAME256.BIN; do
+for frames in FRAMES.BIN FRAME256.BIN FRAME16.BIN; do
     cmp "$work/$frames" "$work/FRAMES-vga/$frames"
 done
 echo "Frames match"

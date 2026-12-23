@@ -1,5 +1,6 @@
 // Check the bitplane renderers against a plain pixel-by-pixel model and
 // against the true-colour renderer.
+#include "atlas16.hpp"
 #include "atlas256.hpp"
 #include "scenes.hpp"
 #include "view/decode.hpp"
@@ -126,7 +127,10 @@ static void checkExactColours() {
 
 int main() {
     CHECK(Surface<256>::words * sizeof(uint16_t) == 64000);
+    CHECK(Surface<16>::words * sizeof(uint16_t) == 32000);
     CHECK(Surface<256>::palette()[0] == 0);
+    CHECK(Surface<16>::palette()[0] == 0);
     checkExactColours();
     Planar<256>::check();
+    Planar<16>::check();
 }

@@ -101,8 +101,9 @@ int main(int argc, char **argv) {
                 return 2;
             }
         } else if (!std::strcmp(argv[i], "--colours")) {
-            if (!number(argc, argv, i, colours) || (colours != 256 && colours != 65536)) {
-                std::fprintf(stderr, "--colours requires 256 or 65536\n");
+            if (!number(argc, argv, i, colours) || 
+                (colours != 16 && colours != 256 && colours != 65536)) {
+                std::fprintf(stderr, "--colours requires 16, 256 or 65536\n");
                 return 2;
             }
         }
@@ -114,8 +115,8 @@ int main(int argc, char **argv) {
     if (!SDL_CreateWindowAndRenderer("Cow Attack", 960, 600, SDL_WINDOW_RESIZABLE, &window,
                                      &renderer))
         return error();
-    int result = colours == 256 ? play<256>(renderer, smoke, startLevel)
-                                : play<65536>(renderer, smoke, startLevel);
+    auto start = colours == 16 ? play<16> : colours == 256 ? play<256> : play<65536>;
+    int result = start(renderer, smoke, startLevel);
     SDL_ShowCursor();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

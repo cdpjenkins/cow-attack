@@ -90,8 +90,8 @@ void Surface<Colours>::fill(int group, int y, int h, uint16_t mask, unsigned col
     const uint32_t keep = ~both(mask);
     for (; h > 0; --h, row += stride) {
         auto to = pairs(row);
-        for (auto from = pairs(bits); from != pairs(bits + planes); ++to)
-            *to = (*to & keep) | *from++;
+        for (int i = 0; i < planes / 2; ++i)
+            to[i] = (to[i] & keep) | pairs(bits)[i];
     }
 }
 

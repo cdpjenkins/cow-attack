@@ -30,7 +30,7 @@ SHEETS = {
     'hit.png': {0xfbab: 11},
     'laser.png': {0xd8aa: 11, 0x96df: 7, 0xfb12: 12},
     'loss.png': {0xfaac: 11, 0xca8a: 11, 0xa26a: 4, 0x726a: 4, 0x428a: 3},
-    'plasma.png': {0x428e: 1, 0x8d17: 7},
+    'plasma.png': {0x428e: 7, 0x8d17: 8},
     'rescue.png': {0xfe2e: 9},
     'rustler.png': {0xc41f: 13, 0x71d7: 1, 0xfe7f: 12},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
