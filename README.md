@@ -37,6 +37,15 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
+Pass `--level N` to start on a specific level (1–5). For example, start on Off the Lead with either command below.
+
+```sh
+./build/cow_attack --level 3
+"./build/Cow Attack.app/Contents/MacOS/cow_attack" --level 3
+```
+
+The selected level opens on its Ready screen with three lives, zero points and the plasma gun. A new run after victory or game over starts on level 1.
+
 ## Atari Falcon030
 
 Use Python 3.8 or newer, the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.

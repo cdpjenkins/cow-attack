@@ -46,5 +46,9 @@ if(BUILD_TESTING)
     add_test(NAME replay COMMAND "${CMAKE_COMMAND}"
         "-DREPLAY=$<TARGET_FILE:cow_replay>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/replay.cmake")
     add_test(NAME desktop COMMAND cow_attack --smoke)
-    set_tests_properties(desktop PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
+    add_test(NAME desktop_level COMMAND cow_attack --level 3 --smoke)
+    add_test(NAME invalid_level COMMAND cow_attack --smoke --level 0)
+    set_tests_properties(invalid_level PROPERTIES WILL_FAIL TRUE)
+    set_tests_properties(desktop desktop_level invalid_level PROPERTIES
+        ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
 endif()

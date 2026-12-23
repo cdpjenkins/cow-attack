@@ -3,6 +3,7 @@
 #include "view/view.hpp"
 #include "desktop/audio.hpp"
 #include <algorithm>
+#include <charconv>
 #include <cstdio>
 #include <cstring>
 
@@ -12,7 +13,7 @@ static int error() {
     std::fprintf(stderr, "Cow Attack: %s\n", SDL_GetError());
     return 1;
 }
-static int play(SDL_Renderer *renderer, bool smoke) {
+static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
     if (!SDL_SetRenderLogicalPresentation(renderer, 320, 200, SDL_LOGICAL_PRESENTATION_LETTERBOX))
         return error();
     auto texture =
@@ -23,6 +24,10 @@ static int play(SDL_Renderer *renderer, bool smoke) {
     Canvas canvas;
     canvas.init(pixels);
     Game game(SDL_GetTicksNS());
+    if (startLevel != 1) {
+        game.level = startLevel - 1;
+        game.load();
+    }
     DesktopAudio audio;
     if (smoke && !audio.ready())
         return error();
@@ -79,11 +84,26 @@ static int play(SDL_Renderer *renderer, bool smoke) {
             !SDL_RenderTexture(renderer, texture, nullptr, nullptr) || !SDL_RenderPresent(renderer))
             return error();
         if (smoke && ++frames == 5)
-            return game.player.x > 160 * scale ? 0 : 1;
+            return game.level + 1 == startLevel && game.player.x > 160 * scale ? 0 : 1;
     }
 }
 int main(int argc, char **argv) {
-    bool smoke = argc == 2 && !std::strcmp(argv[1], "--smoke");
+    bool smoke = false;
+    int startLevel = 1;
+    for (int i = 1; i < argc; ++i) {
+        if (!std::strcmp(argv[i], "--smoke")) {
+            smoke = true;
+        } else if (!std::strcmp(argv[i], "--level")) {
+            const char *value = ++i < argc ? argv[i] : "";
+            const char *end = value + std::strlen(value);
+            auto result = std::from_chars(value, end, startLevel);
+            if (result.ec != std::errc{} || result.ptr != end ||
+                startLevel < 1 || startLevel > Game::levelCount()) {
+                std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
+                return 2;
+            }
+        }
+    }
     if (!SDL_Init(SDL_INIT_VIDEO))
         return error();
     SDL_Window *window = nullptr;
@@ -91,7 +111,7 @@ int main(int argc, char **argv) {
     if (!SDL_CreateWindowAndRenderer("Cow Attack", 960, 600, SDL_WINDOW_RESIZABLE, &window,
                                      &renderer))
         return error();
-    int result = play(renderer, smoke);
+    int result = play(renderer, smoke, startLevel);
     SDL_ShowCursor();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
