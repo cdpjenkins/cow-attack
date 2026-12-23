@@ -3,20 +3,24 @@ project(cow_attack LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
-file(GLOB sheets CONFIGURE_DEPENDS assets/sprites/*.png)
-set(atlas "${CMAKE_CURRENT_BINARY_DIR}/atlas.hpp")
-add_custom_command(OUTPUT "${atlas}"
-    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sprites.py"
-        "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites/manifest.json" "${atlas}"
-    DEPENDS tools/sprites.py assets/sprites/manifest.json ${sheets}
-    VERBATIM)
+file(GLOB sheets CONFIGURE_DEPENDS assets/sprites/*.png assets/sprites/*.json)
+set(depths 65536)
+foreach(depth ${depths})
+    set(atlas "${CMAKE_CURRENT_BINARY_DIR}/atlas${depth}.hpp")
+    add_custom_command(OUTPUT "${atlas}"
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sprites.py"
+            ${depth} "${CMAKE_CURRENT_SOURCE_DIR}/assets/sprites" "${atlas}"
+        DEPENDS tools/sprites.py ${sheets}
+        VERBATIM)
+    list(APPEND views src/view/colour${depth}.cpp "${atlas}")
+endforeach()
 file(GLOB recordings CONFIGURE_DEPENDS assets/audio/*.wav)
 set(samples "${CMAKE_CURRENT_BINARY_DIR}/sounds.inc")
 add_custom_command(OUTPUT "${samples}"
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.py" "${samples}"
     DEPENDS tools/sounds.py ${recordings}
     VERBATIM)
-add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/view.cpp src/view/sprite.cpp "${atlas}")
+add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/font.cpp ${views})
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(cow_attack main.cpp)

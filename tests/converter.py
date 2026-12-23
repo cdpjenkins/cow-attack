@@ -34,7 +34,8 @@ class ConverterTest(unittest.TestCase):
                           {'anchors': [[0, -1]]}, {'clips': {'bad': [0, 3, 1, True]}},
                           {'clips': {'bad': [0, 2, 0, False]}}]:
             with self.subTest(overrides=overrides), self.assertRaises(ValueError):
-                sprites.compile_sheet(self.path, {**self.spec, **overrides}, [])
+                list(sprites.cut_clips(self.path, {**self.spec, **overrides},
+                                       sprites.read_png(self.path)))
 
 
 if __name__ == '__main__':

@@ -25,13 +25,14 @@ inline int heading(Point d, int sectors) {
     return d.x < 0 && a ? sectors - a : a;
 }
 
-inline Point anchor(const Frame &frame, Point pos) {
+inline Point anchor(const Placement &frame, Point pos) {
     return {pos.x + frame.anchorX - frame.originX, pos.y + frame.anchorY - frame.originY};
 }
 
 // Weapon artwork carries both the pivot (origin) and the muzzle (anchor).
-inline Point drawRider(Canvas &canvas, Point pos, const Frame &body, const Clip &weapon,
-                       Point aim) {
+template <int Colours>
+Point drawRider(Canvas<Colours> &canvas, Point pos, const Frame<Colours> &body,
+                const Clip<Frame<Colours>> &weapon, Point aim) {
     canvas.sprite(body, pos);
     auto mount = anchor(body, pos);
     const auto &gun = *weapon.sample(heading(aim, weapon.directions), 0);

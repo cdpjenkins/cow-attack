@@ -1,0 +1,303 @@
+#pragma once
+// The drawing order shared by every colour depth. Only the file that
+// instantiates a Canvas should include this, along with its artwork.
+#include "actors.hpp"
+namespace cow {
+template <int Colours> void Canvas<Colours>::init(uint16_t *buffer) {
+    prevScore = -1;
+    Surface<Colours>::init(buffer);
+}
+template <int Colours>
+void Canvas<Colours>::number(int x, int y, int n, int digits, Ink ink) {
+    char value[10] = {};
+    for (int i = digits - 1; i >= 0; --i) {
+        value[i] = '0' + n % 10;
+        n /= 10;
+    }
+    text(x, y, value, ink);
+}
+template <int Colours> void Canvas<Colours>::drawSnake(const Foe &foe) {
+    using art = Art<Colours>;
+    const auto &s = foe.snake;
+    unsigned side = s.lock.x > s.start.x;
+    const Frame<Colours> *frame = nullptr;
+    switch (s.state) {
+    case SnakeState::Wandering:
+        frame = art::slither.sample(heading(foe.velocity, 8), s.age);
+        break;
+    case SnakeState::Preparing: {
+        frame = art::coil.sample(side, s.age);
+        // Fixed corners mark the original target, even after it moves.
+        auto p = s.lock.pixels();
+        Ink color = s.age % 4 < 2 ? Ink::Gold : Ink::Coral;
+        for (int dx = -1; dx <= 1; dx += 2)
+            for (int dy = -1; dy <= 1; dy += 2) {
+                int x = p.x + 9 * dx, y = most(hud, p.y + hud + 9 * dy);
+                box(x - (dx > 0 ? 3 : 0), y, 4, 1, color);
+                box(x, y - (dy > 0 ? 3 : 0), 1, 4, color);
+            }
+        break;
+    }
+    case SnakeState::Striking:
+        frame = art::strike.sample(heading(s.lock - s.start, 8), s.age);
+        break;
+    case SnakeState::Recovering:
+        frame = art::rest.sample(side, s.age);
+        break;
+    case SnakeState::Eating:
+        frame = art::eat.sample(side, s.age);
+        break;
+    }
+    if (frame)
+        sprite(*frame, foe.pos.pixels());
+}
+
+template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon) {
+    static constexpr const Clip<Frame<Colours>> *guns[] = {&Art<Colours>::plasma,
+                                                           &Art<Colours>::laser};
+    static_assert(sizeof guns / sizeof *guns == weaponCount);
+    return *guns[int(weapon)];
+}
+
+template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
+    auto [x, y] = beam.start.pixels();
+    auto [endX, endY] = beam.end.pixels();
+    int sx = endX > x ? 1 : -1, sy = endY > y ? 1 : -1;
+    int dx = (endX - x) * sx, dy = (endY - y) * sy;
+    int error = dx - dy;
+    while (x >= 0 && x < width && y >= 0 && y < height) {
+        if (beam.ticks == beamTicks && x && y && x < width - 1 && y < height - 1) {
+            // Draw the glow perpendicular to the beam.
+            if (dx >= dy)
+                box(x, y + hud - 1, 1, 3, Ink::Glow);
+            else
+                box(x - 1, y + hud, 3, 1, Ink::Glow);
+        }
+        box(x, y + hud, 1, 1, beam.ticks == 1 ? Ink::Pink : Ink::White);
+        if (x == endX && y == endY)
+            break;
+        int twice = 2 * error;
+        if (twice > -dy) {
+            error -= dy;
+            x += sx;
+        }
+        if (twice < dx) {
+            error += dx;
+            y += sy;
+        }
+    }
+}
+
+template <int Colours> void Canvas<Colours>::render(const Game &g) {
+    using art = Art<Colours>;
+    this->restore();
+
+    if (g.pickup.available()) {
+        auto p = g.pickup.pos.pixels();
+        Ink rim = g.fieldAge % hz < 13 ? Ink::Gold : Ink::White;
+        box(p.x - 10, p.y + hud - 9, 21, 18, rim);
+        box(p.x - 9, p.y + hud - 8, 19, 16, Ink::Panel);
+        sprite(*weaponSprite<Colours>(g.pickup.weapon).sample(4, 0), {p.x - 2, p.y + 2});
+    }
+    if (g.grass.available)
+        sprite(*art::grass.sample(0, g.fieldAge), g.grass.pos.pixels());
+    for (int i = 0; i < maxCalves; ++i) {
+        const auto &c = g.calves[i];
+        if (!c.alive)
+            continue;
+        int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
+        sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
+    }
+    for (const auto &f : g.foes)
+        if (const Calf *target = g.targetCalf(f)) {
+            auto [x, y] = target->pos.pixels();
+            // Keep the warning inside the pasture even at the top edge.
+            int top = y + hud + (y < 15 ? 6 : -13);
+            box(x - 2, top - 1, 5, 9, Ink::Panel);
+            box(x - 1, top, 3, 4, f.type == FoeType::Dog ? Ink::Gold : Ink::Violet);
+            box(x - 1, top + 5, 3, 2, Ink::White);
+        }
+    for (const auto &f : g.foes) {
+        if (!f.alive)
+            continue;
+        if (f.type == FoeType::Snake) {
+            drawSnake(f);
+            continue;
+        }
+        Point direction = f.velocity;
+        if (!direction.x && !direction.y) {
+            const auto *target = g.targetCalf(f);
+            direction = (target ? target->pos : g.player) - f.pos;
+        }
+        const auto &foe = f.type == FoeType::Dog       ? art::dog
+                          : f.type == FoeType::Rustler ? art::rustler
+                                                       : art::stampeder;
+        sprite(*foe.sample(heading(direction, 8), f.gait), f.pos.pixels());
+    }
+    if (g.beam.ticks)
+        drawBeam(g.beam);
+    for (const auto &burst : g.blasts)
+        if (auto frame = art::explosion.sample(0, burst.age))
+            sprite(*frame, burst.pos.pixels());
+    for (const auto &s : g.shots)
+        if (s.active)
+            sprite(*art::bolt.sample(0, 0), s.pos.pixels());
+    const Frame<Colours> *impact = nullptr;
+    if (g.death.age < art::hit.duration() + art::death.duration()) {
+        int d = heading(g.lastFacing, 8);
+        impact = g.death.age < art::hit.duration()
+                     ? art::hit.sample(d, g.death.age)
+                     : art::death.sample(d, g.death.age - art::hit.duration());
+    }
+    if (impact) {
+        sprite(*impact, g.death.pos.pixels());
+    } else {
+        const auto &pose = g.walking ? art::walk : art::idle;
+        auto body = pose.sample(heading(g.facing, 8), g.poseAge);
+        Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
+        Point pos = g.player.pixels();
+        if (g.grazing) {
+            Point tuft = g.grass.pos.pixels();
+            bool bite = (g.poseAge / 4) % 2;
+            if (bite) {
+                pos.x += (tuft.x - pos.x) / 4;
+                pos.y += (tuft.y - pos.y) / 4;
+            }
+            sprite(*art::grass.sample(0, g.fieldAge), tuft);
+            int y = tuft.y + hud - 16;
+            box(tuft.x - 9, y, 18, 4, Ink::Panel);
+            box(tuft.x - 8, y + 1, 16 * (hz - g.grazing) / hz, 2, Ink::Mint);
+        }
+        auto muzzle = drawRider(*this, pos, *body, weaponSprite<Colours>(g.arsenal.selected), aim);
+        if (auto flash = art::flash.sample(0, g.flashAge))
+            sprite(*flash, muzzle);
+    }
+    for (const auto &e : g.effects) {
+        if (!e.ticks)
+            continue;
+        auto p = e.pos.pixels();
+        int age = calfEffectTicks - e.ticks;
+        if (e.saved)
+            p.y = most(5, p.y - age);
+        if (auto frame = (e.saved ? art::rescue : art::loss).sample(0, age))
+            sprite(*frame, p);
+    }
+    if (g.extraLife.age < hz) {
+        auto [x, y] = g.extraLife.pos.pixels();
+        x = most(1, least(width - 29, x - 14));
+        y = hud + most(1, y - 16 - int(g.extraLife.age) / 2);
+        box(x - 1, y - 1, 30, 7, Ink::Panel);
+        box(x, y + 2, 3, 1, Ink::Gold);
+        box(x + 1, y + 1, 1, 3, Ink::Gold);
+        text(x + 4, y, "1 LIFE", Ink::Gold);
+    }
+    // The simulation already accepts Enter. Only delay the panel, so it
+    // cannot obscure an impact at the centre of the field.
+    if (!impact && g.phase == Phase::Ready) {
+        box(77, 42, 166, 23, Ink::Mint);
+        box(78, 43, 164, 21, Ink::Panel);
+        text(101, 46, "COW ATTACK", Ink::Gold, 3);
+        if (g.level == 4)
+            text(68, 68, "LEVEL 5   LUNCH BREAK", Ink::White, 2);
+        else if (g.level == 3)
+            text(44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White, 2);
+        else if (g.level == 2)
+            text(72, 67, "LEVEL 3   OFF THE LEAD", Ink::White, 2);
+        else
+            text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", Ink::White, 2);
+        box(68, 120, 184, 25, Ink::Panel);
+        if (g.level == 4)
+            text(78, 124, g.grass.available ? "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND"
+                                           : "GRASS GONE   RESCUE THE CALVES", Ink::Gold);
+        else if (g.level == 3)
+            text(78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold);
+        else if (g.level == 2)
+            text(82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold);
+        else if (g.level == 1)
+            text(84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet);
+        else
+            text(78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White);
+        text(105, 134, "ENTER TO START", Ink::Mint, 2);
+        if (g.level == 0)
+            text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", Ink::White);
+        else if (g.pickup.available())
+            text(76, 179, "TOUCH THE LASER   SPACE TO SWITCH WEAPONS", Ink::Gold);
+        else if (g.arsenal.owned[int(Weapon::Laser)])
+            text(112, 179, "SPACE TO SWITCH WEAPONS", Ink::Gold);
+    } else if (!impact && g.phase != Phase::Playing) {
+        const char *title = g.phase == Phase::Over    ? "GAME OVER"
+                            : g.phase == Phase::Clear ? "FIELD CLEAR"
+                                                      : "VICTORY";
+        int n = 0;
+        while (title[n])
+            ++n;
+        box(54, 71, 216, 76, Ink::Shadow);
+        box(52, 68, 216, 76, Ink::Mint);
+        box(54, 70, 212, 72, Ink::Panel);
+        text(162 - 8 * n, 77, title, Ink::Gold, 4);
+        if (g.phase != Phase::Over) {
+            text(98, 103, "SAVED", Ink::White);
+            number(122, 103, g.saved, 1, Ink::Mint);
+            text(146, 103, "LOST", Ink::White);
+            number(166, 103, g.lost, 1, g.lost ? Ink::Pink : Ink::White);
+            text(186, 103, "BONUS", Ink::White);
+            number(210, 103, g.lost ? 0 : 1000, g.lost ? 1 : 4, Ink::Gold);
+            if (g.lost)
+                text(92, 114, "SAVE EVERY CALF FOR THE 1000 BONUS", Ink::Pink);
+            else
+                text(132, 114, "PERFECT RESCUE", Ink::Mint);
+        } else
+            text(118, 107, "THE HERD NEEDS YOU", Ink::Pink);
+        text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
+    }
+    if (g.phase == Phase::Playing || g.phase == Phase::Ready) {
+        auto p = g.aim.pixels();
+        int a = p.x, b = p.y + hud;
+        for (int k = -1; k <= 1; k += 2) {
+            box(a + 5 * k - 2, b, 5, 1, Ink::White);
+            box(a, b + 5 * k - 2, 1, 5, Ink::White);
+        }
+    }
+    bool hudDirty = false;
+    for (int i = 0; i < hud; ++i)
+        if (left[i] < width)
+            hudDirty = true;
+    if (prevScore == g.score && prevLives == g.lives && prevEnemies == g.enemies() &&
+        prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !hudDirty)
+        return;
+    prevScore = g.score;
+    prevLives = g.lives;
+    prevEnemies = g.enemies();
+    prevLost = g.lost;
+    prevSaved = g.saved;
+    prevLevel = g.level;
+    box(0, 0, width, hud, Ink::Panel);
+    text(5, 5, "LV", Ink::Mint);
+    number(16, 5, g.level + 1, 1, Ink::White);
+    text(30, 5, "LIVES", Ink::Mint);
+    number(54, 5, g.lives, 1, Ink::White);
+    text(69, 5, "SCORE", Ink::Mint);
+    number(93, 5, g.score, 5, Ink::Gold);
+    text(128, 5, "FOES", Ink::Coral);
+    number(150, 5, g.enemies(), 1, Ink::White);
+    text(166, 5, "SAVED", Ink::Mint);
+    number(192, 5, g.saved, 1, Ink::White);
+    text(208, 5, "LOST", Ink::Pink);
+    number(230, 5, g.lost, 1, Ink::White);
+    int exposed = g.exposed();
+    if (prevEnemies > 0 && exposed == 0) {
+        text(242, 5, "SHOOT", Ink::Gold);
+        number(266, 5, prevEnemies, 1, Ink::White);
+        text(274, 5, prevEnemies == 1 ? "FOE" : "FOES", Ink::Gold);
+    } else if (prevEnemies == 0 && exposed > 0) {
+        text(242, 5, "RESCUE", Ink::Gold);
+        number(270, 5, exposed, 1, Ink::White);
+        text(278, 5, exposed == 1 ? "CALF" : "CALVES", Ink::Gold);
+    } else {
+        text(247, 5, "IN DANGER", Ink::Gold);
+        number(289, 5, exposed, 1, Ink::White);
+    }
+    for (int i = 0; i < hud; ++i)
+        clean(i);
+}
+} // namespace cow

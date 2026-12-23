@@ -1,4 +1,4 @@
-#include "atlas.hpp"
+#include "atlas65536.hpp"
 #include "view/actors.hpp"
 #include <cmath>
 #include <cstdio>
@@ -6,6 +6,7 @@
 #include <cstring>
 #include <initializer_list>
 using namespace cow;
+using art = Art<65536>;
 #define CHECK(x)                                                                                   \
     do {                                                                                           \
         if (!(x)) {                                                                                \
@@ -15,15 +16,14 @@ using namespace cow;
     } while (0)
 
 static uint16_t screen[3][width * (hud + height)];
-static Canvas canvas[3];
+static Canvas<65536> canvas[3];
 
 static void checkBlit() {
-    using namespace art;
-    const Frame &f = *fixture.sample(0, 0);
-    CHECK(f.count == 3 && fixture.sample(0, 1) == &f && fixture.sample(0, 4) == &f);
-    CHECK(fixture.sample(0, 2) != &f && !fixture.sample(2, 0));
-    CHECK(once.sample(0, 1) && !once.sample(0, 2));
-    auto mirror = fixture.sample(1, 0);
+    const auto &f = *art::fixture.sample(0, 0);
+    CHECK(f.count == 3 && art::fixture.sample(0, 1) == &f && art::fixture.sample(0, 4) == &f);
+    CHECK(art::fixture.sample(0, 2) != &f && !art::fixture.sample(2, 0));
+    CHECK(art::once.sample(0, 1) && !art::once.sample(0, 2));
+    auto mirror = art::fixture.sample(1, 0);
     CHECK(mirror->originX == 2 && mirror->anchorX == 1);
     for (int y : {-2, 0, 10, height - 1, height + 2})
         for (int x : {-3, 0, 10, width - 1, width + 2}) {
@@ -75,10 +75,10 @@ static void checkDirections() {
         }
     }
     // A different pivot and muzzle must work without changing the body.
-    Frame frames[8];
+    Frame<65536> frames[8];
     for (auto &frame : frames)
         frame = *art::fixture.sample(0, 0);
-    Clip other{frames, 8, 1, 1, true};
+    Clip<Frame<65536>> other{frames, 8, 1, 1, true};
     auto body = art::idle.sample(4, 0);
     auto tip = drawRider(c, centre, *body, other, {1, 0});
     CHECK(tip.x == 101 && tip.y == 98);

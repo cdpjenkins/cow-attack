@@ -1,4 +1,4 @@
-"""Compile non-interlaced RGBA8 PNG sheets into portable RGB565 runs."""
+"""Compile PNG sprite sheets into C++ tables for one colour depth."""
 import json
 from pathlib import Path
 import re
@@ -59,12 +59,14 @@ def read_png(path):
     return rows
 
 
-def compile_sheet(path, spec, out):
-    pixels = read_png(path)
+def cut_clips(path, spec, pixels):
+    """Yield (name, directions, clip, frames) after applying mirrored rows.
+
+    Each frame is (rows of pixels, [originX, originY, anchorX, anchorY]).
+    """
     w, h = spec['size']
     if not (0 < w <= 255 and 0 < h <= 255):
         raise ValueError(f'{path}: invalid dimensions')
-    keyed = spec.get('keyed', False)
     rows, cols = len(pixels)//h, len(pixels[0])//w
     if not (rows*h == len(pixels)
             and cols*w == len(pixels[0])):
@@ -78,7 +80,7 @@ def compile_sheet(path, spec, out):
         if not (0 <= first < first+count <= cols and 0 < ticks <= 65535
                 and type(loop) is bool and directions):
             raise ValueError(f'{name}: invalid clip')
-        frames, runs, colours = [], [], []
+        frames = []
         for entry in directions:
             # Negative entries encode a mirrored row as -(index + 1).
             mirror = entry < 0
@@ -95,50 +97,75 @@ def compile_sheet(path, spec, out):
                     raise ValueError(f'{name}: anchor outside frame')
                 if mirror:
                     ox, ax = w-1-ox, w-1-ax
-                ri, ci = len(runs), len(colours)
-                bitmap = []
-                for y in range(h):
-                    line = pixels[row*h+y][col*w:(col+1)*w]
-                    if mirror:
-                        line.reverse()
-                    if keyed:
-                        bitmap.extend(line)
+                bitmap = [line[col*w:(col+1)*w][::-1 if mirror else 1]
+                          for line in pixels[row*h:(row+1)*h]]
+                frames.append((bitmap, [ox, oy, ax, ay]))
+        yield name, len(directions), clip, frames
+
+
+def array(kind, name, values):
+    return f'inline constexpr {kind} {name}[] = {{' + ','.join(values) + '};'
+
+
+def encode_runs(name, spec, frames, out):
+    """Store opaque runs, or a dense colour-key bitmap if the sheet asks for it."""
+    w, h = spec['size']
+    keyed = spec.get('keyed', False)
+    entries, runs, colours = [], [], []
+    for bitmap, placement in frames:
+        ri, ci = len(runs), len(colours)
+        key = 0
+        if keyed:
+            dense = sum(bitmap, [])
+            used = set(dense)
+            while key in used:
+                key += 1
+            colours.extend(key if c is None else c for c in dense)
+        else:
+            for y, line in enumerate(bitmap):
+                x = 0
+                while x < w:
+                    if line[x] is None:
+                        x += 1
                         continue
-                    x = 0
-                    while x < w:
-                        if line[x] is None:
-                            x += 1
-                            continue
-                        start = x
-                        while x < w and line[x] is not None:
-                            colours.append(line[x])
-                            x += 1
-                        runs.append(f'{{{start},{y},{x-start}}}')
-                key = 0
-                if keyed:
-                    used = set(bitmap)
-                    while key in used:
-                        key += 1
-                    colours.extend(key if c is None else c for c in bitmap)
-                run_ptr = 'nullptr' if keyed else f'{name}_runs+{ri}'
-                frames.append(f'{{{run_ptr},{name}_pixels+{ci},{len(runs)-ri},'
-                              f'{ox},{oy},{ax},{ay},{w},{h},{key}}}')
-        if not keyed:
-            out.append(f'inline constexpr Run {name}_runs[] = {{' + (','.join(runs) or '{}') + '};')
-        out.append(f'inline constexpr uint16_t {name}_pixels[] = {{' +
-                   (','.join(map(hex, colours)) or '0') + '};')
-        out.append(f'inline constexpr Frame {name}_frames[] = {{' + ',\n'.join(frames) + '};')
-        out.append(f'inline constexpr Clip {name} = {{{name}_frames,{len(directions)},'
-                   f'{count},{ticks},{str(loop).lower()}}};')
-        print(f'{name}: {len(frames)} frames, {len(runs)*3+len(colours)*2} bytes of runs + pixels')
+                    start = x
+                    while x < w and line[x] is not None:
+                        colours.append(line[x])
+                        x += 1
+                    runs.append(f'{{{start},{y},{x-start}}}')
+        run_ptr = 'nullptr' if keyed else f'{name}_runs+{ri}'
+        place = ','.join(map(str, placement + [w, h]))
+        entries.append(f'{{{{{place}}},{run_ptr},{name}_pixels+{ci},{len(runs)-ri},{key}}}')
+    if not keyed:
+        out.append(array('Run', f'{name}_runs', runs or ['{}']))
+    out.append(array('uint16_t', f'{name}_pixels', map(hex, colours) if colours else ['0']))
+    return entries, len(runs)*3 + len(colours)*2
 
 
-def compile_manifest(source, target):
-    out = ['#pragma once', '#include "view/sprite.hpp"', 'namespace cow::art {']
-    for filename, spec in json.loads(source.read_text()).items():
-        compile_sheet(source.parent / filename, spec, out)
-    target.write_text('\n'.join(out + ['}', '']))
+def compile_atlas(depth, folder, target):
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    inks = {name: int(value, 16)
+            for name, value in json.loads((folder / 'inks.json').read_text()).items()}
+    data, clips, total = [], [], 0
+    for filename, spec in manifest.items():
+        path = folder / filename
+        for name, directions, clip, frames in cut_clips(path, spec, read_png(path)):
+            entries, size = encode_runs(name, spec, frames, data)
+            data.append(array(f'Frame<{depth}>', f'{name}_frames', entries))
+            _, count, ticks, loop = clip
+            clips.append(f'    static constexpr Clip<Frame<{depth}>> {name}{{data{depth}::{name}_frames,'
+                         f'{directions},{count},{ticks},{str(loop).lower()}}};')
+            total += size
+    out = ['#pragma once', '#include "view/view.hpp"', f'namespace cow::data{depth} {{', *data, '}',
+           'namespace cow {']
+    # The C++ enum and inks.json must agree on names and order.
+    out += [f'static_assert(int(Ink::{name}) == {i});' for i, name in enumerate(inks)]
+    out += [f'static_assert(int(Ink::Count) == {len(inks)});', f'template <> struct Art<{depth}> {{',
+            '    static constexpr uint16_t inks[] = {' + ','.join(map(hex, inks.values())) + '};',
+            *clips, '};', '}', '']
+    target.write_text('\n'.join(out))
+    print(f'{target.name}: {total} bytes of sprite data')
 
 
 if __name__ == '__main__':
-    compile_manifest(Path(sys.argv[1]), Path(sys.argv[2]))
+    compile_atlas(int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))

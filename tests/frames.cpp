@@ -4,7 +4,7 @@
 #include <cstdlib>
 using namespace cow;
 
-static Canvas canvas;
+static Canvas<65536> canvas;
 static uint16_t pixels[width * (height + hud)];
 static void record(FILE *out, const Game &game) {
     canvas.render(game);

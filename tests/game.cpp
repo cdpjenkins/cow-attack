@@ -374,7 +374,7 @@ int main() {
     for (auto &f : g.foes)
         f.alive = false;
     static uint16_t pixels[64000];
-    Canvas canvas;
+    Canvas<65536> canvas;
     canvas.init(pixels);
     for (int i = 0; i < 5000; ++i) {
         g.tick({});

@@ -21,7 +21,7 @@ static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
     if (!texture || !SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST))
         return error();
     SDL_HideCursor();
-    Canvas canvas;
+    Canvas<65536> canvas;
     canvas.init(pixels);
     Game game(SDL_GetTicksNS());
     if (startLevel != 1) {

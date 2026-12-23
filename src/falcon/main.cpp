@@ -33,7 +33,7 @@ void __attribute__((interrupt)) acia() {
 }
 long ticks() { return *reinterpret_cast<volatile unsigned long *>(0x4ba); }
 uint32_t now() { return Supexec(ticks); }
-static Canvas buffers[2];
+static Canvas<65536> buffers[2];
 void play(uint16_t *memory, int rows) {
     for (int i = 0; i < 2; ++i)
         buffers[i].init(memory + width * (rows * i + (rows - 200) / 2));

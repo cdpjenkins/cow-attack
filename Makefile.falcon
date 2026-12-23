@@ -1,36 +1,33 @@
 CROSS ?= m68k-atari-mintelf-
-SOURCES = src/audio/mixer.cpp src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/view.cpp src/view/sprite.cpp src/falcon/main.cpp
-OBJECTS = $(patsubst %.cpp,build-falcon/%.o,$(SOURCES))
+BUILD = build-falcon
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
-build-falcon/COW.PRG: $(OBJECTS)
+CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
+GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
+AUDIO = $(BUILD)/src/audio/mixer.o
+VIEW = $(BUILD)/src/view/font.o $(BUILD)/src/view/colour65536.o
+HEADERS = $(wildcard src/*/*.hpp)
+SHEETS = $(wildcard assets/sprites/*.png assets/sprites/*.json)
+
+$(BUILD)/COW.PRG: $(BUILD)/src/falcon/main.o $(GAME) $(AUDIO) $(VIEW)
+$(BUILD)/PROFILE.PRG: $(BUILD)/profile.o $(GAME) $(AUDIO) $(VIEW)
+$(BUILD)/FRAMES.PRG: $(BUILD)/tests/frames.o $(GAME) $(VIEW)
+$(BUILD)/REPLAY.PRG: $(BUILD)/tests/replay.o $(GAME)
+$(BUILD)/%.PRG:
 	$(CROSS)g++ -s $^ -o $@
-build-falcon/%.o: %.cpp src/audio/mixer.hpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
+
+$(BUILD)/%.o: %.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
-	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -Ibuild-falcon -c $< -o $@
-
-build-falcon/REPLAY.PRG: build-falcon/tests/replay.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/game/weapons.o
-	$(CROSS)g++ -s $^ -o $@
-
-build-falcon/PROFILE.PRG: build-falcon/src/audio/mixer.o build-falcon/profile.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/game/weapons.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
-	$(CROSS)g++ -s $^ -o $@
-build-falcon/profile.o: src/falcon/main.cpp src/game/game.hpp src/view/view.hpp src/view/sprite.hpp Makefile.falcon
+	$(CROSS)g++ $(CXXFLAGS) -c $< -o $@
+$(BUILD)/profile.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
-	$(CROSS)g++ -std=c++20 -m68030 -msoft-float -O2 -DCOW_PROFILE -Isrc -Ibuild-falcon -c $< -o $@
+	$(CROSS)g++ $(CXXFLAGS) -DCOW_PROFILE -c $< -o $@
 
-build-falcon/src/falcon/main.o build-falcon/profile.o: src/falcon/ikbd.hpp
-
-build-falcon/src/view/view.o: build-falcon/atlas.hpp
-build-falcon/atlas.hpp: tools/sprites.py assets/sprites/manifest.json $(wildcard assets/sprites/*.png)
+$(BUILD)/src/view/colour65536.o: $(BUILD)/atlas65536.hpp
+$(BUILD)/atlas%.hpp: tools/sprites.py $(SHEETS)
 	mkdir -p $(@D)
-	python3 tools/sprites.py assets/sprites/manifest.json $@
-build-falcon/src/view/view.o: src/view/actors.hpp
+	python3 tools/sprites.py $* assets/sprites $@
 
-build-falcon/FRAMES.PRG: build-falcon/tests/frames.o build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/game/weapons.o build-falcon/src/view/view.o build-falcon/src/view/sprite.o
-	$(CROSS)g++ -s $^ -o $@
-build-falcon/src/game/game.o build-falcon/src/game/foes.o build-falcon/src/game/weapons.o: src/game/movement.hpp
-
-build-falcon/sounds.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
+$(BUILD)/src/audio/mixer.o: $(BUILD)/sounds.inc
+$(BUILD)/sounds.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
 	mkdir -p $(@D)
 	python3 tools/sounds.py $@
-build-falcon/src/audio/mixer.o: build-falcon/sounds.inc src/audio/mixer.hpp
-build-falcon/src/falcon/main.o build-falcon/profile.o: src/falcon/audio.hpp src/audio/mixer.hpp
