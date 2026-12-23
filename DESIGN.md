@@ -105,7 +105,7 @@ The repository starts with a CMake target named `cow_attack` and a C++20 starter
 | Component | Responsibility |
 | --- | --- |
 | `src/game/` | Plain C++ state, level tables, fixed-step update, collision, scoring and transitions. No platform headers or wall-clock reads. |
-| `src/view/` | Shared RGB565 palette, bitmap text and drawing order. Draw directly into the supplied buffer and track changed spans for reuse. |
+| `src/view/` | Shared drawing order and bitmap text, with a renderer for true colour and another for 16- and 256-colour bitplanes. Draw directly into the supplied buffer and track changed areas for reuse. |
 | `main.cpp` | SDL 3 window, events, timing and rendering. Scale the logical screen with letterboxing and map the mouse through the same viewport. |
 | `src/falcon/` | Native executable, display setup, sprite drawing, keyboard and mouse input, clock and restoration on exit. No SDL dependency. |
 | `tests/` | Headless rule tests and short recorded input sequences with expected state at selected ticks. |
@@ -115,6 +115,18 @@ Keep calf movement in a separate shared function so future behaviours can replac
 Each platform supplies a movement vector, logical crosshair coordinates, fire state and button edges. Preserve short clicks between ticks. Clamp the crosshair to the field and hide the system pointer during play. On Falcon, accumulate mouse deltas if the input interface supplies relative movement.
 
 Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 8 enemies, 8 calves and 16 shots. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
+
+### Graphics modes
+
+Every mode is 320 × 200 and runs the same simulation and drawing order.
+
+| Colours | Layout | Artwork |
+| ---: | --- | --- |
+| 65536 | RGB565, one word per pixel | RGBA sheets |
+| 256 | 8 interleaved bitplanes with an 18-bit palette | Generated losslessly from the RGBA sheets |
+| 16 | 4 interleaved bitplanes with a 12-bit STE palette | Separate sheets, retouched by hand |
+
+The desktop game selects a mode with `--colours` and uses the Atari screen layout in each. On the Falcon each mode is a separate program containing only its own artwork. COW16.PRG needs a Falcon, but its renderer and the shared code also compile for a plain 68000. A real STE version would still need its own display setup, 8-bit sound output and performance work.
 
 ### Native Falcon feasibility
 

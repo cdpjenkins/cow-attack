@@ -46,6 +46,16 @@ Pass `--level N` to start on a specific level (1–5). For example, start on Off
 
 The selected level opens on its Ready screen with three lives, zero points and the plasma gun. A new run after victory or game over starts on level 1.
 
+Pass `--colours N` to choose a graphics mode. The default is 65536.
+
+| Colours | Screen memory | Palette |
+| ---: | --- | --- |
+| 16 | 4 interleaved bitplanes, as in STE low resolution | 16 of 4,096 colours |
+| 256 | 8 interleaved bitplanes, as in the Falcon's 8-bit mode | 256 of 262,144 colours |
+| 65536 | One RGB565 word per pixel, as in the Falcon's true-colour mode | None |
+
+The desktop game draws into the same screen layout as the Atari version, then converts it for display. Combine the options to start a level in a chosen mode, for example `./build/cow_attack --colours 16 --level 4`.
+
 ## Atari Falcon030
 
 Use Python 3.8 or newer, the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.
@@ -55,7 +65,15 @@ export PATH="$HOME/opt/crossmint/gcc-15.2.0-mintelf-20250810-bin-macos/opt/cross
 make -f Makefile.falcon
 ```
 
-Copy **build-falcon/COW.PRG** to the Falcon and launch it from the desktop with a colour monitor and a mouse. All artwork is embedded. Use plain TOS or EmuTOS with exclusive access to the keyboard and mouse. The program temporarily takes over the ACIA interrupt, so avoid concurrent MIDI use. Escape restores the vector and screen. The game uses RGB565 double buffering in ST RAM and centres the 320 × 200 field on VGA. The base runtime avoids requiring an optional FPU.
+This builds one program per graphics mode. All need a Falcon.
+
+| Program | Mode |
+| --- | --- |
+| COW.PRG | True colour |
+| COW256.PRG | 256 colours in 8 bitplanes |
+| COW16.PRG | 16 colours in ST low resolution with the STE palette |
+
+Copy any of them from **build-falcon** to the Falcon and launch it from the desktop with a colour monitor and a mouse. All artwork is embedded. Use plain TOS or EmuTOS with exclusive access to the keyboard and mouse. The program temporarily takes over the ACIA interrupt, so avoid concurrent MIDI use. Escape restores the vector, screen and desktop colours. The game uses double buffering in ST RAM and centres the 320 × 200 field on VGA. The base runtime avoids requiring an optional FPU.
 
 In Hatari, choose Falcon, 4 MiB ST RAM, VGA and a Falcon-compatible ROM, then open COW.PRG as the program to autostart. A command-line Hatari build can run it directly.
 
@@ -68,7 +86,7 @@ hatari --machine falcon --memsize 4 --monitor vga --tos "$HOME/Dropbox/AtariST/T
 On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds both targets, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Falcon executable matches the build.
 
 - Unzip `build/release/Cow-Attack-macOS.zip` and open **Cow Attack.app** in Finder. The local package is built for the host architecture and ad hoc signed. It has no Apple notarisation.
-- Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide. No ROM or emulator is bundled.
+- Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG**, **COW256.PRG** or **COW16.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide. No ROM or emulator is bundled.
 
 ## Verification
 
@@ -79,6 +97,8 @@ After an intentional gameplay change, run `ctest --test-dir build -C Release -R 
 ```sh
 make -f Makefile.falcon build-falcon/REPLAY.PRG build-falcon/PROFILE.PRG
 ```
+
+PROF256.PRG and PROF16.PRG profile the other graphics modes. `make -f Makefile.falcon ste-check` compiles the shared game, sound mixer and 16-colour renderer for a plain 68000, in preparation for an STE version. To run every Falcon check in Hatari and compare the results with the desktop build, use `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
 
@@ -98,4 +118,4 @@ Both stress samples were slightly below the 25 fps presentation target. These ar
 
 For each level independently, the replay controller tried seeds 1 through 500. On Home Field, moving the two upper calves down 24 pixels gave players more time to react. With a simulated 0.8 second start delay, perfect clears rose from 369 to 500. On Split Herd, moving both Stampeders eight pixels towards the edges increased perfect clears with immediate input from 141 to 184. These results compare layouts for one scripted strategy. Human difficulty still needs a playtest.
 
-See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderer in src/view, the SDL entry point in main.cpp and the native backend in src/falcon.
+See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon.

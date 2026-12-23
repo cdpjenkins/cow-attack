@@ -58,7 +58,21 @@ Use Hatari as the Falcon reference environment. At each stage measure the full 1
 
 ## Editing the sheets
 
-Edit the PNGs in `assets/sprites/` directly. Export non-interlaced 8-bit RGBA. Each entry in `manifest.json` gives the cell size, origin and named clips. Clip values are [first column, frame count, ticks per frame, loop]. Direction entries are zero-based source rows. A negative entry mirrors row `-entry - 1`. Omitted direction lists use all rows in order. Anchors default to the origin, or specify one [x,y] pair per row or a list of pairs per frame in each row. The build generates `atlas.hpp` with Python 3 and no external modules. The small rectangular fixture is for tests.
+Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour modes, and those in `assets/sprites/16/` for the 16-colour mode. Export the first set as non-interlaced 8-bit RGBA. Each entry in `manifest.json` gives the cell size, origin and named clips. Clip values are [first column, frame count, ticks per frame, loop]. Direction entries are zero-based source rows. A negative entry mirrors row `-entry - 1`. Omitted direction lists use all rows in order. Anchors default to the origin, or specify one [x,y] pair per row or a list of pairs per frame in each row. The build generates an atlas header for each colour depth with Python 3 and no external modules. The small rectangular fixture is for tests.
+
+### Colour modes
+
+All modes share `manifest.json`, so matching sheets must have the same size and layout.
+
+- **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the pasture.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 68 entries and rejects artwork with more than 256.
+- **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
+
+The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.
+
+`tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet.
+
+Bitplane sprites are at most 16 pixels wide. Each row stores a mask word, then one word per plane, and is shifted into position when drawn. The renderer remembers which 16-pixel groups changed on each row and restores only those from a clean copy of the field.
 
 ### Measured formats and performance
 
@@ -84,6 +98,20 @@ The same stress run on the five-level game with sound, before adding the 256- an
 | VGA | 864,941 | 5.00 ms | 12.50 ms | 24.8 |
 | RGB | 864,941 | 4.25 ms | 14.00 ms | 24.8 |
 
+#### Bitplane modes
+
+The same stress run with all three programs.
+
+| Program | Bytes | Sprite data bytes | VGA draw | VGA fps | RGB draw | RGB fps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| COW.PRG | 867,193 | 67,125 | 11.95 ms | 24.8 | 13.65 ms | 24.8 |
+| COW256.PRG | 886,254 | 89,784 | 10.25 ms | 25.2 | 10.60 ms | 25.1 |
+| COW16.PRG | 845,594 | 49,880 | 9.30 ms | 25.0 | 9.15 ms | 25.1 |
+
+Setup and update took 3.95–4.95 ms. The game runs at 25 fps, so figures slightly above that come from the short sample.
+
+The first 256-colour version took 21 ms to draw. Restoring only the changed groups, copying with long moves instead of calling memcpy, and drawing planes in pairs halved that. Unrolling the plane loops was slower.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification
@@ -96,6 +124,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 3 MiB free. If the drive is build-falcon, use `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 20 320 × 200 frames in big-endian RGB565. They cover all five levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. The final three show laser collection, firing and switching back to plasma. The expected file size is 2,560,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 5 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 20 320 × 200 screens exactly as they appear in Falcon memory. They cover all five levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. The final three show laser collection, firing and switching back to plasma. The expected file sizes are 2,560,000, 1,280,000 and 640,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

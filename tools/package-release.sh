@@ -5,15 +5,21 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 sh tools/package-macos.sh
-make -f Makefile.falcon build-falcon/COW.PRG
+make -f Makefile.falcon
+programs="COW.PRG COW256.PRG COW16.PRG"
 
 mkdir -p build/release
 stage=$(mktemp -d build/.release.XXXXXXXX)
 trap 'rm -rf "$stage"' EXIT
-cp build-falcon/COW.PRG "$stage/"
+for program in $programs; do
+    cp "build-falcon/$program" "$stage/"
+done
 cat > "$stage/README.TXT" <<'TXT'
 COW ATTACK  /  ATARI FALCON030
-Run COW.PRG from TOS or EmuTOS with a colour monitor and a mouse.
+Run one of these from TOS or EmuTOS with a colour monitor and a mouse.
+  COW.PRG     True colour
+  COW256.PRG  256 colours
+  COW16.PRG   16 colours, STE low resolution. Needs a Falcon.
 Artwork and sound are embedded. Avoid MIDI use during play.
 
 Enter starts a level, advances or restarts. Escape quits.
@@ -26,11 +32,13 @@ Save every calf for a 1000 point bonus. A hit costs a life and
 resets the current level and its points. You have three lives.
 TXT
 sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/README.TXT"
-(cd "$stage" && zip -q Cow-Attack-Falcon.zip COW.PRG README.TXT)
+(cd "$stage" && zip -q Cow-Attack-Falcon.zip $programs README.TXT)
 ditto -c -k --keepParent "build/Cow Attack.app" "$stage/Cow-Attack-macOS.zip"
 ditto -x -k "$stage/Cow-Attack-macOS.zip" "$stage/test"
 codesign --verify --deep --strict "$stage/test/Cow Attack.app"
 SDL_AUDIO_DRIVER=dummy SDL_VIDEODRIVER=dummy "$stage/test/Cow Attack.app/Contents/MacOS/cow_attack" --smoke
-unzip -p "$stage/Cow-Attack-Falcon.zip" COW.PRG > "$stage/test/COW.PRG"
-cmp build-falcon/COW.PRG "$stage/test/COW.PRG"
+for program in $programs; do
+    unzip -p "$stage/Cow-Attack-Falcon.zip" "$program" > "$stage/test/$program"
+    cmp "build-falcon/$program" "$stage/test/$program"
+done
 mv "$stage"/*.zip build/release/
