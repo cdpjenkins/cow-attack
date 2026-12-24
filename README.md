@@ -14,9 +14,11 @@ In **Lunch Break**, touch the bright green tuft for an extra life. Mr Cow spends
 
 In **Baa Baa Boom**, four exploding sheep trot towards Mr Cow. Each takes three plasma shots and is worth 150 points, but a dying sheep throws eight pieces of shrapnel up to 48 pixels. Shrapnel kills Mr Cow, calves and other foes, and it sets off other sheep. Shoot from a distance, away from the calves.
 
-In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage.
+In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the fences. A hit does not destroy a can but shakes it up. Half a second later it takes off in the direction you shot it, and for two seconds it flattens foes, calves and Mr Cow alike. Dots show where it will go. Each can is worth 150 points. Shoot it again in flight to burst it early, once it has had 0.4 seconds to get away.
 
-Both levels have a **cup of tea**. For eight seconds, Mr Cow grows, walks 30% faster and does double damage. If anything hits him while he is big, he loses the tea instead of a life, then blinks for a moment while nothing can hurt him. The bar beneath him shows how long is left.
+In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage, and so does launching a can into it.
+
+Baa Baa Boom and Final Iteration have a **cup of tea**. For eight seconds, Mr Cow grows, walks 30% faster and does double damage. If anything hits him while he is big, he loses the tea instead of a life, then blinks for a moment while nothing can hurt him. The bar beneath him shows how long is left.
 
 The [sprite guide](SPRITES.md) covers the original South Devon artwork, animation manifest, editing workflow and Hatari measurements. Both builds generate the sprite tables automatically from [RGBA PNG sheets](assets/sprites/) using Python 3.8+ with only its standard library. The packaged game needs no external art files.
 
@@ -24,9 +26,9 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
-To regenerate all fourteen derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
+To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
 Keep the original 44.1 kHz mono WAVs in [assets/audio](assets/audio/). Both builds run [the sample converter](tools/sounds.py) to trim, fade, filter and balance them. The converter pitches the rescue moo up by playing it 1.75 times faster and cuts the hiss to the 480 ms warning. The executable embeds signed 16-bit mono PCM at 24,585 Hz. SDL converts it to the output device format. Falcon DMA plays identical left and right channels from a circular ST RAM buffer.
 
@@ -43,7 +45,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
-Pass `--level N` to start on a specific level (1–7). For example, start on Off the Lead with either command below.
+Pass `--level N` to start on a specific level (1–8). For example, start on Off the Lead with either command below.
 
 ```sh
 ./build/cow_attack --level 3
@@ -96,7 +98,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all seven levels via normal inputs from seed 1 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 151 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all eight levels via normal inputs from seed 11 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 151 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

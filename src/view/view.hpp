@@ -79,6 +79,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
     void number(int x, int y, int value, int digits, Ink ink);
     void bar(int x, int y, int w, int value, int full, Ink ink);
     void drawSnake(const Foe &foe);
+    void drawCan(const Foe &foe);
     void drawBeam(const Beam &beam);
 };
 } // namespace cow

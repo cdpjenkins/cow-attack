@@ -8,6 +8,30 @@ static int squared(Point d) {
     d = d.pixels();
     return d.x * d.x + d.y * d.y;
 }
+// Where a launched can will be, bouncing off the fences.
+static Point fly(Point from, Point velocity, int ticks) {
+    auto fold = [](int x, int extent) {
+        int low = 6 * scale, span = extent * scale - 2 * low;
+        x = (x - low) % (2 * span);
+        x = x < 0 ? x + 2 * span : x;
+        return low + (x > span ? 2 * span - x : x);
+    };
+    return {fold(from.x + velocity.x * ticks, width), fold(from.y + velocity.y * ticks, height)};
+}
+// Only shoot a can if it will miss every calf.
+static bool worthLaunching(const Game &game, const Foe &can) {
+    Point d = (can.pos - game.player).pixels();
+    int length = 1;
+    while (length * length < d.x * d.x + d.y * d.y)
+        ++length;
+    constexpr int step = 160 * scale / hz;
+    Point velocity{d.x * step / length, d.y * step / length};
+    for (int tick = 0; tick < 50; ++tick)
+        for (auto &c : game.calves)
+            if (c.alive && squared(fly(can.pos, velocity, tick) - c.pos) < 18 * 18)
+                return false;
+    return true;
+}
 // Against the slow foes of the later levels, compare where each move leads and
 // stay out of reach. Hold fire until shrapnel cannot reach Mr Cow.
 static void keepClear(const Game &game, Input &in) {
@@ -29,6 +53,13 @@ static void keepClear(const Game &game, Input &in) {
                 for (Point q : {p, half})
                     if (int d = squared(f.pos - q); f.alive && d < reach * reach)
                         cost += 20 * (reach * reach - d);
+            for (auto &f : game.foes)
+                if (f.alive && f.type == FoeType::Can && f.can.state != CanState::Rolling)
+                    for (int tick = 0; tick <= steps; tick += 2) {
+                        Point q = game.player + Point{dx * tick * stride, dy * tick * stride};
+                        if (squared(fly(f.pos, f.velocity, tick) - q) < 22 * 22)
+                            cost += 100000;
+                    }
             for (auto &piece : game.shrapnel)
                 if (piece.ticksLeft && squared(piece.pos - half) < 20 * 20)
                     cost += 50000;
@@ -62,7 +93,7 @@ static Input steer(const Game &game) {
     in.cycle = game.level == 3 && game.arsenal.selected == Weapon::Laser;
     int best = 1000000;
     for (auto &f : game.foes)
-        if (f.alive) {
+        if (f.alive && (f.type != FoeType::Can || worthLaunching(game, f))) {
             auto d = (f.pos - game.player).pixels();
             int distance = d.x * d.x + d.y * d.y;
             bool urgent = f.type == FoeType::Rustler || distance < 40 * 40;
@@ -78,6 +109,13 @@ static Input steer(const Game &game) {
                     p.x += f.velocity.x * 8 / scale;
                     p.y += f.velocity.y * 8 / scale;
                 }
+                // Lead the Rustlers crossing the field among the cans.
+                if (game.level == 6 && f.type == FoeType::Rustler) {
+                    int ticks = 0;
+                    while (ticks * ticks * 64 < distance)
+                        ++ticks;
+                    p = (f.pos + Point{f.velocity.x * ticks, f.velocity.y * ticks}).pixels();
+                }
                 in.aim = at(p.x, p.y);
                 in.fire = true;
             }
@@ -87,7 +125,7 @@ static Input steer(const Game &game) {
     return in;
 }
 int main() {
-    Game game(2);
+    Game game(11);
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;
@@ -112,7 +150,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 17750)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 20550)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

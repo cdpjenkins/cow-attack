@@ -39,6 +39,9 @@ void Mixer::trigger(unsigned cues) {
     start(Bang, bang);
     start(Grow, grow);
     start(Shrink, shrink);
+    start(Rattle, rattle);
+    start(Fizz, fizz);
+    start(Clank, clank);
 }
 
 void Mixer::render(int16_t *out, int frames, bool stereo) {

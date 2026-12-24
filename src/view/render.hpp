@@ -59,6 +59,34 @@ template <int Colours> void Canvas<Colours>::drawSnake(const Foe &foe) {
         sprite(*frame, foe.pos.pixels());
 }
 
+template <int Colours> void Canvas<Colours>::drawCan(const Foe &foe) {
+    using art = Art<Colours>;
+    const unsigned d = heading(foe.velocity, 8);
+    switch (foe.can.state) {
+    case CanState::Rolling:
+        sprite(*art::can.sample(d, foe.gait), foe.pos.pixels());
+        break;
+    case CanState::Shaken: {
+        // Point out where it will go.
+        for (int i = 2; i < 6; ++i) {
+            auto p = (foe.pos + Point{foe.velocity.x * i, foe.velocity.y * i}).pixels();
+            if (p.x > 0 && p.x < width - 1 && p.y > 0 && p.y < height - 1)
+                box(p.x, p.y + hud, 2, 2, foe.can.age % 4 < 2 ? Ink::Gold : Ink::White);
+        }
+        int shake = foe.can.age / 2 % 2 ? 1 : -1;
+        sprite(*art::can_shaken.sample(d, foe.can.age), foe.pos.pixels() + Point{shake, 0});
+        break;
+    }
+    case CanState::Launched:
+        for (int i = 2; i >= 0; --i) {
+            Point back{foe.velocity.x * (i + 2), foe.velocity.y * (i + 2)};
+            sprite(*art::foam.sample(0, i), (foe.pos - back).pixels());
+        }
+        sprite(*art::can_launched.sample(d, foe.can.age), foe.pos.pixels());
+        break;
+    }
+}
+
 template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
     using art = Art<Colours>;
     static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
@@ -136,6 +164,10 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             drawSnake(f);
             continue;
         }
+        if (f.type == FoeType::Can) {
+            drawCan(f);
+            continue;
+        }
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
             bool large = f.type == FoeType::Mandelbrot;
@@ -160,7 +192,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         drawBeam(g.beam);
     for (int i = 0; i < maxFoes; ++i) {
         const auto &burst = g.blasts[i];
-        const auto &clip = fullHealth(g.foes[i].type) > 1 ? art::boom : art::explosion;
+        const auto &clip = g.foes[i].type == FoeType::Can      ? art::can_burst
+                           : fullHealth(g.foes[i].type) > 1 ? art::boom
+                                                            : art::explosion;
         if (auto frame = clip.sample(0, burst.age))
             sprite(*frame, burst.pos.pixels());
     }
@@ -249,7 +283,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                   {44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White},
                                   {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
                                   {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White},
-                                  {60, 68, "LEVEL 7   FINAL ITERATION", Ink::White}};
+                                  {44, 68, "LEVEL 7   SHAKEN NOT STIRRED", Ink::White},
+                                  {60, 68, "LEVEL 8   FINAL ITERATION", Ink::White}};
         constexpr Line hints[] = {
             {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
             {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
@@ -257,6 +292,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             {78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold},
             {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
             {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
+            {74, 124, "SHOOT A CAN TO LAUNCH IT   THEN STAND CLEAR", Ink::Gold},
             {72, 124, "THE MANDELBROT TAKES MANY HITS   KEEP MOVING", Ink::Violet}};
         const auto &name = names[g.level];
         text(name.x, name.y, name.words, name.ink, 2);

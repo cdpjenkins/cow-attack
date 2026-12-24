@@ -462,6 +462,107 @@ static void checkSheep() {
     CHECK(g.phase == Phase::Clear);
 }
 
+// One can at the given offset, hit from the left if it is to be shaken.
+static Game canAt(Point offset, bool hit = true) {
+    Game g = sheepAt(offset);
+    g.foes[0] = {g.player + offset, {}, FoeType::Can, true};
+    g.shots[0].active = hit;
+    return g;
+}
+static void checkCan() {
+    // It rolls in a straight line and turns back at the fence.
+    Game g = canAt(at(60, 40), false);
+    auto &can = g.foes[0];
+    can.velocity = at(1, 0);
+    int turns = 0;
+    for (int i = 0; i < 400; ++i) {
+        int before = can.velocity.x;
+        g.tick({});
+        turns += before != can.velocity.x;
+        CHECK(can.pos.y == (92 + 40) * scale && can.pos.x >= 6 * scale && can.pos.x <= 314 * scale);
+        CHECK(!(g.sounds & Clank));
+    }
+    CHECK(turns == 1 && can.alive && can.can.state == CanState::Rolling);
+
+    // A hit shakes it. It rattles on the spot, then flies away from the shot.
+    g = canAt(at(40, 40));
+    g.tick({});
+    Point start = can.pos;
+    CHECK(can.alive && can.can.state == CanState::Shaken && !g.score && (g.sounds & Rattle));
+    for (unsigned i = 1; i < shakeTicks; ++i) {
+        // More hits change nothing.
+        g.shots[0] = {can.pos, at(0, 1), true};
+        g.tick({});
+        CHECK(can.can.state == CanState::Shaken && can.pos.x == start.x && can.pos.y == start.y);
+    }
+    g.tick({});
+    CHECK(can.can.state == CanState::Launched && (g.sounds & Fizz));
+    CHECK(can.pos.x - start.x == 160 * scale / hz && can.pos.y == start.y);
+    // It clanks off the fence and comes back, then runs out of fizz.
+    int clanks = 0;
+    for (unsigned i = 1; i < launchTicks; ++i) {
+        g.tick({});
+        clanks += (g.sounds & Clank) != 0;
+        CHECK(can.alive && g.lives == 3);
+    }
+    CHECK(clanks == 1 && can.velocity.x < 0);
+    g.tick({});
+    CHECK(!can.alive && g.score == 150 && !g.blasts[0].age && !(g.sounds & Explosion));
+
+    // It knocks out ordinary foes and shakes up another can the same way.
+    g = canAt(at(20, 60));
+    g.foes[1] = {can.pos + at(40, 0), {}, FoeType::Rustler, true};
+    g.foes[2] = {can.pos + at(70, 0), {}, FoeType::Can, true};
+    for (auto &c : g.calves)
+        c.pos = at(20, 20);
+    for (int i = 0; i < 30; ++i)
+        g.tick({});
+    CHECK(can.alive && !g.foes[1].alive && g.score == 100);
+    CHECK(g.foes[2].alive && g.foes[2].can.state != CanState::Rolling && g.foes[2].velocity.x > 0);
+
+    // It bursts against the monster and does it serious harm, once.
+    g = canAt(at(20, 60));
+    g.foes[1] = {can.pos + at(60, 0), {}, FoeType::Mandelbrot, true};
+    g.foes[1].health = fullHealth(FoeType::Mandelbrot);
+    for (int i = 0; i < 40; ++i)
+        g.tick({});
+    CHECK(!can.alive && g.foes[1].alive && g.foes[1].health == 16 && g.score == 150);
+
+    // Foam shields it from the next few shots, but later ones burst it.
+    for (int wait : {5, 15}) {
+        g = canAt(at(40, 40));
+        for (unsigned i = 0; i <= shakeTicks + wait; ++i)
+            g.tick({});
+        g.shots[0] = {can.pos, at(1, 0), true};
+        g.tick({});
+        CHECK(can.alive == (wait == 5) && g.score == (wait == 5 ? 0 : 150));
+    }
+
+    // It is deadly to Mr Cow and to calves in every state.
+    for (auto state : {CanState::Rolling, CanState::Shaken, CanState::Launched}) {
+        g = canAt(at(5, 0), false);
+        can.can.state = state;
+        g.tick({});
+        CHECK(g.lives == 2 && g.phase == Phase::Ready);
+        g = canAt(at(60, 0), false);
+        can.can.state = state;
+        g.calves[0].pos = can.pos;
+        g.tick({});
+        CHECK(g.lost == 1 && g.lives == 3);
+    }
+
+    // The field is not clear while one is still flying.
+    g = canAt(at(40, 60));
+    for (auto &c : g.calves)
+        c.alive = false;
+    for (unsigned i = 0; i < shakeTicks + launchTicks; ++i) {
+        g.tick({});
+        CHECK(g.phase == Phase::Playing);
+    }
+    g.tick({});
+    CHECK(g.phase == Phase::Clear && g.score >= 150);
+}
+
 static void checkMandelbrot() {
     Game g;
     g.level = Game::levelCount() - 1;
@@ -469,7 +570,7 @@ static void checkMandelbrot() {
     auto &monster = g.foes[0];
     CHECK(monster.type == FoeType::Mandelbrot && monster.health == 24);
     g.tick({.enter = true});
-    g.foes[1].alive = g.foes[2].alive = false;
+    g.foes[1].alive = g.foes[2].alive = g.foes[3].alive = false;
     monster.pos = g.player + at(80, 0);
     g.tick({});
     CHECK(monster.velocity.x == -12 * scale / hz && !monster.velocity.y);
@@ -510,6 +611,7 @@ static void checkMandelbrot() {
 }
 
 int main() {
+    checkCan();
     checkMandelbrot();
     checkSheep();
     checkTea();
@@ -618,7 +720,8 @@ int main() {
     while (g.phase != Phase::Victory) {
         int level = g.level;
         g.tick({.enter = true});
-        CHECK(g.phase == Phase::Ready && g.level == level + 1 && g.cup.available);
+        CHECK(g.phase == Phase::Ready && g.level == level + 1);
+        CHECK(g.cup.available == (g.level != 6));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

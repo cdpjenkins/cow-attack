@@ -102,6 +102,7 @@ template <int Colours> struct Planar {
         checkSprite(*art::dog.sample(1, 0));
         checkSprite(*art::mandelbrot.sample(0, 0));
         checkSprite(*art::calf.sample(5, 0));
+        checkSprite(*art::can_launched.sample(7, 0));
         checkSprite(*art::bolt.sample(0, 0));
         checkSprite(*art::fixture.sample(1, 0));
         // Noise covers every column of wide artwork, including a partial strip.

@@ -162,6 +162,34 @@ def stretch(start, stop, duration):
     return render
 
 
+def tin(t):
+    # Partials of a thin metal cylinder, which do not form a chord.
+    return (sin(tau * 1130 * t) + .7 * sin(tau * 1817 * t) + .5 * sin(tau * 2963 * t)
+            + .3 * sin(tau * 4210 * t))
+
+
+def clank(t, noise):
+    return tin(t) * exp(-24 * t) + .8 * noise * exp(-190 * t)
+
+
+def rattle(t, noise):
+    # Quick shakes, each a little louder than the last.
+    age = t % .055
+    return (.4 * tin(age) + noise) * exp(-85 * age) * (.4 + t)
+
+
+def fizz():
+    # The ring pull cracks, then foam rushes out and dies away.
+    low = 0
+
+    def render(t, noise):
+        nonlocal low
+        low += .45 * (noise - low)
+        crack = .9 * tin(t) * exp(-70 * t)
+        return crack + (noise - low) * min(1, t * 60) * exp(-2.6 * t)
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -196,5 +224,8 @@ if __name__ == '__main__':
     save('slurp', .62, slurp())
     save('grow', .52, stretch(150, 520, .52))
     save('shrink', .46, stretch(480, 110, .46))
+    save('rattle', .46, rattle)
+    save('fizz', 1.1, fizz())
+    save('clank', .24, clank)
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

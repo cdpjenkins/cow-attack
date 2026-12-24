@@ -16,6 +16,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
+| Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
@@ -143,6 +144,18 @@ The same workloads, with the 24 × 24 cow and cannon in Final Iteration. Every r
 
 Setup and update took up to 10.00 ms on Final Iteration, so the busiest frames use about 27 ms of the 40 ms budget.
 
+#### Eight levels
+
+The same workloads, with a can added to Final Iteration. Every run presented 24.8–25.2 fps.
+
+| Program | Bytes | Sprite data bytes | Split Herd draw, VGA / RGB | Final Iteration draw, VGA / RGB |
+| --- | ---: | ---: | ---: | ---: |
+| COW.PRG | 1,183,957 | 159,739 | 12.30 / 12.40 ms | 16.70 / 17.15 ms |
+| COW256.PRG | 1,256,567 | 238,284 | 10.80 / 10.90 ms | 17.10 / 17.05 ms |
+| COW16.PRG | 1,149,553 | 132,380 | 7.65 / 8.55 ms | 14.35 / 15.05 ms |
+
+Setup and update took up to 10.65 ms on Final Iteration, so the busiest frames use about 28 ms of the 40 ms budget.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification
@@ -155,6 +168,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 38 320 × 200 screens exactly as they appear in Falcon memory. They cover all seven levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. The expected file sizes are 4,864,000, 2,432,000 and 1,216,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 43 320 × 200 screens exactly as they appear in Falcon memory. They cover all eight levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. The expected file sizes are 5,504,000, 2,752,000 and 1,376,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

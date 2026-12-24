@@ -23,7 +23,7 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot };
+enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can };
 constexpr int fullHealth(FoeType type) {
     return type == FoeType::Mandelbrot ? 24 : type == FoeType::Sheep ? 3 : 1;
 }
@@ -34,6 +34,13 @@ struct Snake {
     unsigned age = 0;
     bool finished = false;
 };
+// A can rolls along until a hit shakes it up, then takes off the way it was hit.
+enum class CanState { Rolling, Shaken, Launched };
+struct Can {
+    CanState state = CanState::Rolling;
+    unsigned age = 0; // Ticks since it was shaken or launched
+};
+constexpr unsigned shakeTicks = 12, launchTicks = 2 * hz;
 struct Foe {
     Point pos, velocity;
     FoeType type;
@@ -44,6 +51,7 @@ struct Foe {
     Snake snake{};
     int health = 1;
     unsigned hurt = UINT32_MAX; // Ticks since a hit it survived
+    Can can{};
 };
 enum class Weapon { Plasma, Laser, Count };
 constexpr int weaponCount = int(Weapon::Count);
@@ -140,7 +148,9 @@ struct Game {
     void resize(unsigned cues);
     void fire();
     void resolveShots();
-    void damage(Foe &foe, int amount);
+    void damage(Foe &foe, int amount, Point direction);
+    void destroy(Foe &foe, unsigned cues);
+    void moveCans();
     void explode(Point centre);
     void moveShrapnel();
 };

@@ -107,6 +107,32 @@ void moveDog(Foe &dog, Game &game) {
     dog.pos.x = clamp(dog.pos.x + dog.velocity.x, body * scale, (width - body) * scale);
     dog.pos.y = clamp(dog.pos.y + dog.velocity.y, body * scale, (height - body) * scale);
 }
+// Bounce off the fences at the angle of arrival.
+void moveCan(Foe &f, Game &game) {
+    ++f.gait;
+    ++f.can.age;
+    if (f.can.state == CanState::Shaken) {
+        if (f.can.age < shakeTicks)
+            return;
+        f.can = {CanState::Launched, 0};
+        game.sounds |= Fizz;
+    }
+    Point p = f.pos + f.velocity;
+    bool bounced = false;
+    auto bounce = [&](int &x, int &speed, int extent) {
+        int inside = clamp(x, body * scale, (extent - body) * scale);
+        if (x == inside)
+            return;
+        x = inside;
+        speed = -speed;
+        bounced = true;
+    };
+    bounce(p.x, f.velocity.x, width);
+    bounce(p.y, f.velocity.y, height);
+    f.pos = p;
+    if (bounced && f.can.state == CanState::Launched)
+        game.sounds |= Clank;
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -116,6 +142,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Dog) {
         moveDog(f, game);
+        return;
+    }
+    if (f.type == FoeType::Can) {
+        moveCan(f, game);
         return;
     }
     int speed = f.type == FoeType::Rustler      ? hunt

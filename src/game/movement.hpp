@@ -2,6 +2,7 @@
 #include "game.hpp"
 namespace cow {
 constexpr int body = 6, bigBody = 8;
+constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int radius(FoeType type) { return type == FoeType::Mandelbrot ? 12 : body; }
 void moveFoe(Foe &f, Game &game);
 inline uint32_t next(uint32_t &state) {

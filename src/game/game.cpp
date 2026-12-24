@@ -3,7 +3,7 @@ namespace cow {
 namespace {
 struct Spawn {
     FoeType type;
-    Point pos;
+    Point pos, heading{}; // Only cans start with a heading
 };
 struct Layout {
     int calves, enemies;
@@ -55,11 +55,20 @@ constexpr Layout levels[] = {
       {FoeType::Sheep, at(18, 168)}},
      {}, {}, {at(124, 92), true}},
     {4,
-     3,
+     5,
+     {at(36, 40), at(284, 144), at(284, 40), at(36, 144)},
+     {{FoeType::Can, at(100, 20), {0, 1}},
+      {FoeType::Can, at(220, 164), {0, -1}},
+      {FoeType::Can, at(290, 92), {-1, 0}},
+      {FoeType::Rustler, at(160, 8)},
+      {FoeType::Rustler, at(160, 176)}}},
+    {4,
+     4,
      {at(60, 92), at(104, 12), at(264, 40), at(264, 158)},
      {{FoeType::Mandelbrot, at(292, 104)},
       {FoeType::Sheep, at(20, 20)},
-      {FoeType::Sheep, at(20, 164)}},
+      {FoeType::Sheep, at(20, 164)},
+      {FoeType::Can, at(200, 40), {0, -1}}},
      {}, {}, {at(200, 92), true}}};
 static_assert([] {
     for (const auto &level : levels) {
@@ -103,8 +112,11 @@ void Game::load() {
         pickup = {};
     for (int i = 0; i < maxCalves; ++i)
         calves[i] = {l.herd[i], {}, 0, i < l.calves};
-    for (int i = 0; i < maxFoes; ++i)
-        foes[i] = {l.threats[i].pos, {}, l.threats[i].type, i < l.enemies};
+    for (int i = 0; i < maxFoes; ++i) {
+        const auto &s = l.threats[i];
+        foes[i] = {s.pos, motion(at(32 * s.heading.x, 32 * s.heading.y), rollSpeed), s.type,
+                   i < l.enemies};
+    }
     for (auto &f : foes)
         f.health = fullHealth(f.type);
     for (auto &piece : shrapnel)
@@ -244,6 +256,7 @@ void Game::tick(Input in) {
         if (f.alive)
             moveFoe(f, *this);
     resolveShots();
+    moveCans();
     moveShrapnel();
     bool struck = false;
     for (const auto &f : foes)

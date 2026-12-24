@@ -4,7 +4,7 @@ Game design and implementation plan · First playable release
 
 **Cow Attack** is a single-screen, top-down arcade shooter inspired by Jeff Minter’s *Llamatron*. Mr Cow, a mutant cow with a gun strapped to his back, can run towards one calf while firing across the field to protect another. That split between movement and aim is the heart of the game.
 
-The game delivers the same seven playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
+The game delivers the same eight playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
 
 ## Playing a level
 
@@ -34,6 +34,7 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Dog | Runs towards the nearest exposed calf at 35 pixels/s. Within 48 pixels of Mr Cow, flees at 65 pixels/s until more than 72 pixels away. Wanders randomly when no calves remain and still avoids Mr Cow. | A gold mark identifies its target. Move in to drive it away, but avoid contact. |
 | Snake | Wanders at 6 pixels/s. Locks onto the nearest calf or Mr Cow within 40 pixels, coils for 0.48 seconds, then lunges up to 48 pixels at 180 pixels/s through the original target position. | Dodge sideways when the marker flashes. One shot kills it in any state. |
 | Exploding sheep | Trots towards Mr Cow at 26 pixels/s, trampling calves in its path. Explodes when killed. | White fleece with a burning fuse. Shoot it from at least 55 pixels away. |
+| Can of fizzy pop | Rolls in a straight line at 36 pixels/s and bounces off the fences. A hit shakes it up, then it takes off. | Red and silver can. Line it up with other enemies before shooting, then get out of the way. |
 | Mandelbrot monster | Creeps towards Mr Cow at 12 pixels/s, crushing calves in its path. Its contact radius is 12 pixels, twice that of other enemies. | A black Mandelbrot set with colour bands flowing outwards. Keep moving and keep firing. |
 
 A snake stops to eat for two seconds when it kills a calf during a strike. After a miss it rests for one second. Contact is lethal even while wandering, coiling, recovering or eating.
@@ -44,12 +45,16 @@ The [arcade sprite system](SPRITES.md) draws Mr Cow as a reddish-brown South Dev
 
 A dying sheep throws eight pieces outwards at fixed 45° angles. They travel at 120 pixels/s for 48 pixels, taking 0.4 seconds, and have a contact radius of 1 pixel. Each piece stops at the first enemy, calf or Mr Cow it touches. It does 3 damage to an enemy, which kills anything but the Mandelbrot monster and sets off other sheep. Enemies killed this way score as usual. The field is not clear until all shrapnel has landed. The pool holds 32 pieces, so a level can have at most four sheep.
 
+### Fizzy pop
+
+A hit from a gun, shrapnel or another can shakes up a rolling can. It rattles on the spot for 12 ticks, with dots marking its course, and ignores further hits. Then it flies in the direction of the first hit at 160 pixels/s for 50 ticks, bouncing off the fences. It does 8 damage to each enemy it touches, which kills anything but the Mandelbrot monster, and bursts against an enemy that survives. It passes other cans and shakes up any that are rolling. Shots cannot burst it for the first 10 ticks of flight, so holding the trigger does not waste the launch. Shrapnel counts as a shot. A can is worth 150 points when it bursts or runs out of fizz, and enemies it kills score as usual. It is deadly to Mr Cow and calves in every state.
+
 ### Resolving a frame of play
 
 Run these steps once per simulation tick. On both platforms, use the same ordering for close calls.
 
 1. Read movement, aim and fire. Move Mr Cow and all exposed calves, spawn eligible shots, then move enemies towards their targets using the updated positions.
-2. Advance shots and test their paths against enemies. Then move shrapnel and test it against enemies. Remove defeated enemies before resolving contact. For overlapping hits use the first intersection, then spawn order.
+2. Advance shots and test their paths against enemies. Then test launched cans against enemies, and move shrapnel and test it against enemies. Remove defeated enemies before resolving contact. For overlapping hits use the first intersection, then spawn order.
 3. If a remaining enemy or a piece of shrapnel touches Mr Cow, resolve death immediately and stop the tick. Death takes priority over a level clear.
 4. Rescue calves touching Mr Cow, then remove calves touching enemies or shrapnel. Mr Cow wins a simultaneous rescue. Each calf can be counted only once.
 5. Clear the level when **no enemies, no exposed calves and no flying shrapnel remain**. If enemies die first, collect the remaining calves. If the last calf is lost, finish the fight. Even a level with no survivors can be cleared.
@@ -75,7 +80,7 @@ The first hit while he is big costs him the tea instead of a life. He shrinks, a
 
 ### Sound cues
 
-Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill, and a longer, deeper one marks a sheep or the Mandelbrot monster. A hit that an enemy survives makes a dull thud. Drinking tea makes a slurp and a rising wobble as Mr Cow grows. A falling wobble marks him shrinking, with a thud if a hit caused it. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
+Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill, and a longer, deeper one marks a sheep or the Mandelbrot monster. A hit that an enemy survives makes a dull thud. Drinking tea makes a slurp and a rising wobble as Mr Cow grows. A falling wobble marks him shrinking, with a thud if a hit caused it. A shaken can rattles, fizzes as it takes off and clanks at each fence and when it is spent. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
 
 ### Grazing
 
@@ -87,7 +92,7 @@ The first bite spends the tuft for this run, including retries. An untouched tuf
 
 The following values and retry rules are proposed playtest defaults.
 
-- Start a run with three lives and zero points. The Mandelbrot monster is worth 500 points, snakes 200, dogs and exploding sheep 150, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
+- Start a run with three lives and zero points. The Mandelbrot monster is worth 500 points, snakes 200, dogs, exploding sheep and cans 150, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
 - Award 1,000 extra points once on clear if every starting calf was saved. Show the rescue tally and bonus on the clear screen.
 - Display points as earned. On death, subtract one life and roll the score back to the level-entry total to prevent farming retries. Restore the original layout, calves, enemies and gun cooldown, remove all shots and return to Ready. At zero lives show Game Over instead.
 - Carry score and remaining lives into the next level. Clearing the last level shows Victory and the final score. Require a fresh Enter press for each transition.
@@ -98,19 +103,20 @@ For example, clearing level one with three kills and two of three calves saved e
 
 Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 playfield. Coordinates below are actor centres measured from the playfield’s top left. Keep starting positions fixed for reproducible testing.
 
-| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes | Sheep | Mandelbrot |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None | None | None |
-| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None | None | None |
-| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None | None | None |
-| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (108,136), (18,48), (302,48), (44,155), (276,155) | None | None |
-| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None | None | None |
-| 6 · Baa Baa Boom | (160,92) | (56,96), (112,150), (160,30), (264,48), (262,112) | None | None | None | None | (20,14), (48,14), (302,168), (18,168) | None |
-| 7 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) |
+| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes | Sheep | Mandelbrot | Cans |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None | None | None | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None | None | None | None |
+| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None | None | None | None |
+| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (108,136), (18,48), (302,48), (44,155), (276,155) | None | None | None |
+| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None | None | None | None |
+| 6 · Baa Baa Boom | (160,92) | (56,96), (112,150), (160,30), (264,48), (262,112) | None | None | None | None | (20,14), (48,14), (302,168), (18,168) | None | None |
+| 7 · Shaken Not Stirred | (160,92) | (36,40), (284,144), (284,40), (36,144) | None | (160,8), (160,176) | None | None | None | None | (100,20), (220,164), (290,92) |
+| 8 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) | (200,40) |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Final Iteration ends the game with the Mandelbrot monster and two sheep that can be used against it. A perfect seven-level run scores 17,750 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Shaken Not Stirred sends two cans up and down between Mr Cow and the calves, and a third straight at him. Final Iteration ends the game with the Mandelbrot monster, and two sheep and a can that can be used against it. A perfect eight-level run scores 20,550 points.
 
-Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 26 for sheep, 24 for Rustlers, 12 for the Mandelbrot monster and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 12 for the Mandelbrot monster, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
+Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 26 for sheep, 36 for rolling cans, 24 for Rustlers, 12 for the Mandelbrot monster and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 12 for the Mandelbrot monster, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 
 ## Engineering design
 
@@ -158,7 +164,7 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
   - [ ] Validate readability with a new player on both layouts using the playtest below.
 - [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#original-mvp-test-record-before-bitmap-sprites).
-  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play all seven levels with simultaneous keyboard and mouse input.
+  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play all eight levels with simultaneous keyboard and mouse input.
 
 ### First-time player check
 

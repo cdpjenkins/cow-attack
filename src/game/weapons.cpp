@@ -58,20 +58,40 @@ struct Segment {
 };
 } // namespace
 
-void Game::damage(Foe &f, int amount) {
+// The direction only matters to cans.
+void Game::damage(Foe &f, int amount, Point direction) {
+    if (f.type == FoeType::Can) {
+        // Foam protects a can that has only just taken off, so holding the
+        // trigger does not waste the launch.
+        constexpr unsigned shieldTicks = 10;
+        if (f.can.state == CanState::Rolling) {
+            f.can = {CanState::Shaken, 0};
+            f.velocity = motion(direction, launchSpeed);
+            sounds |= Rattle;
+        } else if (f.can.state == CanState::Launched && f.can.age >= shieldTicks) {
+            destroy(f, Clank | Explosion);
+        }
+        return;
+    }
     f.health -= amount;
     if (f.health > 0) {
         f.hurt = 0;
         sounds |= Wound;
         return;
     }
-    sounds |= fullHealth(f.type) > 1 ? Bang : Explosion;
+    destroy(f, fullHealth(f.type) > 1 ? Bang : Explosion);
+}
+
+void Game::destroy(Foe &f, unsigned cues) {
+    sounds |= cues;
     blasts[&f - foes] = {f.pos, 0};
     f.alive = false;
     score += f.type == FoeType::Mandelbrot                        ? 500
              : f.type == FoeType::Snake                           ? 200
-             : f.type == FoeType::Dog || f.type == FoeType::Sheep ? 150
-                                                                  : 100;
+             : f.type == FoeType::Dog || f.type == FoeType::Sheep ||
+                       f.type == FoeType::Can
+                 ? 150
+                 : 100;
     if (f.type == FoeType::Sheep)
         explode(f.pos);
 }
@@ -89,6 +109,32 @@ void Game::explode(Point centre) {
         }
 }
 
+// A launched can knocks out the foes in its path until it runs out of fizz.
+// It bursts against anything too tough to flatten and shakes up other cans.
+void Game::moveCans() {
+    constexpr int canDamage = 8;
+    for (auto &can : foes) {
+        if (!can.alive || can.type != FoeType::Can || can.can.state != CanState::Launched)
+            continue;
+        for (auto &f : foes) {
+            if (!f.alive || &f == &can || !touches(can.pos, f.pos, body + radius(f.type)))
+                continue;
+            if (f.type == FoeType::Can) {
+                if (f.can.state == CanState::Rolling)
+                    damage(f, canDamage, can.velocity);
+                continue;
+            }
+            damage(f, canDamage, can.velocity);
+            if (f.alive) {
+                destroy(can, Clank | Explosion);
+                break;
+            }
+        }
+        if (can.alive && can.can.age >= launchTicks)
+            destroy(can, Clank);
+    }
+}
+
 // Each step is shorter than the smallest target, so testing where a piece
 // lands is enough. Mr Cow and the calves are tested later in the tick.
 void Game::moveShrapnel() {
@@ -104,7 +150,7 @@ void Game::moveShrapnel() {
         for (auto &f : foes)
             if (f.alive && touches(p, f.pos, radius(f.type) + 1)) {
                 piece.ticksLeft = 0;
-                damage(f, shrapnelDamage);
+                damage(f, shrapnelDamage, piece.velocity);
                 break;
             }
     }
@@ -119,7 +165,7 @@ void Game::resolveShots() {
         Segment ray(beam.start, beam.end - beam.start);
         for (auto &f : foes)
             if (f.alive && ray.entry(f) >= 0)
-                damage(f, beam.strong ? 2 * laserDamage : laserDamage);
+                damage(f, beam.strong ? 2 * laserDamage : laserDamage, beam.end - beam.start);
     }
     for (auto &s : shots) {
         if (!s.active)
@@ -137,7 +183,7 @@ void Game::resolveShots() {
             }
         }
         if (hit) {
-            damage(*hit, s.strong ? 2 * plasmaDamage : plasmaDamage);
+            damage(*hit, s.strong ? 2 * plasmaDamage : plasmaDamage, s.velocity);
             s.active = false;
         }
         s.pos = s.pos + s.velocity;

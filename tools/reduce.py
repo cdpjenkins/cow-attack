@@ -21,11 +21,13 @@ COMMON = {
     0x6206: 4, 0xc679: 7, 0x9b08: 5, 0xfe67: 9, 0xfb85: 6, 0x93ae: 7,  # Shared by the later artwork
     0xf9a9: 11, 0xfa2c: 11, 0xfbab: 6, 0x27df: 14, 0x1477: 7,
 }
+POP = {0x1107: 0, 0x428e: 7, 0x8d17: 7, 0xd8aa: 11, 0xfb12: 12}  # Cans of fizzy pop
 SHEETS = {
     'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'death.png': {}, 'explosion.png': {},
     'flash.png': {}, 'stampeder.png': {},
     'cow_big.png': {}, 'plasma_big.png': {0x428e: 7, 0x8d17: 8},
     'laser_big.png': {0xd8aa: 11, 0x96df: 7, 0xfb12: 12},
+    'can.png': POP, 'fizz.png': POP, 'crushed.png': POP, 'foam.png': POP,
     'coil.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0x3aa4: 3, 0xf752: 8, 0xfd48: 9},
     'dog.png': {0x6206: 4, 0x4986: 4, 0x9b08: 5, 0xc679: 7, 0x93ae: 7, 0xfc12: 12},
     'fixture.png': {0xf800: 11, 0: 0, 0x07e0: 10, 0x001f: 1},
