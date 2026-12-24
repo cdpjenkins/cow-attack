@@ -818,6 +818,23 @@ static void checkTriangles() {
     }
 }
 
+static void checkHerdOfThree() {
+    Game g;
+    g.level = 8;
+    g.load();
+    CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
+    CHECK(g.pickup.weapon == Weapon::Laser);
+    // Dying puts whole triangles back.
+    g.tick({.enter = true});
+    g.foes[0].health = 1;
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.tick({});
+    CHECK(g.enemies() == 4);
+    g.foes[1].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && count(g, FoeType::Triangle) == 2 && g.enemies() == 2);
+}
+
 static void checkMandelbrot() {
     Game g;
     g.level = Game::levelCount() - 1;
@@ -825,7 +842,7 @@ static void checkMandelbrot() {
     auto &monster = g.foes[0];
     CHECK(monster.type == FoeType::Mandelbrot && monster.health == 24);
     g.tick({.enter = true});
-    g.foes[1].alive = g.foes[2].alive = g.foes[3].alive = false;
+    g.foes[1].alive = g.foes[2].alive = g.foes[3].alive = g.foes[4].alive = false;
     monster.pos = g.player + at(80, 0);
     g.tick({});
     CHECK(monster.velocity.x == -12 * scale / hz && !monster.velocity.y);
@@ -869,6 +886,7 @@ int main() {
     checkCan();
     checkZombies();
     checkTriangles();
+    checkHerdOfThree();
     checkMandelbrot();
     checkSheep();
     checkTea();
@@ -978,7 +996,7 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 6));
+        CHECK(g.cup.available == (g.level != 6 && g.level != 8));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

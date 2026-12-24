@@ -69,12 +69,18 @@ constexpr Layout levels[] = {
      {{FoeType::Can, at(110, 22), {1, 0}}},
      {}, {}, {at(160, 140), true}, 30},
     {4,
-     4,
+     2,
+     {at(100, 140), at(220, 44), at(50, 146), at(270, 38)},
+     {{FoeType::Triangle, at(28, 24)}, {FoeType::Triangle, at(292, 160)}},
+     {}, {at(196, 92), Weapon::Laser}},
+    {4,
+     5,
      {at(60, 92), at(104, 12), at(264, 40), at(264, 158)},
      {{FoeType::Mandelbrot, at(292, 104)},
       {FoeType::Sheep, at(20, 20)},
       {FoeType::Sheep, at(20, 164)},
-      {FoeType::Can, at(200, 40), {0, -1}}},
+      {FoeType::Can, at(200, 40), {0, -1}},
+      {FoeType::Fragment, at(300, 72)}},
      {}, {}, {at(200, 92), true}}};
 static_assert([] {
     for (const auto &level : levels) {

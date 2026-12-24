@@ -60,7 +60,7 @@ void play(uint16_t *memory, int rows) {
         int level, shots;
     } workloads[] = {{"Split Herd", 1, maxShots},
                      {"Grazing Dead", 7, 4}, // As many as one cannon can keep in flight
-                     {"Final Iteration", 8, maxShots}};
+                     {"Final Iteration", 9, maxShots}};
     constexpr int workloadCount = sizeof workloads / sizeof *workloads;
     uint32_t totals[workloadCount][3]{};
     int workload = 0;

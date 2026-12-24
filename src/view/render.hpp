@@ -312,7 +312,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                   {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White},
                                   {44, 68, "LEVEL 7   SHAKEN NOT STIRRED", Ink::White},
                                   {16, 68, "LEVEL 8   NIGHT OF THE GRAZING DEAD", Ink::White},
-                                  {60, 68, "LEVEL 9   FINAL ITERATION", Ink::White}};
+                                  {60, 68, "LEVEL 9   THREE IS A HERD", Ink::White},
+                                  {56, 68, "LEVEL 10   FINAL ITERATION", Ink::White}};
         constexpr Line hints[] = {
             {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
             {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
@@ -322,6 +323,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
             {74, 124, "SHOOT A CAN TO LAUNCH IT   THEN STAND CLEAR", Ink::Gold},
             {74, 124, "ZOMBIES TAKE TWO SHOTS   SAVE CALVES EARLY", Ink::Gold},
+            {74, 124, "TRIANGLES SPLIT IN THREE   FINISH ONE FIRST", Ink::Gold},
             {72, 124, "THE MANDELBROT TAKES MANY HITS   KEEP MOVING", Ink::Violet}};
         const auto &name = names[g.level];
         text(name.x, name.y, name.words, name.ink, 2);
@@ -389,7 +391,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     prevLevel = g.level;
     box(0, 0, width, hud, Ink::Panel);
     text(5, 5, "LV", Ink::Mint);
-    number(16, 5, g.level + 1, 1, Ink::White);
+    number(16, 5, g.level + 1, g.level < 9 ? 1 : 2, Ink::White);
     text(30, 5, "LIVES", Ink::Mint);
     number(54, 5, g.lives, 1, Ink::White);
     text(69, 5, "SCORE", Ink::Mint);

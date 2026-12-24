@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 48 scenes covering every level, effect and weapon.
+// Show 54 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 8;
+    g.level = 9;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 8;
+    g.level = 9;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -160,6 +160,37 @@ template <typename Record> void showScenes(Record record) {
     for (int i = 0; i < 40; ++i) {
         g.tick({.dx = i % 16 < 8 ? 1 : -1, .aim = g.foes[2].pos, .fire = true});
         if (i == 12 || i == 36)
+            record(g);
+    }
+    // Two triangles glide in, flash when hit and fall apart down to shards
+    g.level = 8;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (int i = 0; i < 30; ++i)
+        g.tick({});
+    record(g);
+    for (int hit = 0; hit < 3; ++hit) {
+        g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+        g.tick({});
+        if (hit)
+            record(g);
+    }
+    for (int i = 1; i <= 90; ++i) {
+        // Hit every triangle that has come to pieces, one after another.
+        const Foe *target = nullptr;
+        for (auto &f : g.foes)
+            if (f.solid() && f.type == FoeType::Fragment)
+                target = &f;
+        if (target && i > 8 && i % 4 == 0)
+            g.shots[0] = {target->pos, at(1, 0), true};
+        if (i == 60)
+            for (auto &f : g.foes)
+                if (f.solid() && f.type == FoeType::Shard)
+                    g.shots[1] = {f.pos, at(1, 0), true};
+        g.tick({});
+        if (i == 30 || i == 63)
             record(g);
     }
 }
