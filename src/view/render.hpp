@@ -135,6 +135,15 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             drawSnake(f);
             continue;
         }
+        auto p = f.pos.pixels();
+        if (int full = fullHealth(f.type); f.health < full) {
+            bool large = f.type == FoeType::Mandelbrot;
+            bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
+        }
+        if (f.type == FoeType::Mandelbrot) {
+            sprite(*(f.hurt < 2 ? art::mandelbrot_hurt : art::mandelbrot).sample(0, f.gait), p);
+            continue;
+        }
         Point direction = f.velocity;
         if (!direction.x && !direction.y) {
             const auto *target = g.targetCalf(f);
@@ -144,16 +153,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                           : f.type == FoeType::Sheep   ? (f.hurt < 3 ? art::sheep_hurt : art::sheep)
                           : f.type == FoeType::Rustler ? art::rustler
                                                        : art::stampeder;
-        auto p = f.pos.pixels();
         sprite(*foe.sample(heading(direction, 8), f.gait), p);
-        if (int full = fullHealth(f.type); f.health < full)
-            bar(p.x, p.y - 13, 12, f.health, full, Ink::Coral);
     }
     if (g.beam.ticks)
         drawBeam(g.beam);
     for (int i = 0; i < maxFoes; ++i) {
         const auto &burst = g.blasts[i];
-        const auto &clip = g.foes[i].type == FoeType::Sheep ? art::boom : art::explosion;
+        const auto &clip = fullHealth(g.foes[i].type) > 1 ? art::boom : art::explosion;
         if (auto frame = clip.sample(0, burst.age))
             sprite(*frame, burst.pos.pixels());
     }
@@ -232,14 +238,16 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                   {72, 67, "LEVEL 3   OFF THE LEAD", Ink::White},
                                   {44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White},
                                   {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
-                                  {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White}};
+                                  {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White},
+                                  {60, 68, "LEVEL 7   FINAL ITERATION", Ink::White}};
         constexpr Line hints[] = {
             {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
             {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
             {82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold},
             {78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold},
             {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
-            {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold}};
+            {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
+            {72, 124, "THE MANDELBROT TAKES MANY HITS   KEEP MOVING", Ink::Violet}};
         const auto &name = names[g.level];
         text(name.x, name.y, name.words, name.ink, 2);
         box(68, 120, 184, 25, Ink::Panel);

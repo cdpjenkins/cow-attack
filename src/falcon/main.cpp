@@ -55,6 +55,8 @@ void play(uint16_t *memory, int rows) {
     auto &keys = ikbd.keys;
 #ifdef COW_PROFILE
     uint32_t start = 0, update = 0, draw = 0, frames = 0;
+    uint32_t totals[2][3];
+    int workload = 0;
 #endif
     while (!ikbd.quit) {
         if (ikbd.desynced)
@@ -77,12 +79,21 @@ void play(uint16_t *memory, int rows) {
         if (time - next > 40)
             next = time;
 #ifdef COW_PROFILE
-        // Repeat a populated Split Herd frame with the full projectile pool.
+        // Repeat one populated frame with the full projectile pool, first on
+        // Split Herd and then on the last level with explosions everywhere.
         if (!start)
             start = time;
-        game.level = 1;
+        game.level = workload ? Game::levelCount() - 1 : 1;
         game.load();
         game.phase = Phase::Playing;
+        if (workload) {
+            game.tea = teaTicks;
+            game.foes[0].health = fullHealth(game.foes[0].type) / 2;
+            for (int i = 0; i < maxShrapnel; ++i)
+                game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
+            for (int i = 1; i < 3; ++i)
+                game.blasts[i] = {at(80 * i, 60), 4};
+        }
         for (int i = 0; i < maxShots; ++i)
             game.shots[i] = {at(50 + i * 14, 50 + i * 5), at(8, 0), true};
 #endif
@@ -101,22 +112,27 @@ void play(uint16_t *memory, int rows) {
         if (start) {
             update += beginDraw - time;
             draw += now() - beginDraw;
-            if (++frames == 100)
-                ikbd.quit = 1;
+            if (++frames == 100) {
+                totals[workload][0] = now() - start;
+                totals[workload][1] = update;
+                totals[workload][2] = draw;
+                start = update = draw = frames = 0;
+                if (++workload == 2)
+                    ikbd.quit = 1;
+            }
         }
 #endif
         Vsync();
         Setscreen(-1L, memory + rowWords * rows * page, -1);
         page ^= 1;
     }
-#ifdef COW_PROFILE
-    auto elapsed = now() - start;
-#endif
     handoff([&] { Setexc(0x46, old); });
 #ifdef COW_PROFILE
     if (auto file = fopen("TIMES.TXT", "w")) {
-        fprintf(file, "%lu frames %lu elapsed %lu update %lu draw\n", (long)frames, (long)elapsed,
-                (long)update, (long)draw);
+        for (int i = 0; i < 2; ++i)
+            fprintf(file, "%s: 100 frames %lu elapsed %lu update %lu draw\n",
+                    i ? "Final Iteration" : "Split Herd", (long)totals[i][0], (long)totals[i][1],
+                    (long)totals[i][2]);
         fclose(file);
     }
 #endif

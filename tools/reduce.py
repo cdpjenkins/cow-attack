@@ -34,6 +34,7 @@ SHEETS = {
     'plasma.png': {0x428e: 7, 0x8d17: 8},
     'rescue.png': {0xfe2e: 9},
     'rustler.png': {0xc41f: 13, 0x71d7: 1, 0xfe7f: 12},
+    'mandelbrot.png': {0x1043: 0, 0x79d7: 1, 0xcaff: 13, 0xfcba: 12, 0xb8e9: 4, 0xfc12: 12},
     'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},

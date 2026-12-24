@@ -39,6 +39,6 @@ done
 echo "Frames match"
 for monitor in vga rgb; do
     for app in $profiles; do
-        echo "$app $monitor: $(cat "$work/$app-$monitor/TIMES.TXT")"
+        sed "s/^/$app $monitor, /" "$work/$app-$monitor/TIMES.TXT"
     done
 done

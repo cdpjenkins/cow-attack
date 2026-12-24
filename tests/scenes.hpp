@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 28 scenes covering every level, effect and weapon.
+// Show 34 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -88,5 +88,24 @@ template <typename Record> void showScenes(Record record) {
     }
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
+    // The Mandelbrot monster creeps, flashes when hit and blows up
+    g.level = 6;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.tick({.cycle = true});
+    record(g);
+    for (int i = 0; i < 99 && g.foes[0].hurt; ++i)
+        g.tick({.aim = g.foes[0].pos, .fire = true});
+    record(g);
+    g.foes[0].health = 3;
+    g.foes[1].pos = g.foes[0].pos + at(-30, 20);
+    g.foes[1].health = 1;
+    g.shots[0] = {g.foes[1].pos, at(1, 0), true};
+    for (int i = 1; i <= 12; ++i) {
+        g.tick({});
+        if (i == 3 || i == 8 || i == 12)
+            record(g);
+    }
 }
 } // namespace cow

@@ -41,16 +41,16 @@ struct Segment {
     Segment(Point from, Point delta)
         : start(from), vx(delta.x / 16), vy(delta.y / 16), len(root(vx * vx + vy * vy)) {}
 
-    int entry(Point centre) const {
+    int entry(const Foe &foe) const {
         if (!len)
             return -1;
-        Point d = centre - start;
+        Point d = foe.pos - start;
         int x = d.x / 16, y = d.y / 16;
         int along = (x * vx + y * vy) / len, side = (x * vy - y * vx) / len;
-        constexpr int radius = (body + 1) * 16;
-        if (side > radius || side < -radius)
+        const int reach = (radius(foe.type) + 1) * 16;
+        if (side > reach || side < -reach)
             return -1;
-        int half = root(radius * radius - side * side);
+        int half = root(reach * reach - side * side);
         if (along + half < 0 || along - half > len)
             return -1;
         return along > half ? along - half : 0;
@@ -65,12 +65,13 @@ void Game::damage(Foe &f, int amount) {
         sounds |= Wound;
         return;
     }
-    sounds |= f.type == FoeType::Sheep ? Bang : Explosion;
+    sounds |= fullHealth(f.type) > 1 ? Bang : Explosion;
     blasts[&f - foes] = {f.pos, 0};
     f.alive = false;
-    score += f.type == FoeType::Snake                                ? 200
+    score += f.type == FoeType::Mandelbrot                        ? 500
+             : f.type == FoeType::Snake                           ? 200
              : f.type == FoeType::Dog || f.type == FoeType::Sheep ? 150
-                                                                      : 100;
+                                                                  : 100;
     if (f.type == FoeType::Sheep)
         explode(f.pos);
 }
@@ -101,7 +102,7 @@ void Game::moveShrapnel() {
             continue;
         }
         for (auto &f : foes)
-            if (f.alive && touches(p, f.pos, body + 1)) {
+            if (f.alive && touches(p, f.pos, radius(f.type) + 1)) {
                 piece.ticksLeft = 0;
                 damage(f, shrapnelDamage);
                 break;
@@ -117,7 +118,7 @@ void Game::resolveShots() {
     if (beam.ticks == beamTicks) {
         Segment ray(beam.start, beam.end - beam.start);
         for (auto &f : foes)
-            if (f.alive && ray.entry(f.pos) >= 0)
+            if (f.alive && ray.entry(f) >= 0)
                 damage(f, beam.strong ? 2 * laserDamage : laserDamage);
     }
     for (auto &s : shots) {
@@ -129,7 +130,7 @@ void Game::resolveShots() {
         for (auto &f : foes) {
             if (!f.alive)
                 continue;
-            int entry = path.entry(f.pos);
+            int entry = path.entry(f);
             if (entry >= 0 && entry < first) {
                 first = entry;
                 hit = &f;

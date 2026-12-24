@@ -53,7 +53,14 @@ constexpr Layout levels[] = {
       {FoeType::Sheep, at(48, 14)},
       {FoeType::Sheep, at(302, 168)},
       {FoeType::Sheep, at(18, 168)}},
-     {}, {}, {at(124, 92), true}}};
+     {}, {}, {at(124, 92), true}},
+    {4,
+     3,
+     {at(60, 92), at(104, 12), at(264, 40), at(264, 158)},
+     {{FoeType::Mandelbrot, at(292, 104)},
+      {FoeType::Sheep, at(20, 20)},
+      {FoeType::Sheep, at(20, 164)}},
+     {}, {}, {at(200, 92), true}}};
 static_assert([] {
     for (const auto &level : levels) {
         int sheep = 0;
@@ -230,7 +237,7 @@ void Game::tick(Input in) {
     moveShrapnel();
     bool struck = false;
     for (const auto &f : foes)
-        struck |= f.alive && touches(player, f.pos, 2 * body);
+        struck |= f.alive && touches(player, f.pos, body + radius(f.type));
     for (const auto &piece : shrapnel)
         struck |= piece.ticksLeft && touches(player, piece.pos, body + 1);
     if (struck) {
@@ -259,7 +266,7 @@ void Game::tick(Input in) {
         bool rescue = touches(player, c.pos, body + calfRadius);
         bool trampled = false;
         for (auto &f : foes) {
-            if (!f.alive || !touches(f.pos, c.pos, body + calfRadius))
+            if (!f.alive || !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
                 sounds |= Bark;

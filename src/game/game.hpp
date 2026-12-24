@@ -23,8 +23,10 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep };
-constexpr int fullHealth(FoeType type) { return type == FoeType::Sheep ? 3 : 1; }
+enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot };
+constexpr int fullHealth(FoeType type) {
+    return type == FoeType::Mandelbrot ? 24 : type == FoeType::Sheep ? 3 : 1;
+}
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
     SnakeState state = SnakeState::Wandering;

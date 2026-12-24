@@ -112,7 +112,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 14950)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 17750)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

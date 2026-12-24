@@ -418,7 +418,55 @@ static void checkSheep() {
     CHECK(g.phase == Phase::Clear);
 }
 
+static void checkMandelbrot() {
+    Game g;
+    g.level = Game::levelCount() - 1;
+    g.load();
+    auto &monster = g.foes[0];
+    CHECK(monster.type == FoeType::Mandelbrot && monster.health == 24);
+    g.tick({.enter = true});
+    g.foes[1].alive = g.foes[2].alive = false;
+    monster.pos = g.player + at(80, 0);
+    g.tick({});
+    CHECK(monster.velocity.x == -12 * scale / hz && !monster.velocity.y);
+    // Continuous plasma fire kills it in 24 hits, about five seconds.
+    int ticks = 0;
+    while (monster.alive && ticks < 200) {
+        g.tick({.aim = monster.pos, .fire = true});
+        ++ticks;
+        CHECK(g.lives == 3);
+    }
+    CHECK(ticks > 23 * 5 && ticks < 26 * 5 && g.score == 500);
+    // Its body is twice as wide as other foes, for shots and for contact.
+    for (int side : {12, 14}) {
+        g.load();
+        g.tick({.enter = true});
+        g.foes[1].alive = g.foes[2].alive = false;
+        monster.pos = g.player + at(60, side);
+        g.arsenal.selected = Weapon::Laser;
+        g.cooldown = 0;
+        g.tick({.aim = at(310, 92), .fire = true});
+        CHECK(monster.health == (side == 12 ? 22 : 24));
+    }
+    for (int gap : {17, 20}) {
+        g.load();
+        g.lives = 3;
+        g.tick({.enter = true});
+        monster.pos = g.player + at(gap, 0);
+        g.tick({});
+        CHECK(g.lives == (gap == 17 ? 2 : 3));
+    }
+    // It tramples calves and shrapnel does it three points of damage.
+    g.load();
+    g.tick({.enter = true});
+    g.calves[0].pos = monster.pos + at(-14, 0);
+    g.shrapnel[0] = {monster.pos + at(0, 12), {}, 2};
+    g.tick({});
+    CHECK(g.lost == 1 && monster.health == 21 && !g.shrapnel[0].ticksLeft);
+}
+
 int main() {
+    checkMandelbrot();
     checkSheep();
     checkTea();
     checkWeapons();
