@@ -86,7 +86,7 @@ hatari --machine falcon --memsize 4 --monitor vga --tos "$HOME/Dropbox/AtariST/T
 On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds both targets, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Falcon executable matches the build.
 
 - Unzip `build/release/Cow-Attack-macOS.zip` and open **Cow Attack.app** in Finder. The local package is built for the host architecture and ad hoc signed. It has no Apple notarisation.
-- Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG**, **COW256.PRG** or **COW16.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide. No ROM or emulator is bundled.
+- Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG**, **COW256.PRG** or **COW16.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide and the licence. No ROM or emulator is bundled.
 
 ## Verification
 
@@ -119,3 +119,13 @@ Both stress samples were slightly below the 25 fps presentation target. These ar
 For each level independently, the replay controller tried seeds 1 through 500. On Home Field, moving the two upper calves down 24 pixels gave players more time to react. With a simulated 0.8 second start delay, perfect clears rose from 369 to 500. On Split Herd, moving both Stampeders eight pixels towards the edges increased perfect clears with immediate input from 141 to 184. These results compare layouts for one scripted strategy. Human difficulty still needs a playtest.
 
 See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon.
+
+## Licence
+
+Copyright © 2026 Chris Jenkins.
+
+Cow Attack is free software. You may redistribute and modify it under the terms of version 3 only of the [GNU General Public License](LICENSE) (SPDX: GPL-3.0-only). It comes with no warranty. Both release archives include the licence text.
+
+The moo, hiss and wrrf_wrrf recordings are original work by Chris Jenkins and are covered by the same licence.
+
+The macOS app bundles SDL 3, which has its own zlib licence. A copy is in the app's Resources folder.
