@@ -23,7 +23,7 @@ trap 'exit 1' HUP INT TERM
 mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources"
 cp build/cow_attack "$contents/MacOS/cow_attack"
 cp "$sdl/lib/libSDL3.0.dylib" "$contents/Frameworks/"
-cp LICENSE "$contents/Resources/LICENSE.txt"
+cp LICENCE "$contents/Resources/LICENCE.txt"
 cp "$sdl/LICENSE.txt" "$contents/Resources/SDL3-LICENSE.txt"
 cat > "$contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

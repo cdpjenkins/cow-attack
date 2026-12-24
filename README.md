@@ -124,7 +124,7 @@ See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The sha
 
 Copyright © 2026 Chris Jenkins.
 
-Cow Attack is free software. You may redistribute and modify it under the terms of version 3 only of the [GNU General Public License](LICENSE) (SPDX: GPL-3.0-only). It comes with no warranty. Both release archives include the licence text.
+Cow Attack is free software. You may redistribute and modify it under the terms of version 3 only of the [GNU General Public License](LICENCE) (SPDX: GPL-3.0-only). It comes with no warranty. Both release archives include the licence text.
 
 The moo, hiss and wrrf_wrrf recordings are original work by Chris Jenkins and are covered by the same licence.
 

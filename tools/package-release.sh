@@ -14,7 +14,7 @@ trap 'rm -rf "$stage"' EXIT
 for program in $programs; do
     cp "build-falcon/$program" "$stage/"
 done
-cp LICENSE "$stage/LICENSE.TXT"
+cp LICENCE "$stage/LICENCE.TXT"
 cat > "$stage/README.TXT" <<'TXT'
 COW ATTACK  /  ATARI FALCON030
 Run one of these from TOS or EmuTOS with a colour monitor and a mouse.
@@ -33,11 +33,11 @@ Save every calf for a 1000 point bonus. A hit costs a life and
 resets the current level and its points. You have three lives.
 
 Copyright (C) 2026 Chris Jenkins. Free software under the GNU General
-Public License version 3, with no warranty. See LICENSE.TXT.
+Public License version 3, with no warranty. See LICENCE.TXT.
 Source: https://github.com/cdpjenkins/cow-attack
 TXT
-sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/README.TXT" "$stage/LICENSE.TXT"
-(cd "$stage" && zip -q Cow-Attack-Falcon.zip $programs README.TXT LICENSE.TXT)
+sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/README.TXT" "$stage/LICENCE.TXT"
+(cd "$stage" && zip -q Cow-Attack-Falcon.zip $programs README.TXT LICENCE.TXT)
 ditto -c -k --keepParent "build/Cow Attack.app" "$stage/Cow-Attack-macOS.zip"
 ditto -x -k "$stage/Cow-Attack-macOS.zip" "$stage/test"
 codesign --verify --deep --strict "$stage/test/Cow Attack.app"
