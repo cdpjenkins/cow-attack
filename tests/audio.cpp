@@ -23,6 +23,7 @@ int main() {
     CHECK(!g.sounds);
     g.level = 3;
     g.load();
+    g.foes[0].pos = at(122, 92);
     g.tick({.enter = true});
     g.tick({});
     CHECK(g.sounds == Hiss);

@@ -101,12 +101,12 @@ Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 pl
 | 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None | None | None |
 | 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None | None | None |
 | 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None | None | None |
-| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (122,92), (18,48), (302,48), (44,155), (276,155) | None | None |
+| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (108,136), (18,48), (302,48), (44,155), (276,155) | None | None |
 | 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None | None | None |
 | 6 · Baa Baa Boom | (160,92) | (56,96), (112,150), (160,30), (264,48), (262,112) | None | None | None | None | (20,14), (48,14), (302,168), (18,168) | None |
 | 7 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Final Iteration ends the game with the Mandelbrot monster and two sheep that can be used against it. A perfect seven-level run scores 17,750 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Final Iteration ends the game with the Mandelbrot monster and two sheep that can be used against it. A perfect seven-level run scores 17,750 points.
 
 Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 26 for sheep, 24 for Rustlers, 12 for the Mandelbrot monster and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 12 for the Mandelbrot monster, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 

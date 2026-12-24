@@ -87,7 +87,7 @@ static Input steer(const Game &game) {
     return in;
 }
 int main() {
-    Game game(1);
+    Game game(2);
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;

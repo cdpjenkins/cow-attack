@@ -19,6 +19,7 @@ static Game arena() {
         c.alive = false;
     for (int i = 1; i < maxFoes; ++i)
         g.foes[i].alive = false;
+    g.foes[0].pos = at(122, 92);
     g.tick({.enter = true});
     return g;
 }
@@ -91,7 +92,25 @@ static void checkContact() {
     CHECK(g.lives == 2);
 }
 
+// Every snake must leave the player time to react at the start.
+static void checkStart() {
+    for (int level = 0; level < Game::levelCount(); ++level)
+        for (uint32_t seed = 1; seed <= 100; ++seed) {
+            Game g(seed);
+            g.level = level;
+            g.load();
+            g.tick({.enter = true});
+            for (int i = 0; i < hz; ++i) {
+                g.tick({});
+                for (auto &f : g.foes)
+                    CHECK(!f.alive || f.type != FoeType::Snake ||
+                          f.snake.state == SnakeState::Wandering);
+            }
+        }
+}
+
 int main() {
+    checkStart();
     checkDodge();
     checkMeal();
     checkContact();

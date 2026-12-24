@@ -36,7 +36,7 @@ constexpr Layout levels[] = {
     {5,
      5,
      {at(160, 155), at(72, 86), at(72, 20), at(248, 20), at(248, 86)},
-     {{FoeType::Snake, at(122, 92)},
+     {{FoeType::Snake, at(108, 136)},
       {FoeType::Snake, at(18, 48)},
       {FoeType::Snake, at(302, 48)},
       {FoeType::Snake, at(44, 155)},

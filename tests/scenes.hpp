@@ -40,6 +40,7 @@ template <typename Record> void showScenes(Record record) {
     g.level = 3;
     g.load();
     record(g);
+    g.foes[0].pos = at(122, 92);
     g.tick({.enter = true});
     for (int i = 1; i <= 21; ++i) {
         g.tick({.dy = i > 1 && i <= 11 ? -1 : 0});
