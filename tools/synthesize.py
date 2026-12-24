@@ -111,6 +111,30 @@ def snap(t, noise):
     return air + (noise + sin(sweep(age, 480, 2650, .003))) * exp(-100 * age)
 
 
+def wound(t, noise):
+    # A dull wet thud, unlike the ringing explosion of a kill.
+    return sin(sweep(t, 170, 420, .014)) * exp(-34 * t) + .4 * noise * exp(-90 * t)
+
+
+def slurp():
+    # Rising bubbly suction, a gap, then a satisfied sigh.
+    low = 0
+
+    def render(t, noise):
+        nonlocal low
+        low += .22 * (noise - low)
+        if t < .36:
+            pitch = tau * (320 * t + 1150 * t * t)
+            bubble = max(0, sin(tau * 27 * t)) ** 2
+            return (.55 * sin(pitch) * bubble + 1.6 * low * (.35 + bubble)) * min(1, t * 12) * min(1, (.36 - t) * 40)
+        age = t - .40
+        if age < 0:
+            return 0
+        breath = min(1, age * 25) * exp(-9 * age)
+        return (1.1 * low + .5 * sin(sweep(age, 250, 190, .09))) * breath
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -140,5 +164,7 @@ if __name__ == '__main__':
     save('bleat', .48, pitched_moo(1.06, 3.25, 1.8, .24))
     save('hooves', .40, hoofbeats)
     save('snap', .14, snap)
+    save('wound', .12, wound)
+    save('slurp', .62, slurp())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

@@ -9,8 +9,9 @@ struct Layout {
     int calves, enemies;
     Point herd[maxCalves];
     Spawn threats[maxFoes];
-    Grass grass{};
+    Treat grass{};
     Pickup pickup{};
+    Treat cup{};
 };
 constexpr Layout levels[] = {
     {3,
@@ -51,7 +52,7 @@ static_assert([] {
             return false;
     return true;
 }());
-constexpr int walk = 80, wander = 8;
+constexpr int walk = 80, briskWalk = 104, wander = 8;
 constexpr int calfRadius = 4;
 } // namespace
 int Game::levelCount() { return sizeof(levels) / sizeof(levels[0]); }
@@ -66,7 +67,7 @@ void Game::load() {
     walking = false;
     poseAge = fieldAge = 0;
     death = {};
-    grazing = 0;
+    grazing = tea = 0;
     extraLife = {};
     flashAge = UINT32_MAX;
     for (auto &burst : blasts)
@@ -74,6 +75,7 @@ void Game::load() {
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
     grass = l.grass;
+    cup = l.cup;
     beam = {};
     pickup = l.pickup;
     if (pickup.available() && arsenal.owned[int(pickup.weapon)])
@@ -127,6 +129,9 @@ void Game::tick(Input in) {
         ++flashAge;
     for (auto &burst : blasts)
         burst.advance();
+    for (auto &f : foes)
+        if (f.hurt != UINT32_MAX)
+            ++f.hurt;
     for (auto &e : effects)
         if (e.ticks)
             --e.ticks;
@@ -155,6 +160,8 @@ void Game::tick(Input in) {
         sounds |= ExtraLife;
         extraLife = {player, 0};
     }
+    if (tea)
+        --tea;
     if (grazing)
         in.dx = in.dy = 0;
     bool moving = in.dx || in.dy;
@@ -163,7 +170,7 @@ void Game::tick(Input in) {
     walking = moving;
     if (walking)
         facing = {in.dx, in.dy};
-    player = player + motion(at(32 * in.dx, 32 * in.dy), walk);
+    player = player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk);
     player.x = clamp(player.x, body * scale, (width - body) * scale);
     player.y = clamp(player.y, body * scale, (height - body) * scale);
     if (in.cycle) {
@@ -183,6 +190,11 @@ void Game::tick(Input in) {
         walking = false;
         poseAge = 0;
         facing = grass.pos - player;
+    }
+    if (cup.available && touches(player, cup.pos, body + 6)) {
+        cup.available = false;
+        tea = teaTicks;
+        sounds |= Slurp;
     }
     for (auto &c : calves)
         if (c.alive)
@@ -205,7 +217,7 @@ void Game::tick(Input in) {
             Point impact = player;
             lastFacing = facing;
             // A retry resets the herd but never replaces a bitten tuft.
-            Grass remaining = grass;
+            Treat remaining = grass;
             load();
             grass = remaining;
             death = {impact, 0};

@@ -265,7 +265,67 @@ static void checkWeapons() {
     CHECK(g.arsenal.selected == Weapon::Plasma && !g.arsenal.owned[int(Weapon::Laser)]);
 }
 
+static void checkTea() {
+    Game g = playing();
+    g.cup = {g.player + at(14, 0), true};
+    g.tick({.dx = 1});
+    CHECK(!g.cup.available && g.tea == teaTicks && (g.sounds & Slurp));
+    // Tea starts working on the next step and lasts eight seconds.
+    for (auto &f : g.foes)
+        f.alive = false;
+    int x = g.player.x;
+    g.tick({.dx = -1});
+    CHECK(x - g.player.x == 104 * scale / hz);
+    for (int i = 1; i < teaTicks; ++i)
+        g.tick({});
+    CHECK(!g.tea);
+    x = g.player.x;
+    g.tick({.dx = 1});
+    CHECK(g.player.x - x == 80 * scale / hz);
+
+    // Plasma does one point of damage and the laser two. Tea doubles both.
+    for (Weapon weapon : {Weapon::Plasma, Weapon::Laser})
+        for (bool strong : {false, true}) {
+            g = playing();
+            g.arsenal.selected = weapon;
+            g.tea = strong ? teaTicks : 0;
+            auto &f = g.foes[0];
+            g.foes[1].alive = g.foes[2].alive = false;
+            f = {g.player + at(40, 0), {}, FoeType::Snake, true};
+            f.snake.state = SnakeState::Eating;
+            f.health = 5;
+            g.tick({.aim = at(300, 92), .fire = true});
+            for (int i = 0; i < 4; ++i) {
+                CHECK(f.health == 5 || f.hurt < 5);
+                g.tick({.aim = at(300, 92)});
+            }
+            int harm = (weapon == Weapon::Laser ? 2 : 1) * (strong ? 2 : 1);
+            CHECK(f.alive && f.health == 5 - harm && !g.score && !g.shots[0].active);
+            f.health = harm;
+            g.cooldown = 0;
+            g.tick({.aim = at(300, 92), .fire = true});
+            for (int i = 0; i < 4; ++i)
+                g.tick({.aim = at(300, 92)});
+            CHECK(!f.alive && g.score == 200);
+        }
+
+    // A shot keeps the strength it was fired with.
+    g = playing();
+    g.tea = 2;
+    g.tick({.fire = true});
+    g.tick({});
+    CHECK(!g.tea && g.shots[0].strong);
+
+    // Death ends the effect.
+    g = playing();
+    g.tea = 50;
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && !g.tea);
+}
+
 int main() {
+    checkTea();
     checkWeapons();
     testGrass();
     checkDogs();

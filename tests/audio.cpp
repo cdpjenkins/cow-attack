@@ -79,7 +79,7 @@ int main() {
     g.tick({});
     CHECK(g.sounds == GameOver);
 
-    for (unsigned cue = Moo; cue <= LaserPulse; cue *= 2) {
+    for (unsigned cue = Moo; cue <= Slurp; cue *= 2) {
         Mixer mixer;
         mixer.trigger(cue);
         int last = 0;

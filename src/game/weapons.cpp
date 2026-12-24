@@ -15,6 +15,7 @@ void Game::fire() {
         for (auto &s : shots)
             if (!s.active) {
                 s = {player, direction, true};
+                s.strong = tea;
                 sounds |= Plasma;
                 flashAge = 0;
                 cooldown = hz / 5;
@@ -22,7 +23,7 @@ void Game::fire() {
             }
         break;
     case Weapon::Laser:
-        beam = {player, player + motion(direction, laserRange * hz), beamTicks};
+        beam = {player, player + motion(direction, laserRange * hz), beamTicks, tea > 0};
         sounds |= LaserPulse;
         cooldown = 10;
         break;
@@ -57,19 +58,29 @@ struct Segment {
 };
 } // namespace
 
+void Game::damage(Foe &f, int amount) {
+    f.health -= amount;
+    if (f.health > 0) {
+        f.hurt = 0;
+        sounds |= Wound;
+        return;
+    }
+    sounds |= Explosion;
+    blasts[&f - foes] = {f.pos, 0};
+    f.alive = false;
+    score += f.type == FoeType::Snake ? 200 : f.type == FoeType::Dog ? 150 : 100;
+}
+
 void Game::resolveShots() {
-    auto kill = [&](Foe &f) {
-        sounds |= Explosion;
-        blasts[&f - foes] = {f.pos, 0};
-        f.alive = false;
-        score += f.type == FoeType::Snake ? 200 : f.type == FoeType::Dog ? 150 : 100;
-    };
+    // The laser fires half as often as the plasma gun, so each pulse does
+    // twice the damage. Tea doubles both.
+    constexpr int plasmaDamage = 1, laserDamage = 2;
     // Only the first tick causes damage. The afterglow stays at the firing position.
     if (beam.ticks == beamTicks) {
         Segment ray(beam.start, beam.end - beam.start);
         for (auto &f : foes)
             if (f.alive && ray.entry(f.pos) >= 0)
-                kill(f);
+                damage(f, beam.strong ? 2 * laserDamage : laserDamage);
     }
     for (auto &s : shots) {
         if (!s.active)
@@ -87,7 +98,7 @@ void Game::resolveShots() {
             }
         }
         if (hit) {
-            kill(*hit);
+            damage(*hit, s.strong ? 2 * plasmaDamage : plasmaDamage);
             s.active = false;
         }
         s.pos = s.pos + s.velocity;

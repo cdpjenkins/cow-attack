@@ -76,6 +76,17 @@
     "clips": {"bolt": [0, 1, 1, true]},
     "keyed": true
   },
+  "strong.png": {
+    "size": [6, 6],
+    "origin": [3, 3],
+    "clips": {"strong": [0, 1, 1, true]},
+    "keyed": true
+  },
+  "tea.png": {
+    "size": [14, 14],
+    "origin": [7, 8],
+    "clips": {"tea": [0, 3, 6, true]}
+  },
   "explosion.png": {
     "size": [16, 16],
     "origin": [8, 8],

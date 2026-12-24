@@ -16,6 +16,13 @@ void Canvas<Colours>::number(int x, int y, int n, int digits, Ink ink) {
     }
     text(x, y, value, ink);
 }
+// Show a fraction of a gauge, centred on x with its top at y in the field.
+template <int Colours>
+void Canvas<Colours>::bar(int x, int y, int w, int value, int full, Ink ink) {
+    y = hud + most(1, y);
+    box(x - w / 2 - 1, y, w + 2, 4, Ink::Panel);
+    box(x - w / 2, y + 1, w * value / full, 2, ink);
+}
 template <int Colours> void Canvas<Colours>::drawSnake(const Foe &foe) {
     using art = Art<Colours>;
     const auto &s = foe.snake;
@@ -65,15 +72,17 @@ template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
     int sx = endX > x ? 1 : -1, sy = endY > y ? 1 : -1;
     int dx = (endX - x) * sx, dy = (endY - y) * sy;
     int error = dx - dy;
+    const Ink glow = beam.strong ? Ink::Gold : Ink::Pink;
+    const Ink halo = beam.strong ? Ink::Gold : Ink::Glow;
     while (x >= 0 && x < width && y >= 0 && y < height) {
         if (beam.ticks == beamTicks && x && y && x < width - 1 && y < height - 1) {
             // Draw the glow perpendicular to the beam.
             if (dx >= dy)
-                box(x, y + hud - 1, 1, 3, Ink::Glow);
+                box(x, y + hud - 1, 1, 3, halo);
             else
-                box(x - 1, y + hud, 3, 1, Ink::Glow);
+                box(x - 1, y + hud, 3, 1, halo);
         }
-        box(x, y + hud, 1, 1, beam.ticks == 1 ? Ink::Pink : Ink::White);
+        box(x, y + hud, 1, 1, beam.ticks == 1 ? glow : Ink::White);
         if (x == endX && y == endY)
             break;
         int twice = 2 * error;
@@ -101,6 +110,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     if (g.grass.available)
         sprite(*art::grass.sample(0, g.fieldAge), g.grass.pos.pixels());
+    if (g.cup.available)
+        sprite(*art::tea.sample(0, g.fieldAge), g.cup.pos.pixels());
     for (int i = 0; i < maxCalves; ++i) {
         const auto &c = g.calves[i];
         if (!c.alive)
@@ -141,7 +152,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             sprite(*frame, burst.pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
-            sprite(*art::bolt.sample(0, 0), s.pos.pixels());
+            sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
     const Frame<Colours> *impact = nullptr;
     if (g.death.age < art::hit.duration() + art::death.duration()) {
         int d = heading(g.lastFacing, 8);
@@ -164,13 +175,17 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                 pos.y += (tuft.y - pos.y) / 4;
             }
             sprite(*art::grass.sample(0, g.fieldAge), tuft);
-            int y = tuft.y + hud - 16;
-            box(tuft.x - 9, y, 18, 4, Ink::Panel);
-            box(tuft.x - 8, y + 1, 16 * (hz - g.grazing) / hz, 2, Ink::Mint);
+            bar(tuft.x, tuft.y - 16, 16, hz - g.grazing, hz, Ink::Mint);
         }
         auto muzzle = drawRider(*this, pos, *body, weaponSprite<Colours>(g.arsenal.selected), aim);
         if (auto flash = art::flash.sample(0, g.flashAge))
             sprite(*flash, muzzle);
+        // Blink for the last two seconds of the tea.
+        if (g.tea) {
+            bool shown = g.tea > 2 * hz || g.tea % 8 >= 4;
+            bar(pos.x, pos.y + (pos.y < height - 16 ? 10 : -14), 16, shown ? g.tea : 0, teaTicks,
+                Ink::Gold);
+        }
     }
     for (const auto &e : g.effects) {
         if (!e.ticks)

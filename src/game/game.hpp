@@ -39,6 +39,8 @@ struct Foe {
     int wanderTicks = 0;
     unsigned gait = 0;
     Snake snake{};
+    int health = 1;
+    unsigned hurt = UINT32_MAX; // Ticks since a hit it survived
 };
 enum class Weapon { Plasma, Laser, Count };
 constexpr int weaponCount = int(Weapon::Count);
@@ -56,6 +58,7 @@ constexpr int beamTicks = 3;
 struct Beam {
     Point start{}, end{};
     int ticks = 0;
+    bool strong = false;
 };
 constexpr int laserRange = 96;
 constexpr int plasmaSpeed = 200, plasmaRange = 112;
@@ -64,6 +67,7 @@ struct Shot {
     Point pos, velocity;
     bool active;
     int ticksLeft = plasmaRange * hz / plasmaSpeed;
+    bool strong = false; // Fired under the influence of tea
 };
 constexpr int calfEffectTicks = 15;
 struct Effect {
@@ -81,17 +85,19 @@ struct VisualEvent {
     }
 };
 constexpr int maxLives = 9;
-struct Grass {
+// Something in the field for Mr Cow to eat or drink.
+struct Treat {
     Point pos{};
     bool available = false;
 };
+constexpr int teaTicks = 8 * hz;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
     Arsenal arsenal{};
     Pickup pickup{};
     Beam beam{};
-    Grass grass{};
-    int grazing = 0;
+    Treat grass{}, cup{};
+    int grazing = 0, tea = 0; // Ticks left
     VisualEvent extraLife{};
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
@@ -118,5 +124,6 @@ struct Game {
   private:
     void fire();
     void resolveShots();
+    void damage(Foe &foe, int amount);
 };
 } // namespace cow
