@@ -16,6 +16,8 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
+| Zombie | 14 × 14 | Green head and outstretched arms, torn blue shirt. Four shambling frames and a red hit flash per heading. Six frames climbing out of the earth and a six-frame splat. |
+| Zombie calf | 8 × 8 | The calf in rotten green with a bloody muzzle |
 | Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
@@ -156,6 +158,18 @@ The same workloads, with a can added to Final Iteration. Every run presented 24.
 
 Setup and update took up to 10.65 ms on Final Iteration, so the busiest frames use about 28 ms of the 40 ms budget.
 
+#### Nine levels
+
+The enemy pool grew from 8 to 24, which costs every level a little update time. A third workload shows Night of the Grazing Dead with 16 zombies, 3 zombie calves, a can and big Mr Cow. Every run presented 24.7–25.2 fps.
+
+| Program | Bytes | Sprite data bytes | Split Herd draw, VGA / RGB | Grazing Dead draw, VGA / RGB | Final Iteration draw, VGA / RGB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| COW.PRG | 1,330,961 | 176,584 | 12.60 / 11.05 ms | 19.05 / 18.85 ms | 17.40 / 16.70 ms |
+| COW256.PRG | 1,403,718 | 256,212 | 11.30 / 11.20 ms | 16.85 / 16.75 ms | 17.45 / 17.20 ms |
+| COW16.PRG | 1,288,706 | 142,340 | 8.25 / 7.70 ms | 12.20 / 12.45 ms | 14.35 / 14.30 ms |
+
+Setup and update took up to 13.20 ms on Night of the Grazing Dead and 13.75 ms on Final Iteration, so the busiest frames use about 32 ms of the 40 ms budget.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification
@@ -168,6 +182,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 43 320 × 200 screens exactly as they appear in Falcon memory. They cover all eight levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. The expected file sizes are 5,504,000, 2,752,000 and 1,376,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 48 320 × 200 screens exactly as they appear in Falcon memory. They cover all nine levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. The expected file sizes are 6,144,000, 3,072,000 and 1,536,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

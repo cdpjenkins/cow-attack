@@ -6,7 +6,7 @@ GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
 AUDIO = $(BUILD)/src/audio/mixer.o
 FONT = $(BUILD)/src/view/font.o
 DEPTHS = 16 256 65536
-HEADERS = $(wildcard src/*/*.hpp)
+HEADERS = $(wildcard src/*/*.hpp tests/*.hpp)
 SHEETS = $(wildcard assets/sprites/*.png assets/sprites/*.json assets/sprites/16/*)
 
 all: $(BUILD)/COW.PRG $(BUILD)/COW256.PRG $(BUILD)/COW16.PRG

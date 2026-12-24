@@ -55,7 +55,14 @@ void play(uint16_t *memory, int rows) {
     auto &keys = ikbd.keys;
 #ifdef COW_PROFILE
     uint32_t start = 0, update = 0, draw = 0, frames = 0;
-    uint32_t totals[2][3];
+    static constexpr struct {
+        const char *name;
+        int level, shots;
+    } workloads[] = {{"Split Herd", 1, maxShots},
+                     {"Grazing Dead", 7, 4}, // As many as one cannon can keep in flight
+                     {"Final Iteration", 8, maxShots}};
+    constexpr int workloadCount = sizeof workloads / sizeof *workloads;
+    uint32_t totals[workloadCount][3]{};
     int workload = 0;
 #endif
     while (!ikbd.quit) {
@@ -79,22 +86,30 @@ void play(uint16_t *memory, int rows) {
         if (time - next > 40)
             next = time;
 #ifdef COW_PROFILE
-        // Repeat one populated frame with the full projectile pool, first on
-        // Split Herd and then on the last level with explosions everywhere.
+        // Repeat one populated frame of Split Herd, a full crowd of zombies, then
+        // the last level with every projectile and explosions everywhere.
         if (!start)
             start = time;
-        game.level = workload ? Game::levelCount() - 1 : 1;
+        game.level = workloads[workload].level;
         game.load();
         game.phase = Phase::Playing;
-        if (workload) {
+        if (workload)
             game.tea = teaTicks;
+        if (workload == 1)
+            for (int i = 1; i <= maxCrowd + 3; ++i) {
+                auto &f = game.foes[i];
+                f = {at(20 + i % 5 * 65, 18 + i / 5 * 45), {},
+                     i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie, true};
+                f.health = fullHealth(f.type);
+            }
+        if (workload == 2) {
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             for (int i = 0; i < maxShrapnel; ++i)
                 game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
             for (int i = 1; i < 3; ++i)
                 game.blasts[i] = {at(80 * i, 60), 4};
         }
-        for (int i = 0; i < maxShots; ++i)
+        for (int i = 0; i < workloads[workload].shots; ++i)
             game.shots[i] = {at(50 + i * 14, 50 + i * 5), at(8, 0), true};
 #endif
         do {
@@ -117,7 +132,7 @@ void play(uint16_t *memory, int rows) {
                 totals[workload][1] = update;
                 totals[workload][2] = draw;
                 start = update = draw = frames = 0;
-                if (++workload == 2)
+                if (++workload == workloadCount)
                     ikbd.quit = 1;
             }
         }
@@ -129,9 +144,9 @@ void play(uint16_t *memory, int rows) {
     handoff([&] { Setexc(0x46, old); });
 #ifdef COW_PROFILE
     if (auto file = fopen("TIMES.TXT", "w")) {
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < workloadCount; ++i)
             fprintf(file, "%s: 100 frames %lu elapsed %lu update %lu draw\n",
-                    i ? "Final Iteration" : "Split Herd", (long)totals[i][0], (long)totals[i][1],
+                    workloads[i].name, (long)totals[i][0], (long)totals[i][1],
                     (long)totals[i][2]);
         fclose(file);
     }

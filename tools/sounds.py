@@ -30,6 +30,9 @@ CLIPS = {
     'rattle': ('rattle', 0, .46, 1, 9000),
     'fizz': ('fizz', 0, 1.1, 1, 10500),
     'clank': ('clank', 0, .24, 1, 9000),
+    'groan': ('groan', 0, 1.5, 1, 10500),
+    'squelch': ('squelch', 0, .26, 1, 9500),
+    'earth': ('earth', 0, .7, 1, 9500),
     'hiss': ('hiss', .73, 1.21, 1, 17000),
 }
 

@@ -87,6 +87,16 @@ template <int Colours> void Canvas<Colours>::drawCan(const Foe &foe) {
     }
 }
 
+template <int Colours> void Canvas<Colours>::drawZombie(const Foe &foe) {
+    using art = Art<Colours>;
+    const auto &clip = foe.type == FoeType::ZombieCalf ? art::zombie_calf
+                       : foe.hurt < 3                  ? art::zombie_hurt
+                                                       : art::zombie;
+    sprite(*(foe.rising ? art::grave.sample(0, riseTicks - foe.rising)
+                        : clip.sample(heading(foe.velocity, 8), foe.gait)),
+           foe.pos.pixels());
+}
+
 template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
     using art = Art<Colours>;
     static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
@@ -168,6 +178,10 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             drawCan(f);
             continue;
         }
+        if (f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf) {
+            drawZombie(f);
+            continue;
+        }
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
             bool large = f.type == FoeType::Mandelbrot;
@@ -192,9 +206,12 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         drawBeam(g.beam);
     for (int i = 0; i < maxFoes; ++i) {
         const auto &burst = g.blasts[i];
-        const auto &clip = g.foes[i].type == FoeType::Can      ? art::can_burst
-                           : fullHealth(g.foes[i].type) > 1 ? art::boom
-                                                            : art::explosion;
+        const FoeType type = g.foes[i].type;
+        const auto &clip = type == FoeType::Can ? art::can_burst
+                           : type == FoeType::Zombie || type == FoeType::ZombieCalf
+                               ? art::splat
+                           : fullHealth(type) > 1 ? art::boom
+                                                  : art::explosion;
         if (auto frame = clip.sample(0, burst.age))
             sprite(*frame, burst.pos.pixels());
     }
@@ -284,7 +301,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                   {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
                                   {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White},
                                   {44, 68, "LEVEL 7   SHAKEN NOT STIRRED", Ink::White},
-                                  {60, 68, "LEVEL 8   FINAL ITERATION", Ink::White}};
+                                  {16, 68, "LEVEL 8   NIGHT OF THE GRAZING DEAD", Ink::White},
+                                  {60, 68, "LEVEL 9   FINAL ITERATION", Ink::White}};
         constexpr Line hints[] = {
             {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
             {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
@@ -293,6 +311,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
             {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
             {74, 124, "SHOOT A CAN TO LAUNCH IT   THEN STAND CLEAR", Ink::Gold},
+            {74, 124, "ZOMBIES TAKE TWO SHOTS   SAVE CALVES EARLY", Ink::Gold},
             {72, 124, "THE MANDELBROT TAKES MANY HITS   KEEP MOVING", Ink::Violet}};
         const auto &name = names[g.level];
         text(name.x, name.y, name.words, name.ink, 2);
@@ -366,7 +385,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     text(69, 5, "SCORE", Ink::Mint);
     number(93, 5, g.score, 5, Ink::Gold);
     text(128, 5, "FOES", Ink::Coral);
-    number(150, 5, g.enemies(), 1, Ink::White);
+    const int digits = prevEnemies > 9 ? 2 : 1;
+    number(150, 5, prevEnemies, digits, Ink::White);
     text(166, 5, "SAVED", Ink::Mint);
     number(192, 5, g.saved, 1, Ink::White);
     text(208, 5, "LOST", Ink::Pink);
@@ -374,8 +394,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     int exposed = g.exposed();
     if (prevEnemies > 0 && exposed == 0) {
         text(242, 5, "SHOOT", Ink::Gold);
-        number(266, 5, prevEnemies, 1, Ink::White);
-        text(274, 5, prevEnemies == 1 ? "FOE" : "FOES", Ink::Gold);
+        number(266, 5, prevEnemies, digits, Ink::White);
+        text(270 + 4 * digits, 5, prevEnemies == 1 ? "FOE" : "FOES", Ink::Gold);
     } else if (prevEnemies == 0 && exposed > 0) {
         text(242, 5, "RESCUE", Ink::Gold);
         number(270, 5, exposed, 1, Ink::White);

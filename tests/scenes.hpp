@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 43 scenes covering every level, effect and weapon.
+// Show 48 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 7;
+    g.level = 8;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 7;
+    g.level = 8;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -137,6 +137,29 @@ template <typename Record> void showScenes(Record record) {
     for (int i = 1; i <= 80; ++i) {
         g.tick({.dy = i < 20 ? 1 : 0});
         if (i == 7 || i == 27 || i == 34 || i == 70)
+            record(g);
+    }
+    // Zombies rise, close in, stagger, splatter and turn a calf
+    g.level = 7;
+    g.arsenal.selected = Weapon::Plasma;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 0; i < 18; ++i)
+        g.tick({});
+    record(g);
+    for (int i = 0; i < 200; ++i)
+        g.tick({.aim = g.foes[1].pos, .fire = i > 150});
+    record(g);
+    for (auto &f : g.foes)
+        if (f.solid() && f.type == FoeType::Zombie) {
+            g.calves[0] = {f.pos, {}, 50, true};
+            break;
+        }
+    g.safe = 200; // Watch without being caught
+    for (int i = 0; i < 40; ++i) {
+        g.tick({.dx = i % 16 < 8 ? 1 : -1, .aim = g.foes[2].pos, .fire = true});
+        if (i == 12 || i == 36)
             record(g);
     }
 }

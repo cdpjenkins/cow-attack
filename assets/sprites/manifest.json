@@ -134,6 +134,29 @@
     "origin": [3, 3],
     "clips": {"foam": [0, 3, 1, false]}
   },
+  "zombie.png": {
+    "size": [14, 14],
+    "origin": [7, 7],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"zombie": [0, 4, 5, true], "zombie_hurt": [4, 1, 1, true]}
+  },
+  "zombie_calf.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"zombie_calf": [0, 4, 3, true]},
+    "keyed": true
+  },
+  "grave.png": {
+    "size": [14, 14],
+    "origin": [7, 7],
+    "clips": {"grave": [0, 6, 5, false]}
+  },
+  "splat.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "clips": {"splat": [0, 6, 3, false]}
+  },
   "shrapnel.png": {
     "size": [4, 4],
     "origin": [2, 2],

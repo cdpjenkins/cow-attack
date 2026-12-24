@@ -12,6 +12,7 @@ struct Layout {
     Treat grass{};
     Pickup pickup{};
     Treat cup{};
+    int horde = 0; // Zombies in the ground
 };
 constexpr Layout levels[] = {
     {3,
@@ -63,6 +64,11 @@ constexpr Layout levels[] = {
       {FoeType::Rustler, at(160, 8)},
       {FoeType::Rustler, at(160, 176)}}},
     {4,
+     1,
+     {at(64, 48), at(256, 48), at(64, 140), at(256, 140)},
+     {{FoeType::Can, at(110, 22), {1, 0}}},
+     {}, {}, {at(160, 140), true}, 30},
+    {4,
      4,
      {at(60, 92), at(104, 12), at(264, 40), at(264, 158)},
      {{FoeType::Mandelbrot, at(292, 104)},
@@ -75,6 +81,9 @@ static_assert([] {
         int sheep = 0;
         for (int i = 0; i < level.enemies; ++i)
             sheep += level.threats[i].type == FoeType::Sheep;
+        // Leave a slot for every zombie, bitten calf and recent burst.
+        if (level.horde && level.enemies + maxCrowd + level.calves > maxFoes)
+            return false;
         if (level.calves > maxCalves || level.enemies > maxFoes ||
             sheep * shrapnelPieces > maxShrapnel)
             return false;
@@ -106,6 +115,7 @@ void Game::load() {
     const Layout &l = levels[level];
     grass = l.grass;
     cup = l.cup;
+    buried = l.horde;
     beam = {};
     pickup = l.pickup;
     if (pickup.available() && arsenal.owned[int(pickup.weapon)])
@@ -132,10 +142,54 @@ void Game::resize(unsigned cues) {
     sounds |= cues;
 }
 int Game::enemies() const {
-    int n = 0;
+    int n = buried;
     for (auto &f : foes)
         n += f.alive;
     return n;
+}
+void Game::raise(Point pos, FoeType type) {
+    // Reuse a slot, preferably one whose last blast has finished.
+    Foe *slot = nullptr;
+    for (auto &f : foes)
+        if (!f.alive && (!slot || blasts[&f - foes].age > blasts[slot - foes].age))
+            slot = &f;
+    if (!slot)
+        return;
+    blasts[slot - foes] = {};
+    *slot = {pos, {}, type, true};
+    slot->health = fullHealth(type);
+    slot->rising = riseTicks;
+    slot->gait = next(random);
+    sounds |= Earth;
+}
+// Come up near all four fences in turn, clear of Mr Cow and the calves.
+void Game::raiseWave() {
+    constexpr int gap = 76, margin = 10, depth = 24;
+    // Waves of 4, 6, then 8.
+    const int wave = fieldAge / waveTicks, size = wave < 2 ? 4 + 2 * wave : 8;
+    int crowd = 0;
+    for (auto &f : foes)
+        crowd += f.alive && f.type == FoeType::Zombie;
+    for (int i = 0; i < size && buried && crowd < maxCrowd; ++i) {
+        Point pos;
+        bool clear = false;
+        for (int tries = 0; tries < 12 && !clear; ++tries) {
+            int side = (i + tries) % 4, in = margin + next(random) % depth;
+            pos = side % 2 ? at(margin + next(random) % (width - 2 * margin),
+                                side == 1 ? in : height - in)
+                           : at(side ? in : width - in,
+                                margin + next(random) % (height - 2 * margin));
+            clear = !touches(pos, player, gap);
+            for (auto &c : calves)
+                clear &= !c.alive || !touches(pos, c.pos, 44);
+        }
+        if (!clear)
+            continue; // Leave it for the next wave.
+        raise(pos, FoeType::Zombie);
+        --buried;
+        ++crowd;
+        sounds |= Groan;
+    }
 }
 int Game::exposed() const {
     int n = 0;
@@ -252,6 +306,8 @@ void Game::tick(Input in) {
         --cooldown;
     if (in.fire && !grazing && !cooldown)
         fire();
+    if (buried && fieldAge % waveTicks == 1)
+        raiseWave();
     for (auto &f : foes)
         if (f.alive)
             moveFoe(f, *this);
@@ -260,7 +316,7 @@ void Game::tick(Input in) {
     moveShrapnel();
     bool struck = false;
     for (const auto &f : foes)
-        struck |= f.alive && touches(player, f.pos, girth() + radius(f.type));
+        struck |= f.solid() && touches(player, f.pos, girth() + radius(f.type));
     for (const auto &piece : shrapnel)
         struck |= piece.ticksLeft && touches(player, piece.pos, girth() + 1);
     if (struck && tea) {
@@ -291,13 +347,14 @@ void Game::tick(Input in) {
         if (!c.alive)
             continue;
         bool rescue = touches(player, c.pos, girth() + calfRadius);
-        bool trampled = false;
+        bool trampled = false, bitten = false;
         for (auto &f : foes) {
-            if (!f.alive || !touches(f.pos, c.pos, radius(f.type) + calfRadius))
+            if (!f.solid() || !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
                 sounds |= Bark;
             trampled = true;
+            bitten |= f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf;
             if (!rescue && f.type == FoeType::Snake && f.snake.state == SnakeState::Striking) {
                 f.snake.state = SnakeState::Eating;
                 f.snake.age = 0;
@@ -319,6 +376,8 @@ void Game::tick(Input in) {
         } else {
             ++lost;
             sounds |= Bleat;
+            if (bitten)
+                raise(c.pos, FoeType::ZombieCalf);
         }
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;

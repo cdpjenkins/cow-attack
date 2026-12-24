@@ -58,7 +58,7 @@ struct Segment {
 };
 } // namespace
 
-// The direction only matters to cans.
+// The direction matters to cans, and to zombies that stagger back.
 void Game::damage(Foe &f, int amount, Point direction) {
     if (f.type == FoeType::Can) {
         // Foam protects a can that has only just taken off, so holding the
@@ -77,9 +77,17 @@ void Game::damage(Foe &f, int amount, Point direction) {
     if (f.health > 0) {
         f.hurt = 0;
         sounds |= Wound;
+        if (f.type == FoeType::Zombie) {
+            constexpr int shove = 5;
+            f.pos = f.pos + motion(direction, shove * hz);
+            f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
+            f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
+        }
         return;
     }
-    destroy(f, fullHealth(f.type) > 1 ? Bang : Explosion);
+    destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
+               : fullHealth(f.type) > 1                                     ? Bang
+                                                                            : Explosion);
 }
 
 void Game::destroy(Foe &f, unsigned cues) {
@@ -87,6 +95,7 @@ void Game::destroy(Foe &f, unsigned cues) {
     blasts[&f - foes] = {f.pos, 0};
     f.alive = false;
     score += f.type == FoeType::Mandelbrot                        ? 500
+             : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? 50
              : f.type == FoeType::Snake                           ? 200
              : f.type == FoeType::Dog || f.type == FoeType::Sheep ||
                        f.type == FoeType::Can
@@ -117,7 +126,7 @@ void Game::moveCans() {
         if (!can.alive || can.type != FoeType::Can || can.can.state != CanState::Launched)
             continue;
         for (auto &f : foes) {
-            if (!f.alive || &f == &can || !touches(can.pos, f.pos, body + radius(f.type)))
+            if (!f.solid() || &f == &can || !touches(can.pos, f.pos, body + radius(f.type)))
                 continue;
             if (f.type == FoeType::Can) {
                 if (f.can.state == CanState::Rolling)
@@ -148,7 +157,7 @@ void Game::moveShrapnel() {
             continue;
         }
         for (auto &f : foes)
-            if (f.alive && touches(p, f.pos, radius(f.type) + 1)) {
+            if (f.solid() && touches(p, f.pos, radius(f.type) + 1)) {
                 piece.ticksLeft = 0;
                 damage(f, shrapnelDamage, piece.velocity);
                 break;
@@ -164,7 +173,7 @@ void Game::resolveShots() {
     if (beam.ticks == beamTicks) {
         Segment ray(beam.start, beam.end - beam.start);
         for (auto &f : foes)
-            if (f.alive && ray.entry(f) >= 0)
+            if (f.solid() && ray.entry(f) >= 0)
                 damage(f, beam.strong ? 2 * laserDamage : laserDamage, beam.end - beam.start);
     }
     for (auto &s : shots) {
@@ -174,7 +183,7 @@ void Game::resolveShots() {
         Foe *hit = nullptr;
         int first = 0x7fffffff;
         for (auto &f : foes) {
-            if (!f.alive)
+            if (!f.solid())
                 continue;
             int entry = path.entry(f);
             if (entry >= 0 && entry < first) {

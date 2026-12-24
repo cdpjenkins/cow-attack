@@ -190,6 +190,39 @@ def fizz():
     return render
 
 
+def groan():
+    # The moo again, played far too slowly with a rattle in its throat.
+    moo = pitched_moo(.7, .47, .06, .012)
+
+    def render(t, noise):
+        return moo(t, noise) * (.72 + .28 * sin(tau * 23 * t)) * min(1, t * 6)
+    return render
+
+
+def squelch():
+    low = 0
+
+    def render(t, noise):
+        nonlocal low
+        low += .3 * (noise - low)
+        gulp = sin(sweep(t, 95, 520, .03)) * exp(-16 * t)
+        return gulp + 1.6 * low * max(0, sin(tau * 19 * t)) * exp(-13 * t)
+    return render
+
+
+def earth():
+    # Clods falling over a low rumble.
+    low = mid = 0
+
+    def render(t, noise):
+        nonlocal low, mid
+        low += .012 * (noise - low)
+        mid += .12 * (noise - mid)
+        clods = sum(exp(-60 * (t - at)) for at in (.02, .13, .19, .31, .38, .52) if t >= at)
+        return (7 * low + 1.8 * mid * clods) * min(1, t * 40) * exp(-2.2 * t)
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -227,5 +260,8 @@ if __name__ == '__main__':
     save('rattle', .46, rattle)
     save('fizz', 1.1, fizz())
     save('clank', .24, clank)
+    save('groan', 1.5, groan())
+    save('squelch', .26, squelch())
+    save('earth', .7, earth())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

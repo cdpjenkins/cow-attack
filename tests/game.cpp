@@ -563,6 +563,134 @@ static void checkCan() {
     CHECK(g.phase == Phase::Clear && g.score >= 150);
 }
 
+static Game zombieAt(Point offset, FoeType type = FoeType::Zombie) {
+    Game g = sheepAt(offset);
+    g.foes[0] = {g.player + offset, {}, type, true};
+    g.foes[0].health = fullHealth(type);
+    g.shots[0].active = false;
+    return g;
+}
+static void checkZombies() {
+    // It shambles after Mr Cow, more slowly than any other pursuer.
+    Game g = zombieAt(at(100, 0));
+    auto &zombie = g.foes[0];
+    for (int i = 0; i < hz; ++i)
+        g.tick({});
+    int step = g.player.x + 100 * scale - zombie.pos.x;
+    CHECK(step > 10 * scale && step < 12 * scale);
+
+    // The first shot shoves it back and the second kills it.
+    g = zombieAt(at(60, 0));
+    g.shots[0] = {zombie.pos, at(6, 0), true};
+    int x = zombie.pos.x;
+    g.tick({});
+    CHECK(zombie.alive && zombie.health == 1 && zombie.pos.x > x + 4 * scale && !g.score);
+    CHECK(g.sounds & Wound);
+    x = zombie.pos.x;
+    for (int i = 0; i < 4; ++i)
+        g.tick({});
+    CHECK(zombie.pos.x == x);
+    g.shots[0] = {zombie.pos, at(6, 0), true};
+    g.tick({});
+    CHECK(!zombie.alive && g.score == 50 && (g.sounds & Squelch));
+    // One laser pulse is enough.
+    g = zombieAt(at(60, 0));
+    g.arsenal.selected = Weapon::Laser;
+    g.tick({.aim = at(300, 92), .fire = true});
+    CHECK(!zombie.alive);
+
+    // Touching one is fatal, unless it is still in the ground.
+    for (int rising : {0, 10}) {
+        g = zombieAt({});
+        zombie.rising = rising;
+        g.shots[0] = {zombie.pos, at(1, 0), rising > 0};
+        g.calves[0] = {zombie.pos + at(11, 0), {}, 50, true};
+        g.tick({});
+        CHECK(g.lives == (rising ? 3 : 2));
+        CHECK(!rising || (zombie.alive && zombie.health == 2 && g.shots[0].active && !g.lost));
+    }
+
+    // A bitten calf climbs back out as a zombie. It counts as lost once.
+    g = zombieAt(at(100, 0));
+    g.calves[0].pos = zombie.pos;
+    g.tick({});
+    CHECK(g.lost == 1 && g.enemies() == 2 && (g.sounds & Bleat) && (g.sounds & Earth));
+    const Foe *turned = nullptr;
+    for (auto &f : g.foes)
+        if (f.alive && f.type == FoeType::ZombieCalf)
+            turned = &f;
+    CHECK(turned && turned->rising && !turned->solid());
+    for (int i = 0; i < riseTicks; ++i)
+        g.tick({});
+    CHECK(turned->solid());
+    x = turned->pos.x;
+    for (int i = 0; i < hz; ++i)
+        g.tick({});
+    CHECK(x - turned->pos.x > 18 * scale);
+    // Other foes do not turn calves.
+    g = zombieAt(at(100, 0), FoeType::Stampeder);
+    g.calves[0].pos = zombie.pos;
+    g.tick({});
+    CHECK(g.lost == 1 && g.enemies() == 1);
+
+    // Waves come up clear of Mr Cow and the calves until the ground is empty.
+    for (uint32_t seed = 1; seed <= 40; ++seed) {
+        g = Game(seed);
+        g.level = 7;
+        g.load();
+        CHECK(g.buried == 30 && g.enemies() == 31);
+        g.tick({.enter = true});
+        g.foes[0].alive = false;
+        int risen = 0, crowd = 0;
+        for (int i = 0; i < 40 * hz && g.phase == Phase::Playing; ++i) {
+            int before = g.buried;
+            g.player = at(160, 92);
+            g.tick({});
+            g.safe = 2; // Keep Mr Cow alive
+            CHECK(g.saved + g.lost + g.exposed() == 4);
+            risen += before - g.buried;
+            int zombies = 0;
+            for (auto &f : g.foes) {
+                if (!f.alive || f.type != FoeType::Zombie)
+                    continue;
+                ++zombies;
+                CHECK(f.pos.x >= 6 * scale && f.pos.x <= 314 * scale);
+                CHECK(f.pos.y >= 6 * scale && f.pos.y <= 178 * scale);
+                if (f.rising >= riseTicks - 1)
+                    CHECK(!touches(f.pos, g.player, 75));
+            }
+            crowd = zombies > crowd ? zombies : crowd;
+            CHECK(zombies <= maxCrowd);
+            // Clear a few from time to time to make room.
+            if (i % (6 * hz) == 5 * hz)
+                for (auto &f : g.foes)
+                    if (f.type == FoeType::Zombie)
+                        f.alive = false;
+        }
+        CHECK(risen == 30 && !g.buried && crowd >= 8);
+    }
+
+    // The field is not clear while any are still in the ground.
+    g = zombieAt(at(100, 0));
+    zombie.alive = false;
+    g.buried = 1;
+    g.player = at(160, 92);
+    for (auto &c : g.calves)
+        c.alive = false;
+    g.tick({});
+    CHECK(g.phase == Phase::Playing && g.enemies() == 1);
+    // Dying puts them all back.
+    g = Game(3);
+    g.level = 7;
+    g.load();
+    g.tick({.enter = true});
+    g.tick({});
+    CHECK(g.buried == 26);
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Ready && g.buried == 30 && g.enemies() == 31);
+}
+
 static void checkMandelbrot() {
     Game g;
     g.level = Game::levelCount() - 1;
@@ -612,6 +740,7 @@ static void checkMandelbrot() {
 
 int main() {
     checkCan();
+    checkZombies();
     checkMandelbrot();
     checkSheep();
     checkTea();
@@ -727,6 +856,7 @@ int main() {
             f.alive = false;
         for (auto &c : g.calves)
             c.alive = false;
+        g.buried = 0;
         g.tick({});
     }
     CHECK(g.level == Game::levelCount() - 1);

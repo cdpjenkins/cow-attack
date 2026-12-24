@@ -4,7 +4,7 @@
 
 namespace cow {
 constexpr int width = 320, height = 184, hud = 16, scale = 256, hz = 25;
-constexpr int maxFoes = 8, maxCalves = 8, maxShots = 16;
+constexpr int maxFoes = 24, maxCalves = 8, maxShots = 16;
 struct Point {
     int x, y;
     Point operator+(Point b) const { return {x + b.x, y + b.y}; }
@@ -23,9 +23,12 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can };
+enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf };
 constexpr int fullHealth(FoeType type) {
-    return type == FoeType::Mandelbrot ? 24 : type == FoeType::Sheep ? 3 : 1;
+    return type == FoeType::Mandelbrot ? 24
+           : type == FoeType::Sheep    ? 3
+           : type == FoeType::Zombie   ? 2
+                                       : 1;
 }
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
@@ -52,6 +55,9 @@ struct Foe {
     int health = 1;
     unsigned hurt = UINT32_MAX; // Ticks since a hit it survived
     Can can{};
+    int rising = 0; // Ticks until a zombie is out of the ground
+    // Nothing can touch a zombie, or be touched by it, until then.
+    bool solid() const { return alive && !rising; }
 };
 enum class Weapon { Plasma, Laser, Count };
 constexpr int weaponCount = int(Weapon::Count);
@@ -86,6 +92,9 @@ struct Shrapnel {
     Point pos{}, velocity{};
     int ticksLeft = 0; // In flight while positive
 };
+// Zombies climb out of the ground in waves. No more than a crowd are about at
+// once, not counting calves that have joined them.
+constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 16;
 constexpr int calfEffectTicks = 15;
 struct Effect {
     Point pos;
@@ -117,6 +126,7 @@ struct Game {
     Pickup pickup{};
     Beam beam{};
     Treat grass{}, cup{};
+    int buried = 0; // Zombies still to rise
     int grazing = 0, tea = 0, safe = 0; // Ticks left
     unsigned resized = UINT32_MAX;       // Ticks since Mr Cow grew or shrank
     VisualEvent extraLife{};
@@ -151,6 +161,8 @@ struct Game {
     void damage(Foe &foe, int amount, Point direction);
     void destroy(Foe &foe, unsigned cues);
     void moveCans();
+    void raise(Point pos, FoeType type);
+    void raiseWave();
     void explode(Point centre);
     void moveShrapnel();
 };

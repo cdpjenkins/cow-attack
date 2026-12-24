@@ -2,6 +2,7 @@
 namespace cow {
 namespace {
 constexpr int charge = 30, hunt = 24, trot = 26, creep = 12;
+constexpr int shamble = 11, scamper = 24;
 constexpr int detection = 40, strikeRange = 48, strikeSpeed = 180;
 constexpr unsigned warning = 12;
 
@@ -133,6 +134,28 @@ void moveCan(Foe &f, Game &game) {
     if (bounced && f.can.state == CanState::Launched)
         game.sounds |= Clank;
 }
+// Each zombie has its own pace and they jostle for room, so a crowd spreads out
+// instead of merging. Checking one neighbour per tick is enough at this speed.
+void moveZombie(Foe &f, Game &game) {
+    constexpr int room = 9;
+    constexpr unsigned stagger = 5;
+    const int index = &f - game.foes;
+    ++f.gait;
+    if (f.hurt < stagger)
+        return;
+    int pace = f.type == FoeType::ZombieCalf ? scamper : shamble + index % 4 * 2;
+    f.velocity = motion(game.player - f.pos, pace);
+    f.pos = f.pos + f.velocity;
+    const Foe &other = game.foes[(index + 1 + game.fieldAge % (maxFoes - 1)) % maxFoes];
+    if (other.solid() && touches(f.pos, other.pos, room)) {
+        Point apart = f.pos - other.pos;
+        if (!square(apart))
+            apart = at(index % 2 ? 1 : -1, 1);
+        f.pos = f.pos + motion(apart, 2 * hz);
+    }
+    f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
+    f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -146,6 +169,14 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Can) {
         moveCan(f, game);
+        return;
+    }
+    if (f.rising) {
+        --f.rising;
+        return;
+    }
+    if (f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf) {
+        moveZombie(f, game);
         return;
     }
     int speed = f.type == FoeType::Rustler      ? hunt

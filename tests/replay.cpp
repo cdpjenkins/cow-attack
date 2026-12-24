@@ -35,7 +35,9 @@ static bool worthLaunching(const Game &game, const Foe &can) {
 // Against the slow foes of the later levels, compare where each move leads and
 // stay out of reach. Hold fire until shrapnel cannot reach Mr Cow.
 static void keepClear(const Game &game, Input &in) {
-    constexpr int reach = 76, steps = 12, stride = 3 * scale;
+    // Zombies do not explode, so slip between them.
+    const int reach = game.level == 7 ? 40 : 76;
+    constexpr int steps = 12, stride = 3 * scale;
     auto after = [&](int dx, int dy) {
         Point p = game.player + Point{dx * steps * stride, dy * steps * stride};
         p.x = p.x < 6 * scale ? 6 * scale : p.x > (width - 6) * scale ? (width - 6) * scale : p.x;
@@ -125,11 +127,11 @@ static Input steer(const Game &game) {
     return in;
 }
 int main() {
-    Game game(11);
+    Game game(52);
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;
-    for (int tick = 1; tick <= 2000; ++tick) {
+    for (int tick = 1; tick <= 3000; ++tick) {
         game.tick(steer(game));
         if (tick % 8 && game.phase != Phase::Victory)
             continue;
@@ -150,7 +152,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 20550)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 24200)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

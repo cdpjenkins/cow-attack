@@ -80,6 +80,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
     void bar(int x, int y, int w, int value, int full, Ink ink);
     void drawSnake(const Foe &foe);
     void drawCan(const Foe &foe);
+    void drawZombie(const Foe &foe);
     void drawBeam(const Beam &beam);
 };
 } // namespace cow
