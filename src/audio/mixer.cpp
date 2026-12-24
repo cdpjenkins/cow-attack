@@ -36,6 +36,7 @@ void Mixer::trigger(unsigned cues) {
     start(LaserPulse, laser);
     start(Wound, wound);
     start(Slurp, slurp);
+    start(Bang, bang);
 }
 
 void Mixer::render(int16_t *out, int frames, bool stereo) {

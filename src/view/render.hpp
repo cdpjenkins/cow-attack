@@ -141,15 +141,25 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             direction = (target ? target->pos : g.player) - f.pos;
         }
         const auto &foe = f.type == FoeType::Dog       ? art::dog
+                          : f.type == FoeType::Sheep   ? (f.hurt < 3 ? art::sheep_hurt : art::sheep)
                           : f.type == FoeType::Rustler ? art::rustler
                                                        : art::stampeder;
-        sprite(*foe.sample(heading(direction, 8), f.gait), f.pos.pixels());
+        auto p = f.pos.pixels();
+        sprite(*foe.sample(heading(direction, 8), f.gait), p);
+        if (int full = fullHealth(f.type); f.health < full)
+            bar(p.x, p.y - 13, 12, f.health, full, Ink::Coral);
     }
     if (g.beam.ticks)
         drawBeam(g.beam);
-    for (const auto &burst : g.blasts)
-        if (auto frame = art::explosion.sample(0, burst.age))
+    for (int i = 0; i < maxFoes; ++i) {
+        const auto &burst = g.blasts[i];
+        const auto &clip = g.foes[i].type == FoeType::Sheep ? art::boom : art::explosion;
+        if (auto frame = clip.sample(0, burst.age))
             sprite(*frame, burst.pos.pixels());
+    }
+    for (const auto &piece : g.shrapnel)
+        if (piece.ticksLeft)
+            sprite(*art::shrapnel.sample(0, piece.ticksLeft), piece.pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
             sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
@@ -212,29 +222,37 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         box(77, 42, 166, 23, Ink::Mint);
         box(78, 43, 164, 21, Ink::Panel);
         text(101, 46, "COW ATTACK", Ink::Gold, 3);
-        if (g.level == 4)
-            text(68, 68, "LEVEL 5   LUNCH BREAK", Ink::White, 2);
-        else if (g.level == 3)
-            text(44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White, 2);
-        else if (g.level == 2)
-            text(72, 67, "LEVEL 3   OFF THE LEAD", Ink::White, 2);
-        else
-            text(81, 78, g.level ? "LEVEL 2   SPLIT HERD" : "LEVEL 1   HOME FIELD", Ink::White, 2);
+        struct Line {
+            int x, y;
+            const char *words;
+            Ink ink;
+        };
+        constexpr Line names[] = {{81, 78, "LEVEL 1   HOME FIELD", Ink::White},
+                                  {81, 78, "LEVEL 2   SPLIT HERD", Ink::White},
+                                  {72, 67, "LEVEL 3   OFF THE LEAD", Ink::White},
+                                  {44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White},
+                                  {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
+                                  {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White}};
+        constexpr Line hints[] = {
+            {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
+            {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
+            {82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold},
+            {78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold},
+            {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
+            {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold}};
+        const auto &name = names[g.level];
+        text(name.x, name.y, name.words, name.ink, 2);
         box(68, 120, 184, 25, Ink::Panel);
-        if (g.level == 4)
-            text(78, 124, g.grass.available ? "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND"
-                                           : "GRASS GONE   RESCUE THE CALVES", Ink::Gold);
-        else if (g.level == 3)
-            text(78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold);
-        else if (g.level == 2)
-            text(82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold);
-        else if (g.level == 1)
-            text(84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet);
+        const auto &hint = hints[g.level];
+        if (g.level == 4 && !g.grass.available)
+            text(78, 124, "GRASS GONE   RESCUE THE CALVES", Ink::Gold);
         else
-            text(78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White);
+            text(hint.x, hint.y, hint.words, hint.ink);
         text(105, 134, "ENTER TO START", Ink::Mint, 2);
         if (g.level == 0)
             text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", Ink::White);
+        else if (g.cup.available)
+            text(76, 179, "DRINK THE TEA FOR SPEED AND STRONGER SHOTS", Ink::Gold);
         else if (g.pickup.available())
             text(76, 179, "TOUCH THE LASER   SPACE TO SWITCH WEAPONS", Ink::Gold);
         else if (g.arsenal.owned[int(Weapon::Laser)])

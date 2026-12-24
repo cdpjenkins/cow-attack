@@ -1,7 +1,7 @@
 #include "movement.hpp"
 namespace cow {
 namespace {
-constexpr int charge = 30, hunt = 24;
+constexpr int charge = 30, hunt = 24, trot = 26;
 constexpr int detection = 40, strikeRange = 48, strikeSpeed = 180;
 constexpr unsigned warning = 12;
 
@@ -120,7 +120,11 @@ void moveFoe(Foe &f, Game &game) {
     }
     const Calf *calf = game.targetCalf(f);
     Point target = calf ? calf->pos : game.player;
-    f.velocity = motion(target - f.pos, f.type == FoeType::Rustler ? hunt : charge);
+    f.velocity = motion(target - f.pos, f.type == FoeType::Rustler ? hunt
+                                             : f.type == FoeType::Sheep ? trot
+                                                                        : charge);
+    if (f.type == FoeType::Sheep)
+        ++f.gait;
     f.pos = f.pos + f.velocity;
 }
 } // namespace cow

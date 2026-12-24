@@ -45,11 +45,24 @@ constexpr Layout levels[] = {
      2,
      {at(68, 92), at(245, 92)},
      {{FoeType::Stampeder, at(302, 24)}, {FoeType::Stampeder, at(26, 160)}},
-     {at(124, 92), true}, {at(200, 92), Weapon::Laser}}};
+     {at(124, 92), true}, {at(200, 92), Weapon::Laser}},
+    {5,
+     4,
+     {at(56, 96), at(112, 150), at(160, 30), at(264, 48), at(262, 112)},
+     {{FoeType::Sheep, at(20, 14)},
+      {FoeType::Sheep, at(48, 14)},
+      {FoeType::Sheep, at(302, 168)},
+      {FoeType::Sheep, at(18, 168)}},
+     {}, {}, {at(124, 92), true}}};
 static_assert([] {
-    for (const auto &level : levels)
-        if (level.calves > maxCalves || level.enemies > maxFoes)
+    for (const auto &level : levels) {
+        int sheep = 0;
+        for (int i = 0; i < level.enemies; ++i)
+            sheep += level.threats[i].type == FoeType::Sheep;
+        if (level.calves > maxCalves || level.enemies > maxFoes ||
+            sheep * shrapnelPieces > maxShrapnel)
             return false;
+    }
     return true;
 }());
 constexpr int walk = 80, briskWalk = 104, wander = 8;
@@ -84,6 +97,10 @@ void Game::load() {
         calves[i] = {l.herd[i], {}, 0, i < l.calves};
     for (int i = 0; i < maxFoes; ++i)
         foes[i] = {l.threats[i].pos, {}, l.threats[i].type, i < l.enemies};
+    for (auto &f : foes)
+        f.health = fullHealth(f.type);
+    for (auto &piece : shrapnel)
+        piece = {};
     for (auto &s : shots)
         s = {};
     for (auto &e : effects)
@@ -210,21 +227,26 @@ void Game::tick(Input in) {
         if (f.alive)
             moveFoe(f, *this);
     resolveShots();
-    for (auto &f : foes)
-        if (f.alive && touches(player, f.pos, 2 * body)) {
-            --lives;
-            sounds = lives ? DeathCry : GameOver;
-            Point impact = player;
-            lastFacing = facing;
-            // A retry resets the herd but never replaces a bitten tuft.
-            Treat remaining = grass;
-            load();
-            grass = remaining;
-            death = {impact, 0};
-            if (!lives)
-                phase = Phase::Over;
-            return;
-        }
+    moveShrapnel();
+    bool struck = false;
+    for (const auto &f : foes)
+        struck |= f.alive && touches(player, f.pos, 2 * body);
+    for (const auto &piece : shrapnel)
+        struck |= piece.ticksLeft && touches(player, piece.pos, body + 1);
+    if (struck) {
+        --lives;
+        sounds = lives ? DeathCry : GameOver;
+        Point impact = player;
+        lastFacing = facing;
+        // A retry resets the herd but never replaces a bitten tuft.
+        Treat remaining = grass;
+        load();
+        grass = remaining;
+        death = {impact, 0};
+        if (!lives)
+            phase = Phase::Over;
+        return;
+    }
     // Share one gallop rhythm across nearby Stampeders.
     if (fieldAge % 12 == 1)
         for (const auto &f : foes)
@@ -248,6 +270,12 @@ void Game::tick(Input in) {
                 f.velocity = {};
             }
         }
+        for (auto &piece : shrapnel)
+            if (!rescue && !trampled && piece.ticksLeft &&
+                touches(piece.pos, c.pos, calfRadius + 1)) {
+                piece.ticksLeft = 0;
+                trampled = true;
+            }
         if (!rescue && !trampled)
             continue;
         if (rescue) {
@@ -261,7 +289,11 @@ void Game::tick(Input in) {
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
-    if (!grazing && !exposed() && !enemies()) {
+    // The last sheep can still take Mr Cow with it.
+    bool falling = false;
+    for (const auto &piece : shrapnel)
+        falling |= piece.ticksLeft > 0;
+    if (!grazing && !falling && !exposed() && !enemies()) {
         if (!lost) {
             score += 1000;
             sounds |= Perfect;

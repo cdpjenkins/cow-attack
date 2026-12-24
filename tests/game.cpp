@@ -1,3 +1,4 @@
+#include "game/movement.hpp"
 #include "view/view.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -324,7 +325,101 @@ static void checkTea() {
     CHECK(g.phase == Phase::Ready && !g.tea);
 }
 
+// One sheep at the given offset from Mr Cow, about to be shot dead.
+static Game sheepAt(Point offset, int health = 1) {
+    Game g = playing();
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = at(20, 20);
+    g.foes[0] = {g.player + offset, {}, FoeType::Sheep, true};
+    g.foes[0].health = health;
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    return g;
+}
+static int flying(const Game &g) {
+    int n = 0;
+    for (auto &piece : g.shrapnel)
+        n += piece.ticksLeft > 0;
+    return n;
+}
+static void checkSheep() {
+    // Three hits to kill, and each one shows.
+    Game g = sheepAt(at(100, 0), 3);
+    for (int left : {2, 1, 0}) {
+        g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+        g.tick({});
+        CHECK(g.foes[0].alive == (left > 0) && g.score == (left ? 0 : 150));
+        CHECK(!left || (g.foes[0].health == left && !g.foes[0].hurt && !flying(g)));
+    }
+    CHECK(flying(g) == shrapnelPieces);
+    // Every piece covers the full range, then vanishes.
+    Point centre = g.blasts[0].pos;
+    for (int i = 1; i < shrapnelRange * hz / shrapnelSpeed; ++i) {
+        CHECK(g.phase == Phase::Playing);
+        g.tick({});
+    }
+    CHECK(flying(g) == shrapnelPieces);
+    for (int i = 0; i < shrapnelPieces; ++i) {
+        CHECK(touches(centre, g.shrapnel[i].pos, shrapnelRange));
+        CHECK(!touches(centre, g.shrapnel[i].pos, shrapnelRange - 1));
+    }
+    g.tick({});
+    CHECK(!flying(g));
+
+    // It kills Mr Cow in range, spares him beyond it and misses between pieces.
+    for (int gap : {40, 60}) {
+        g = sheepAt(at(gap, 0));
+        for (int i = 0; i < 12; ++i)
+            g.tick({});
+        CHECK(g.lives == (gap == 40 ? 2 : 3));
+        CHECK(g.phase == (gap == 40 ? Phase::Ready : Phase::Playing) && !flying(g));
+    }
+    g = sheepAt(at(38, 16));
+    for (int i = 0; i < 12; ++i)
+        g.tick({});
+    CHECK(g.lives == 3);
+
+    // One piece kills one calf. A rescue on the same tick wins.
+    g = sheepAt(at(100, 0));
+    g.calves[0].pos = g.foes[0].pos + at(20, 0);
+    g.calves[1].pos = g.foes[0].pos + at(32, 0);
+    for (int i = 0; i < 12; ++i)
+        g.tick({});
+    CHECK(g.lost == 1 && g.exposed() == 2 && g.score == 150);
+    g = sheepAt(at(100, 0));
+    g.foes[0].alive = g.shots[0].active = false;
+    g.calves[0].pos = g.player + at(9, 0);
+    g.shrapnel[0] = {g.calves[0].pos + at(4, 0), {}, 2};
+    g.tick({});
+    CHECK(g.saved == 1 && !g.lost && g.lives == 3);
+
+    // It kills ordinary foes and sets off other sheep.
+    g = sheepAt(at(100, 0));
+    g.foes[1] = {g.foes[0].pos + at(0, 40), {}, FoeType::Rustler, true};
+    g.foes[2] = {g.foes[0].pos + at(24, 0), {}, FoeType::Sheep, true};
+    g.foes[2].health = fullHealth(FoeType::Sheep);
+    int most = 0;
+    for (int i = 0; i < 24; ++i) {
+        g.tick({});
+        most = flying(g) > most ? flying(g) : most;
+    }
+    CHECK(!g.enemies() && g.score == 400 && most > shrapnelPieces);
+
+    // The field is not clear until everything has landed.
+    g = sheepAt(at(100, 0));
+    for (auto &c : g.calves)
+        c.alive = false;
+    g.tick({});
+    while (flying(g)) {
+        CHECK(g.phase == Phase::Playing && !g.enemies());
+        g.tick({});
+    }
+    CHECK(g.phase == Phase::Clear);
+}
+
 int main() {
+    checkSheep();
     checkTea();
     checkWeapons();
     testGrass();
@@ -427,7 +522,19 @@ int main() {
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Victory && g.grass.available && g.score == 8000);
+    CHECK(g.phase == Phase::Clear && g.grass.available && g.score == 8000);
+    while (g.phase != Phase::Victory) {
+        int level = g.level;
+        g.tick({.enter = true});
+        CHECK(g.phase == Phase::Ready && g.level == level + 1 && g.cup.available);
+        g.tick({.enter = true});
+        for (auto &f : g.foes)
+            f.alive = false;
+        for (auto &c : g.calves)
+            c.alive = false;
+        g.tick({});
+    }
+    CHECK(g.level == Game::levelCount() - 1);
     g.tick({.enter = true});
     CHECK(g.level == 0 && g.phase == Phase::Ready);
     g = playing();

@@ -65,10 +65,48 @@ void Game::damage(Foe &f, int amount) {
         sounds |= Wound;
         return;
     }
-    sounds |= Explosion;
+    sounds |= f.type == FoeType::Sheep ? Bang : Explosion;
     blasts[&f - foes] = {f.pos, 0};
     f.alive = false;
-    score += f.type == FoeType::Snake ? 200 : f.type == FoeType::Dog ? 150 : 100;
+    score += f.type == FoeType::Snake                                ? 200
+             : f.type == FoeType::Dog || f.type == FoeType::Sheep ? 150
+                                                                      : 100;
+    if (f.type == FoeType::Sheep)
+        explode(f.pos);
+}
+
+void Game::explode(Point centre) {
+    constexpr Point directions[shrapnelPieces] = {{0, -1}, {1, -1}, {1, 0},  {1, 1},
+                                                  {0, 1},  {-1, 1}, {-1, 0}, {-1, -1}};
+    int n = 0;
+    for (auto &piece : shrapnel)
+        if (!piece.ticksLeft && n < shrapnelPieces) {
+            Point d = directions[n++];
+            // Vanish on the tick after covering the full range.
+            piece = {centre, motion(at(32 * d.x, 32 * d.y), shrapnelSpeed),
+                     shrapnelRange * hz / shrapnelSpeed + 1};
+        }
+}
+
+// Each step is shorter than the smallest target, so testing where a piece
+// lands is enough. Mr Cow and the calves are tested later in the tick.
+void Game::moveShrapnel() {
+    constexpr int shrapnelDamage = 3;
+    for (auto &piece : shrapnel) {
+        if (!piece.ticksLeft || !--piece.ticksLeft)
+            continue;
+        Point p = piece.pos = piece.pos + piece.velocity;
+        if (p.x < 0 || p.x >= width * scale || p.y < 0 || p.y >= height * scale) {
+            piece.ticksLeft = 0;
+            continue;
+        }
+        for (auto &f : foes)
+            if (f.alive && touches(p, f.pos, body + 1)) {
+                piece.ticksLeft = 0;
+                damage(f, shrapnelDamage);
+                break;
+            }
+    }
 }
 
 void Game::resolveShots() {

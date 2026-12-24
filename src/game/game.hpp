@@ -23,7 +23,8 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog, Snake };
+enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep };
+constexpr int fullHealth(FoeType type) { return type == FoeType::Sheep ? 3 : 1; }
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
     SnakeState state = SnakeState::Wandering;
@@ -69,6 +70,12 @@ struct Shot {
     int ticksLeft = plasmaRange * hz / plasmaSpeed;
     bool strong = false; // Fired under the influence of tea
 };
+constexpr int maxShrapnel = 32, shrapnelPieces = 8;
+constexpr int shrapnelSpeed = 120, shrapnelRange = 48;
+struct Shrapnel {
+    Point pos{}, velocity{};
+    int ticksLeft = 0; // In flight while positive
+};
 constexpr int calfEffectTicks = 15;
 struct Effect {
     Point pos;
@@ -109,6 +116,7 @@ struct Game {
     Calf calves[maxCalves]{};
     Foe foes[maxFoes]{};
     Shot shots[maxShots]{};
+    Shrapnel shrapnel[maxShrapnel]{};
     VisualEvent blasts[maxFoes]{}, death{};
     unsigned flashAge = UINT32_MAX;
     Point lastFacing{};
@@ -125,5 +133,7 @@ struct Game {
     void fire();
     void resolveShots();
     void damage(Foe &foe, int amount);
+    void explode(Point centre);
+    void moveShrapnel();
 };
 } // namespace cow

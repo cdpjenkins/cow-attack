@@ -2,7 +2,46 @@
 // The trace includes actor positions so comparing it checks more than scores.
 #include "game/game.hpp"
 #include <cstdio>
+#include <initializer_list>
 using namespace cow;
+static int squared(Point d) {
+    d = d.pixels();
+    return d.x * d.x + d.y * d.y;
+}
+// Against the slow foes of the later levels, compare where each move leads and
+// stay out of reach. Hold fire until shrapnel cannot reach Mr Cow.
+static void keepClear(const Game &game, Input &in) {
+    constexpr int reach = 76, steps = 12, stride = 3 * scale;
+    auto after = [&](int dx, int dy) {
+        Point p = game.player + Point{dx * steps * stride, dy * steps * stride};
+        p.x = p.x < 6 * scale ? 6 * scale : p.x > (width - 6) * scale ? (width - 6) * scale : p.x;
+        p.y = p.y < 6 * scale ? 6 * scale : p.y > (height - 6) * scale ? (height - 6) * scale : p.y;
+        return p;
+    };
+    const Point goal = after(in.dx, in.dy);
+    int best = 0x7fffffff;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy) {
+            Point p = after(dx, dy), half = game.player + p;
+            half = {half.x / 2, half.y / 2};
+            int cost = squared(p - goal);
+            for (auto &f : game.foes)
+                for (Point q : {p, half})
+                    if (int d = squared(f.pos - q); f.alive && d < reach * reach)
+                        cost += 20 * (reach * reach - d);
+            for (auto &piece : game.shrapnel)
+                if (piece.ticksLeft && squared(piece.pos - half) < 20 * 20)
+                    cost += 50000;
+            if (cost < best) {
+                best = cost;
+                in.dx = dx;
+                in.dy = dy;
+            }
+        }
+    for (auto &f : game.foes)
+        if (f.alive && f.type == FoeType::Sheep && squared(f.pos - game.player) < reach * reach)
+            in.fire = false;
+}
 static Input steer(const Game &game) {
     Input in;
     if (game.phase != Phase::Playing) {
@@ -43,6 +82,8 @@ static Input steer(const Game &game) {
                 in.fire = true;
             }
         }
+    if (game.level >= 5)
+        keepClear(game, in);
     return in;
 }
 int main() {
@@ -50,7 +91,7 @@ int main() {
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
         return 1;
-    for (int tick = 1; tick <= 900; ++tick) {
+    for (int tick = 1; tick <= 2000; ++tick) {
         game.tick(steer(game));
         if (tick % 8 && game.phase != Phase::Victory)
             continue;
@@ -71,7 +112,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 12100)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 14950)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

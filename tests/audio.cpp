@@ -40,7 +40,7 @@ int main() {
     CHECK(g.phase == Phase::Clear && g.sounds == (Moo | Rescue | Perfect));
     g.tick({});
     CHECK(!g.sounds);
-    g.level = 4;
+    g.level = Game::levelCount() - 1;
     g.load();
     g.tick({.enter = true});
     for (auto &f : g.foes)
@@ -58,6 +58,17 @@ int main() {
     CHECK(g.sounds == (Plasma | Hooves));
     g.tick({.fire = true});
     CHECK(g.sounds == Explosion);
+    g = Game();
+    g.tick({.enter = true});
+    g.foes[0] = {g.player + at(80, 0), {}, FoeType::Sheep, true};
+    g.foes[0].health = 2;
+    g.foes[1].alive = g.foes[2].alive = false;
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.tick({});
+    CHECK(g.sounds == Wound);
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.tick({});
+    CHECK(g.sounds == Bang);
     g.level = 4;
     g.load();
     g.tick({.enter = true});
@@ -79,7 +90,7 @@ int main() {
     g.tick({});
     CHECK(g.sounds == GameOver);
 
-    for (unsigned cue = Moo; cue <= Slurp; cue *= 2) {
+    for (unsigned cue = Moo; cue <= Bang; cue *= 2) {
         Mixer mixer;
         mixer.trigger(cue);
         int last = 0;

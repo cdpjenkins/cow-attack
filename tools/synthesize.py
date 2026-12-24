@@ -111,6 +111,21 @@ def snap(t, noise):
     return air + (noise + sin(sweep(age, 480, 2650, .003))) * exp(-100 * age)
 
 
+def bang():
+    # Deeper and longer than a kill, with shrapnel whistling away.
+    low = mid = 0
+
+    def render(t, noise):
+        nonlocal low, mid
+        low += .02 * (noise - low)
+        mid += .25 * (noise - mid)
+        boom = 1.9 * sin(sweep(t, 38, 210, .045)) * exp(-6 * t)
+        crack = 2.2 * mid * exp(-22 * t) + 9 * low * exp(-5 * t)
+        whistle = sum(sin(sweep(t, pitch, 900, .25)) for pitch in (1150, 1530, 1910))
+        return tanh(boom + crack) + .07 * whistle * min(1, t * 30) * exp(-7 * t)
+    return render
+
+
 def wound(t, noise):
     # A dull wet thud, unlike the ringing explosion of a kill.
     return sin(sweep(t, 170, 420, .014)) * exp(-34 * t) + .4 * noise * exp(-90 * t)
@@ -164,6 +179,7 @@ if __name__ == '__main__':
     save('bleat', .48, pitched_moo(1.06, 3.25, 1.8, .24))
     save('hooves', .40, hoofbeats)
     save('snap', .14, snap)
+    save('bang', .72, bang())
     save('wound', .12, wound)
     save('slurp', .62, slurp())
     save('life', .57, melody([659, 831, 1319], .10))

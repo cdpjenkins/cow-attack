@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 20 scenes covering every level, effect and weapon.
+// Show 28 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -65,6 +65,28 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(300, 32), .fire = true});
     record(g);
     g.tick({.cycle = true});
+    record(g);
+    // Tea, strong shots, a wounded sheep and two explosions
+    g.level = 5;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    for (int i = 0; i < 20; ++i)
+        g.tick({});
+    record(g);
+    g.player = g.cup.pos;
+    g.tick({});
+    g.foes[0].pos = g.player + at(60, -40);
+    g.foes[1].pos = g.player + at(84, -40);
+    for (int i = 0; i < 5; ++i)
+        g.tick({.aim = g.foes[0].pos, .fire = true});
+    record(g);
+    for (int i = 0; i < 16; ++i) {
+        g.tick({.aim = g.foes[0].pos, .fire = g.foes[0].alive});
+        if (i % 5 == 0)
+            record(g);
+    }
+    g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
 }
 } // namespace cow

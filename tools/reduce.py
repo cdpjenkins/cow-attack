@@ -18,7 +18,7 @@ COMMON = {
     0x71a6: 4, 0x8a08: 4, 0x9225: 4, 0xbae6: 5, 0xe489: 6, 0xe448: 6,  # Hide
     0xfe2e: 6, 0xff97: 8, 0xf531: 12,
     0xffbb: 8, 0xffdb: 8, 0xfffb: 8, 0xdfff: 8, 0xff0c: 9,
-    0x6206: 4, 0xc679: 7, 0x9b08: 5, 0xfe67: 9,  # Shared by the later artwork
+    0x6206: 4, 0xc679: 7, 0x9b08: 5, 0xfe67: 9, 0xfb85: 6, 0x93ae: 7,  # Shared by the later artwork
     0xf9a9: 11, 0xfa2c: 11, 0xfbab: 6, 0x27df: 14, 0x1477: 7,
 }
 SHEETS = {
@@ -34,6 +34,7 @@ SHEETS = {
     'plasma.png': {0x428e: 7, 0x8d17: 8},
     'rescue.png': {0xfe2e: 9},
     'rustler.png': {0xc41f: 13, 0x71d7: 1, 0xfe7f: 12},
+    'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
 }
