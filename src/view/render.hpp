@@ -184,11 +184,20 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         }
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
-            bool large = f.type == FoeType::Mandelbrot;
+            bool large = f.type == FoeType::Mandelbrot || f.type == FoeType::Triangle;
             bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
         }
         if (f.type == FoeType::Mandelbrot) {
             sprite(*(f.hurt < 2 ? art::mandelbrot_hurt : art::mandelbrot).sample(0, f.gait), p);
+            continue;
+        }
+        if (sierpinski(f.type)) {
+            const bool hurt = f.hurt < 3;
+            const auto &glass = f.type == FoeType::Shard      ? art::shard
+                                : f.type == FoeType::Fragment ? (hurt ? art::fragment_hurt : art::fragment)
+                                : hurt                        ? art::triangle_hurt
+                                                              : art::triangle;
+            sprite(*glass.sample(0, f.gait), p);
             continue;
         }
         Point direction = f.velocity;
@@ -210,6 +219,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         const auto &clip = type == FoeType::Can ? art::can_burst
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
+                           : sierpinski(type)     ? art::shatter
                            : fullHealth(type) > 1 ? art::boom
                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst.age))

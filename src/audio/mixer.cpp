@@ -45,6 +45,8 @@ void Mixer::trigger(unsigned cues) {
     start(Groan, groan);
     start(Squelch, squelch);
     start(Earth, earth);
+    start(Crack, crack);
+    start(Chime, chime);
 }
 
 void Mixer::render(int16_t *out, int frames, bool stereo) {

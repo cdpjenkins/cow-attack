@@ -101,6 +101,9 @@ template <int Colours> struct Planar {
         checkSprite(*art::big_laser.sample(9, 0));
         checkSprite(*art::dog.sample(1, 0));
         checkSprite(*art::mandelbrot.sample(0, 0));
+        checkSprite(*art::triangle.sample(0, 0));
+        checkSprite(*art::fragment.sample(0, 5));
+        checkSprite(*art::shard.sample(0, 9));
         checkSprite(*art::calf.sample(5, 0));
         checkSprite(*art::zombie.sample(3, 0));
         checkSprite(*art::zombie_calf.sample(6, 0));

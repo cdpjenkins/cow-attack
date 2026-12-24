@@ -86,6 +86,8 @@ void Game::damage(Foe &f, int amount, Point direction) {
         return;
     }
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
+               : f.type == FoeType::Shard                                   ? Chime
+               : splits(f.type)                                             ? Crack
                : fullHealth(f.type) > 1                                     ? Bang
                                                                             : Explosion);
 }

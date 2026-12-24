@@ -112,6 +112,27 @@
     "origin": [19, 16],
     "clips": {"mandelbrot": [0, 6, 4, true], "mandelbrot_hurt": [6, 1, 1, true]}
   },
+  "triangle.png": {
+    "size": [32, 32],
+    "origin": [16, 16],
+    "clips": {"triangle": [0, 4, 4, true], "triangle_hurt": [4, 1, 1, true]}
+  },
+  "fragment.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "clips": {"fragment": [0, 4, 4, true], "fragment_hurt": [4, 1, 1, true]}
+  },
+  "shard.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "clips": {"shard": [0, 4, 4, true]},
+    "keyed": true
+  },
+  "shatter.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "clips": {"shatter": [0, 6, 2, false]}
+  },
   "can.png": {
     "size": [16, 16],
     "origin": [8, 8],

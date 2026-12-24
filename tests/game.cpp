@@ -729,6 +729,7 @@ static void checkTriangles() {
         g.tick({});
     }
     Point centre = whole.pos;
+    CHECK((g.sounds & Crack) && !(g.sounds & Bang));
     CHECK(!whole.alive && g.score == 200 && !g.blasts[0].age && g.enemies() == 3);
     int found = 0;
     for (auto &f : g.foes)

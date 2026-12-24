@@ -223,6 +223,25 @@ def earth():
     return render
 
 
+def glass(t, pitch):
+    # Partials of a struck bar, stretched far apart, with the high ones dying first.
+    return sum(gain * sin(tau * pitch * ratio * t) * exp(-fade * t)
+               for ratio, gain, fade in ((1, 1, 13), (2.76, .7, 20), (5.4, .45, 34)))
+
+
+def crack(t, noise):
+    # A sharp snap, then three pieces ringing as they come apart.
+    value = 1.3 * noise * exp(-150 * t)
+    for start, pitch in ((.004, 1240), (.05, 1570), (.105, 1975)):
+        if t >= start:
+            value += glass(t - start, pitch) + .5 * noise * exp(-260 * (t - start))
+    return value
+
+
+def chime(t, noise):
+    return glass(t, 2093) + .35 * noise * exp(-220 * t)
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -263,5 +282,7 @@ if __name__ == '__main__':
     save('groan', 1.5, groan())
     save('squelch', .26, squelch())
     save('earth', .7, earth())
+    save('crack', .42, crack)
+    save('chime', .34, chime)
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

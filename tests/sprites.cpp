@@ -224,6 +224,24 @@ static void checkEffects() {
     CHECK(g.phase == Phase::Playing && g.death.age == UINT32_MAX);
 }
 
+// A triangle must look the same as the pieces that take its place.
+static void checkPieces() {
+    const Point centre{100, 100};
+    for (unsigned age = 0; age < 32; ++age)
+        for (int offset : {8, 4}) {
+            for (int i = 0; i < 2; ++i) {
+                canvas[i].init(screen[i]);
+                std::memset(screen[i], 0x55, sizeof screen[i]);
+            }
+            const auto &whole = offset == 8 ? art::triangle : art::fragment;
+            const auto &piece = offset == 8 ? art::fragment : art::shard;
+            canvas[0].sprite(*whole.sample(0, age), centre);
+            for (Point d : {Point{0, -offset}, Point{-offset, offset}, Point{offset, offset}})
+                canvas[1].sprite(*piece.sample(0, age), centre + d);
+            CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
+        }
+}
+
 static void checkKeyed() {
     auto &c = canvas[0];
     c.init(screen[0]);
@@ -240,6 +258,7 @@ static void checkKeyed() {
 }
 int main() {
     checkKeyed();
+    checkPieces();
     checkSize();
     checkEffects();
     checkHerd();

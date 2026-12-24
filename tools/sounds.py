@@ -33,6 +33,8 @@ CLIPS = {
     'groan': ('groan', 0, 1.5, 1, 10500),
     'squelch': ('squelch', 0, .26, 1, 9500),
     'earth': ('earth', 0, .7, 1, 9500),
+    'crack': ('crack', 0, .42, 1, 11000),
+    'chime': ('chime', 0, .34, 1, 7600),
     'hiss': ('hiss', .73, 1.21, 1, 17000),
 }
 
