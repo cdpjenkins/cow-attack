@@ -78,9 +78,14 @@ constexpr Layout levels[] = {
      {}, {}, {at(200, 92), true}}};
 static_assert([] {
     for (const auto &level : levels) {
-        int sheep = 0;
-        for (int i = 0; i < level.enemies; ++i)
+        int sheep = 0, most = 0;
+        for (int i = 0; i < level.enemies; ++i) {
             sheep += level.threats[i].type == FoeType::Sheep;
+            most += offspring(level.threats[i].type);
+        }
+        // Leave room for every shard, and for the blast of the last one to split.
+        if (most >= maxFoes)
+            return false;
         // Leave a slot for every zombie, bitten calf and recent burst.
         if (level.horde && level.enemies + maxCrowd + level.calves > maxFoes)
             return false;
@@ -147,20 +152,42 @@ int Game::enemies() const {
         n += f.alive;
     return n;
 }
-void Game::raise(Point pos, FoeType type) {
+Foe *Game::spawn(Point pos, FoeType type) {
     // Reuse a slot, preferably one whose last blast has finished.
     Foe *slot = nullptr;
     for (auto &f : foes)
         if (!f.alive && (!slot || blasts[&f - foes].age > blasts[slot - foes].age))
             slot = &f;
     if (!slot)
-        return;
+        return nullptr;
     blasts[slot - foes] = {};
     *slot = {pos, {}, type, true};
     slot->health = fullHealth(type);
-    slot->rising = riseTicks;
-    slot->gait = next(random);
-    sounds |= Earth;
+    return slot;
+}
+void Game::raise(Point pos, FoeType type) {
+    if (Foe *foe = spawn(pos, type)) {
+        foe->rising = riseTicks;
+        foe->gait = next(random);
+        sounds |= Earth;
+    }
+}
+// Each piece starts exactly where it was in the triangle, then flies outwards.
+void Game::split(const Foe &foe) {
+    constexpr int partSpeed = 48;
+    const bool whole = foe.type == FoeType::Triangle;
+    const Point centre = foe.pos;
+    const unsigned gait = foe.gait;
+    for (Point corner : corners) {
+        const int offset = whole ? 8 : 4;
+        Foe *piece = spawn(centre + at(corner.x * offset, corner.y * offset),
+                           whole ? FoeType::Fragment : FoeType::Shard);
+        if (!piece)
+            return;
+        piece->velocity = motion(at(32 * corner.x, 32 * corner.y), partSpeed);
+        piece->rising = partTicks;
+        piece->gait = gait;
+    }
 }
 // Come up near all four fences in turn, clear of Mr Cow and the calves.
 void Game::raiseWave() {

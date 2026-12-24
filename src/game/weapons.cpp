@@ -95,14 +95,18 @@ void Game::destroy(Foe &f, unsigned cues) {
     blasts[&f - foes] = {f.pos, 0};
     f.alive = false;
     score += f.type == FoeType::Mandelbrot                        ? 500
-             : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? 50
-             : f.type == FoeType::Snake                           ? 200
+             : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
+                       f.type == FoeType::Shard
+                 ? 50
+             : f.type == FoeType::Snake || f.type == FoeType::Triangle ? 200
              : f.type == FoeType::Dog || f.type == FoeType::Sheep ||
                        f.type == FoeType::Can
                  ? 150
                  : 100;
     if (f.type == FoeType::Sheep)
         explode(f.pos);
+    if (splits(f.type))
+        split(f);
 }
 
 void Game::explode(Point centre) {

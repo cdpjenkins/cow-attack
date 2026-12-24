@@ -156,6 +156,38 @@ void moveZombie(Foe &f, Game &game) {
     f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
     f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
 }
+// Glide towards whichever corner leads closest to Mr Cow, pause, then choose
+// again. Uneven glides keep the pieces of one triangle from moving in step.
+void moveTriangle(Foe &f, Game &game) {
+    constexpr int pause = 6;
+    const bool whole = f.type == FoeType::Triangle, shard = f.type == FoeType::Shard;
+    const int speed = whole ? 20 : shard ? 48 : 32, glide = whole ? 24 : shard ? 14 : 18;
+    const int size = radius(f.type);
+    auto inside = [&](Point p) {
+        return Point{clamp(p.x, size * scale, (width - size) * scale),
+                     clamp(p.y, size * scale, (height - size) * scale)};
+    };
+    ++f.gait;
+    if (f.rising) {
+        --f.rising;
+        f.pos = inside(f.pos + f.velocity);
+        return;
+    }
+    if (!f.wanderTicks) {
+        f.wanderTicks = pause + glide + next(game.random) % 6;
+        int best = 0x7fffffff;
+        for (Point corner : corners) {
+            Point step = motion(at(32 * corner.x, 32 * corner.y), speed);
+            int distance = square(inside(f.pos + Point{step.x * glide, step.y * glide}) - game.player);
+            if (distance < best) {
+                best = distance;
+                f.velocity = step;
+            }
+        }
+    }
+    if (--f.wanderTicks >= pause)
+        f.pos = inside(f.pos + f.velocity);
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -169,6 +201,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Can) {
         moveCan(f, game);
+        return;
+    }
+    if (sierpinski(f.type)) {
+        moveTriangle(f, game);
         return;
     }
     if (f.rising) {

@@ -3,7 +3,14 @@
 namespace cow {
 constexpr int body = 6, bigBody = 8;
 constexpr int rollSpeed = 36, launchSpeed = 160;
-constexpr int radius(FoeType type) { return type == FoeType::Mandelbrot ? 12 : type == FoeType::ZombieCalf ? 4 : body; }
+constexpr int radius(FoeType type) {
+    return type == FoeType::Mandelbrot || type == FoeType::Triangle ? 12
+           : type == FoeType::Fragment                              ? 7
+           : type == FoeType::ZombieCalf || type == FoeType::Shard  ? 4
+                                                                    : body;
+}
+// The corners of a triangle, where its pieces lie and the only ways it can go.
+constexpr Point corners[] = {{0, -1}, {-1, 1}, {1, 1}};
 void moveFoe(Foe &f, Game &game);
 inline uint32_t next(uint32_t &state) {
     state = state * 1664525u + 1013904223u;

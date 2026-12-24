@@ -23,11 +23,21 @@ struct Calf {
     int turns;
     bool alive;
 };
-enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf };
+enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
+                     Triangle, Fragment, Shard };
+// A Sierpinski triangle falls apart into the three smaller ones it is made of.
+constexpr bool sierpinski(FoeType type) { return type >= FoeType::Triangle; }
+constexpr bool splits(FoeType type) {
+    return type == FoeType::Triangle || type == FoeType::Fragment;
+}
+// The most foes that one can turn into.
+constexpr int offspring(FoeType type) {
+    return type == FoeType::Triangle ? 9 : type == FoeType::Fragment ? 3 : 1;
+}
 constexpr int fullHealth(FoeType type) {
     return type == FoeType::Mandelbrot ? 24
-           : type == FoeType::Sheep    ? 3
-           : type == FoeType::Zombie   ? 2
+           : type == FoeType::Sheep || type == FoeType::Triangle  ? 3
+           : type == FoeType::Zombie || type == FoeType::Fragment ? 2
                                        : 1;
 }
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
@@ -55,8 +65,9 @@ struct Foe {
     int health = 1;
     unsigned hurt = UINT32_MAX; // Ticks since a hit it survived
     Can can{};
-    int rising = 0; // Ticks until a zombie is out of the ground
-    // Nothing can touch a zombie, or be touched by it, until then.
+    // Ticks until a zombie is out of the ground or a piece has flown clear of its
+    // triangle. Nothing can touch it, or be touched by it, until then.
+    int rising = 0;
     bool solid() const { return alive && !rising; }
 };
 enum class Weapon { Plasma, Laser, Count };
@@ -95,6 +106,7 @@ struct Shrapnel {
 // Zombies climb out of the ground in waves. No more than a crowd are about at
 // once, not counting calves that have joined them.
 constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 16;
+constexpr int partTicks = 8; // While the pieces of a triangle fly apart
 constexpr int calfEffectTicks = 15;
 struct Effect {
     Point pos;
@@ -161,6 +173,8 @@ struct Game {
     void damage(Foe &foe, int amount, Point direction);
     void destroy(Foe &foe, unsigned cues);
     void moveCans();
+    Foe *spawn(Point pos, FoeType type);
+    void split(const Foe &foe);
     void raise(Point pos, FoeType type);
     void raiseWave();
     void explode(Point centre);

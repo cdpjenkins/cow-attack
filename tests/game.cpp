@@ -691,6 +691,132 @@ static void checkZombies() {
     CHECK(g.phase == Phase::Ready && g.buried == 30 && g.enemies() == 31);
 }
 
+static int count(const Game &g, FoeType type) {
+    int n = 0;
+    for (auto &f : g.foes)
+        n += f.alive && f.type == type;
+    return n;
+}
+static void checkTriangles() {
+    // It only ever goes towards one of its corners, and gets to Mr Cow in the end.
+    for (auto type : {FoeType::Triangle, FoeType::Fragment, FoeType::Shard})
+        for (Point offset : {at(100, 0), at(-90, 50), at(0, -80), at(5, 80)}) {
+            Game g = zombieAt(offset, type);
+            auto &f = g.foes[0];
+            for (auto &c : g.calves)
+                c.pos = at(20, 20);
+            int still = 0, ticks = 0;
+            Point last = f.pos;
+            while (g.lives == 3 && ticks++ < 60 * hz) {
+                g.tick({});
+                if (g.lives < 3)
+                    break;
+                Point step = f.pos - last;
+                last = f.pos;
+                still += !step.x && !step.y;
+                CHECK(step.y <= 0 ? !step.x : step.x == step.y || step.x == -step.y);
+                CHECK(square(step) < square(at(2, 0)));
+            }
+            CHECK(g.lives == 2 && still > 0);
+        }
+
+    // Three pieces take its place without moving, and cannot touch anything yet.
+    Game g = zombieAt(at(60, 0), FoeType::Triangle);
+    auto &whole = g.foes[0];
+    for (int hit = 0; hit < 3; ++hit) {
+        CHECK(whole.alive && !g.score);
+        g.shots[0] = {whole.pos, at(1, 0), true};
+        g.tick({});
+    }
+    Point centre = whole.pos;
+    CHECK(!whole.alive && g.score == 200 && !g.blasts[0].age && g.enemies() == 3);
+    int found = 0;
+    for (auto &f : g.foes)
+        if (f.alive) {
+            CHECK(f.type == FoeType::Fragment && f.health == 2 && !f.solid());
+            Point d = (f.pos - centre).pixels();
+            CHECK((!d.x && d.y == -8) || ((d.x == 8 || d.x == -8) && d.y == 8));
+            ++found;
+        }
+    CHECK(found == 3);
+    // Mr Cow can stand among them, but only until they have flown apart.
+    g.player = centre;
+    for (int i = 1; i < partTicks; ++i) {
+        g.tick({});
+        CHECK(g.lives == 3 && g.enemies() == 3 && !g.foes[1].solid());
+    }
+    g.tick({});
+    for (auto &f : g.foes)
+        CHECK(!f.alive || (f.solid() && !touches(f.pos, centre, 14)));
+    CHECK(g.lives == 3);
+
+    // One laser pulse, however strong, only takes off one generation.
+    g = zombieAt(at(40, 0), FoeType::Triangle);
+    g.arsenal.selected = Weapon::Laser;
+    g.tea = teaTicks;
+    g.tick({.aim = at(300, 92), .fire = true});
+    CHECK(count(g, FoeType::Fragment) == 3 && g.enemies() == 3);
+    // Nor does a can take off more, or burst.
+    g = zombieAt(at(60, 0), FoeType::Fragment);
+    g.foes[1] = {g.foes[0].pos, at(1, 0), FoeType::Can, true};
+    g.foes[1].can = {CanState::Launched, 0};
+    g.tick({});
+    CHECK(count(g, FoeType::Shard) == 3 && g.foes[1].alive && g.score == 100);
+    // Several pieces of shrapnel at once are no different.
+    g = zombieAt(at(60, 0), FoeType::Triangle);
+    for (int i = 0; i < shrapnelPieces; ++i)
+        g.shrapnel[i] = {g.foes[0].pos, {}, 5};
+    g.tick({});
+    CHECK(count(g, FoeType::Fragment) == 3 && g.enemies() == 3);
+
+    // Two of them make 26 kills, never overflow and never leave the field.
+    for (uint32_t seed = 1; seed <= 40; ++seed) {
+        g = Game(seed);
+        g.tick({.enter = true});
+        for (auto &f : g.foes)
+            f.alive = false;
+        g.foes[0] = {at(12, 12), {}, FoeType::Triangle, true};
+        g.foes[1] = {at(308, 172), {}, FoeType::Triangle, true};
+        g.foes[0].health = g.foes[1].health = 3;
+        for (auto &c : g.calves)
+            c.alive = false;
+        g.lost = 1;
+        int most = 0;
+        for (int i = 0; i < 100 * hz && g.phase == Phase::Playing; ++i) {
+            g.safe = 2;
+            g.player = at(160, 92);
+            // Work through the biggest first, so that every shard is out at once.
+            Foe *target = nullptr;
+            for (auto &f : g.foes)
+                if (f.solid() && (!target || f.type < target->type))
+                    target = &f;
+            if (target && i % 5 == 0)
+                g.shots[0] = {target->pos, at(1, 0), true};
+            g.tick({});
+            most = g.enemies() > most ? g.enemies() : most;
+            // A piece that breaks off at a fence comes back over it on the next tick.
+            for (auto &f : g.foes)
+                if (f.alive && f.rising != partTicks) {
+                    int r = radius(f.type);
+                    CHECK(f.pos.x >= r * scale && f.pos.x <= (width - r) * scale);
+                    CHECK(f.pos.y >= r * scale && f.pos.y <= (height - r) * scale);
+                }
+        }
+        CHECK(g.phase == Phase::Clear && g.score == 1900 && most >= 15 && most <= 18);
+    }
+
+    // Every size is fatal to Mr Cow and to calves.
+    for (auto type : {FoeType::Triangle, FoeType::Fragment, FoeType::Shard}) {
+        g = zombieAt({}, type);
+        g.tick({});
+        CHECK(g.lives == 2);
+        g = zombieAt(at(80, 0), type);
+        g.calves[0].pos = g.foes[0].pos;
+        g.tick({});
+        CHECK(g.lost == 1);
+    }
+}
+
 static void checkMandelbrot() {
     Game g;
     g.level = Game::levelCount() - 1;
@@ -741,6 +867,7 @@ static void checkMandelbrot() {
 int main() {
     checkCan();
     checkZombies();
+    checkTriangles();
     checkMandelbrot();
     checkSheep();
     checkTea();
