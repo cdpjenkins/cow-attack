@@ -60,6 +60,7 @@ void play(uint16_t *memory, int rows) {
         int level, shots;
     } workloads[] = {{"Split Herd", 1, maxShots},
                      {"Grazing Dead", 7, 4}, // As many as one cannon can keep in flight
+                     {"Three Is a Herd", 8, 4},
                      {"Final Iteration", 9, maxShots}};
     constexpr int workloadCount = sizeof workloads / sizeof *workloads;
     uint32_t totals[workloadCount][3]{};
@@ -86,8 +87,8 @@ void play(uint16_t *memory, int rows) {
         if (time - next > 40)
             next = time;
 #ifdef COW_PROFILE
-        // Repeat one populated frame of Split Herd, a full crowd of zombies, then
-        // the last level with every projectile and explosions everywhere.
+        // Repeat one populated frame of Split Herd, a full crowd of zombies,
+        // every shard of two triangles, then the last level with every projectile and explosions everywhere.
         if (!start)
             start = time;
         game.level = workloads[workload].level;
@@ -102,7 +103,10 @@ void play(uint16_t *memory, int rows) {
                      i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie, true};
                 f.health = fullHealth(f.type);
             }
-        if (workload == 2) {
+        if (workload == 2)
+            for (int i = 0; i < 2 * offspring(FoeType::Triangle); ++i)
+                game.foes[i] = {at(20 + i % 6 * 55, 18 + i / 6 * 65), {}, FoeType::Shard, true};
+        if (workload == 3) {
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             for (int i = 0; i < maxShrapnel; ++i)
                 game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};

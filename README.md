@@ -4,7 +4,7 @@ Rescue the wandering calves and shoot every enemy. A dead calf costs you the per
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
 
-Walk over the pink laser in a flashing frame on levels 2, 3 or 5 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
+Walk over the pink laser in a flashing frame on levels 2, 3, 5 or 9 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
 
 In **Off the Lead**, three dogs chase five calves. A gold marker identifies a targeted calf. Get close to scare a dog away, but touching it costs a life. Each dog is worth 150 points. Dogs keep wandering after the last calf is gone, so finish the fight to advance.
 
@@ -18,7 +18,9 @@ In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the
 
 In **Night of the Grazing Dead**, thirty zombies climb out of the ground in waves and shamble towards Mr Cow. Each takes two plasma shots and is worth 50 points. The first shot makes it stagger back. Nothing can touch a zombie until it is out of the ground. A calf caught by a zombie comes back as a smaller, faster one, so rescue the calves early. A launched can bowls over any zombies in its path.
 
-In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage, and so does launching a can into it.
+In **Three Is a Herd**, two Sierpinski triangles glide after Mr Cow, always towards one of their own corners. Shoot one and it falls apart into the three smaller triangles it was made of. The pieces cannot hurt anything until they have flown apart. The largest takes three plasma shots and is worth 200 points, the middle size two for 100, and a shard one for 50. A whole triangle makes 13 kills and 950 points. Finish one before starting the other, and use the laser on a row of shards.
+
+In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage, and so does launching a can into it. A medium Sierpinski triangle keeps it company.
 
 Baa Baa Boom, Night of the Grazing Dead and Final Iteration have a **cup of tea**. For eight seconds, Mr Cow grows, walks 30% faster and does double damage. If anything hits him while he is big, he loses the tea instead of a life, then blinks for a moment while nothing can hurt him. The bar beneath him shows how long is left.
 
@@ -28,7 +30,7 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Zombies groan as each wave breaks through the earth, and squelch when they fall. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
@@ -47,7 +49,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
-Pass `--level N` to start on a specific level (1–9). For example, start on Off the Lead with either command below.
+Pass `--level N` to start on a specific level (1–10). For example, start on Off the Lead with either command below.
 
 ```sh
 ./build/cow_attack --level 3
@@ -100,7 +102,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all nine levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 151 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all ten levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 151 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

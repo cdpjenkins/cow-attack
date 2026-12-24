@@ -19,6 +19,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Zombie | 14 × 14 | Green head and outstretched arms, torn blue shirt. Four shambling frames and a red hit flash per heading. Six frames climbing out of the earth and a six-frame splat. |
 | Zombie calf | 8 × 8 | The calf in rotten green with a bloody muzzle |
 | Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
+| Sierpinski triangles | 32 × 32, 16 × 16 and 8 × 8 | Blue glass, computed from Pascal's triangle. Every size repeats the same 8 × 8 shard, so a triangle matches the pieces that replace it exactly. Four frames move a glint and a fifth is the hit flash. A six-frame shatter. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
@@ -75,12 +76,12 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
 - **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the pasture.
-- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 73 entries and rejects artwork with more than 256.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 78 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
 The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.
 
-`tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet. `tools/mandelbrot.py` computes the RGBA sheet for the Mandelbrot monster.
+`tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet. `tools/mandelbrot.py` computes the RGBA sheet for the Mandelbrot monster, and `tools/sierpinski.py` the sheets for the triangles.
 
 Bitplane sprites are at most 32 pixels wide, stored as one or two 16-pixel strips. Each row of a strip stores a mask word, then one word per plane, and is shifted into position when drawn. The renderer remembers which 16-pixel groups changed on each row and restores only those from a clean copy of the field.
 
@@ -170,6 +171,18 @@ The enemy pool grew from 8 to 24, which costs every level a little update time. 
 
 Setup and update took up to 13.20 ms on Night of the Grazing Dead and 13.75 ms on Final Iteration, so the busiest frames use about 32 ms of the 40 ms budget.
 
+#### Ten levels
+
+A fourth workload shows Three Is a Herd with all 18 shards, and Final Iteration gained a medium triangle. Every run presented 24.7–25.2 fps. Draw times are VGA / RGB.
+
+| Program | Bytes | Sprite data bytes | Split Herd | Grazing Dead | Three Is a Herd | Final Iteration |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| COW.PRG | 1,379,269 | 183,954 | 12.40 / 10.90 ms | 18.75 / 18.35 ms | 12.90 / 13.05 ms | 18.00 / 18.70 ms |
+| COW256.PRG | 1,453,949 | 265,716 | 11.20 / 11.05 ms | 16.80 / 16.60 ms | 12.65 / 13.50 ms | 17.80 / 18.40 ms |
+| COW16.PRG | 1,334,696 | 147,620 | 8.20 / 7.80 ms | 12.10 / 12.20 ms | 10.15 / 10.35 ms | 14.90 / 14.95 ms |
+
+Setup and update took up to 11.30 ms on Three Is a Herd and 14.25 ms on Final Iteration, so the busiest frames use about 33 ms of the 40 ms budget.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification
@@ -182,6 +195,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 48 320 × 200 screens exactly as they appear in Falcon memory. They cover all nine levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. The expected file sizes are 6,144,000, 3,072,000 and 1,536,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 12 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 54 320 × 200 screens exactly as they appear in Falcon memory. They cover all ten levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. The expected file sizes are 6,912,000, 3,456,000 and 1,728,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.
