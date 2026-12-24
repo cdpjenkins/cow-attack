@@ -72,7 +72,7 @@ The 16-colour sheets have an extra transparent entry, which leaves all 16 colour
 
 `tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet.
 
-Bitplane sprites are at most 16 pixels wide. Each row stores a mask word, then one word per plane, and is shifted into position when drawn. The renderer remembers which 16-pixel groups changed on each row and restores only those from a clean copy of the field.
+Bitplane sprites are at most 32 pixels wide, stored as one or two 16-pixel strips. Each row of a strip stores a mask word, then one word per plane, and is shifted into position when drawn. The renderer remembers which 16-pixel groups changed on each row and restores only those from a clean copy of the field.
 
 ### Measured formats and performance
 

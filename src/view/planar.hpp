@@ -149,26 +149,31 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
     if (a >= b || top >= bottom)
         return;
     touch(a, b, top + hud, bottom + hud);
-    // A shifted sprite can straddle two groups, either of which may be off
+    // Draw each 16-pixel strip in turn. A shifted strip can straddle two groups, either of which may be off
     // screen. The mask discards bits shifted across from the paired plane.
-    const int shift = x & 15, group = x >> 4;
-    const bool near = group >= 0, far = shift + frame.w > 16 && group + 1 < groups;
-    auto row = frame.rows + (top - y) * (planes + 1);
-    auto screen = pixels + (top + hud) * stride + group * planes;
-    for (int n = bottom - top; n; --n, screen += stride) {
-        const uint16_t mask = *row++;
-        const auto first = pairs(row), end = pairs(row += planes);
-        if (near) {
-            const uint32_t draw = both(mask >> shift);
-            auto to = pairs(screen);
-            for (auto from = first; from != end; ++to)
-                *to = (*to & ~draw) | (*from++ >> shift & draw);
-        }
-        if (far) {
-            const uint32_t draw = both(mask << (16 - shift));
-            auto to = pairs(screen + planes);
-            for (auto from = first; from != end; ++to)
-                *to = (*to & ~draw) | (*from++ << (16 - shift) & draw);
+    const int shift = x & 15;
+    int group = x >> 4;
+    auto strip = frame.rows + (top - y) * (planes + 1);
+    for (int left = frame.w; left > 0; left -= 16, ++group, strip += frame.h * (planes + 1)) {
+        const bool near = group >= 0 && group < groups;
+        const bool far = shift + least(left, 16) > 16 && group >= -1 && group + 1 < groups;
+        auto row = strip;
+        auto screen = pixels + (top + hud) * stride + group * planes;
+        for (int n = bottom - top; n; --n, screen += stride) {
+            const uint16_t mask = *row++;
+            const auto first = pairs(row), end = pairs(row += planes);
+            if (near) {
+                const uint32_t draw = both(mask >> shift);
+                auto to = pairs(screen);
+                for (auto from = first; from != end; ++to)
+                    *to = (*to & ~draw) | (*from++ >> shift & draw);
+            }
+            if (far) {
+                const uint32_t draw = both(mask << (16 - shift));
+                auto to = pairs(screen + planes);
+                for (auto from = first; from != end; ++to)
+                    *to = (*to & ~draw) | (*from++ << (16 - shift) & draw);
+            }
         }
     }
 }

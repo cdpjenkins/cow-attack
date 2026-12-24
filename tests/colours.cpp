@@ -30,8 +30,8 @@ template <int Colours> struct Planar {
     static void checkSprite(const Frame<Colours> &f) {
         auto &c = canvas[0];
         for (int y : {-20, -5, 0, 77, height - 3, height + 20})
-            for (int n = 0; n < 80; ++n) {
-                int x = n < 32 ? n - 16 : n < 48 ? 100 + n : width - 80 + n;
+            for (int n = 0; n < 108; ++n) {
+                int x = n < 52 ? n - 36 : n < 68 ? 100 + n : width - 104 + n;
                 c.init(screen[0]);
                 for (int i = 0; i < words; ++i)
                     screen[0][i] = i * 40503u >> 3;
@@ -43,11 +43,12 @@ template <int Colours> struct Planar {
                         int u = i - x + f.originX, v = j - hud - y + f.originY;
                         int expected = before[j * width + i];
                         if (j >= hud && u >= 0 && u < f.w && v >= 0 && v < f.h) {
-                            auto row = f.rows + v * (planes + 1);
-                            if (row[0] >> (15 - u) & 1) {
+                            auto row = f.rows + (u / 16 * f.h + v) * (planes + 1);
+                            int bit = 15 - u % 16;
+                            if (row[0] >> bit & 1) {
                                 expected = 0;
                                 for (int p = 0; p < planes; ++p)
-                                    expected |= (row[p + 1] >> (15 - u) & 1) << p;
+                                    expected |= (row[p + 1] >> bit & 1) << p;
                             }
                         }
                         CHECK(after[j * width + i] == expected);
@@ -100,6 +101,16 @@ template <int Colours> struct Planar {
         checkSprite(*art::calf.sample(5, 0));
         checkSprite(*art::bolt.sample(0, 0));
         checkSprite(*art::fixture.sample(1, 0));
+        // Noise covers every column of wide artwork, including a partial strip.
+        for (int w : {17, 27, 32}) {
+            static uint16_t noise[2 * 21 * (planes + 1)];
+            for (int i = 0; i < 2 * 21 * (planes + 1); ++i) {
+                noise[i] = (i + 1) * 40503u >> 5;
+                if (i >= 21 * (planes + 1)) // Nothing lies beyond the right edge.
+                    noise[i] &= 0xffff << (32 - w);
+            }
+            checkSprite({{13, 10, 0, 0, uint8_t(w), 21}, noise});
+        }
         checkBox();
         checkBuffers();
     }

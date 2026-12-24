@@ -185,15 +185,15 @@ def encode_runs(name, spec, frames, out):
 
 
 def encode_planes(planes, name, spec, frames, out):
-    """Store a mask word then one word per bitplane for every row."""
+    """Store 16-pixel strips, each with a mask and one word per bitplane for every row."""
     w, h = spec['size']
-    if w > 16:
-        raise ValueError(f'{name}: bitplane sprites are limited to 16 pixels wide')
+    if w > 32:
+        raise ValueError(f'{name}: bitplane sprites are limited to 32 pixels wide')
     entries, words = [], []
     for bitmap, placement in frames:
         place = ','.join(map(str, placement + [w, h]))
         entries.append(f'{{{{{place}}},{name}_rows+{len(words)}}}')
-        for line in bitmap:
+        for line in (line[left:left+16] for left in range(0, w, 16) for line in bitmap):
             words.append(sum(0x8000 >> x for x, c in enumerate(line) if c is not None))
             for p in range(planes):
                 words.append(sum(0x8000 >> x for x, c in enumerate(line)

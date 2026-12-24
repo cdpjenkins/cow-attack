@@ -50,8 +50,12 @@ class ConverterTest(unittest.TestCase):
         out = []
         sprites.encode_planes(2, 'dot', {'size': [4, 1]}, [([[1, None, 0, 3]], [0] * 4)], out)
         self.assertIn('{0xb000,0x9000,0x1000}', out[0])
-        with self.assertRaisesRegex(ValueError, '16 pixels'):
-            sprites.encode_planes(2, 'wide', {'size': [17, 1]}, [], out)
+        # Wider artwork is split into strips, each covering every row.
+        rows = [[1] + [None] * 15 + [2], [None] * 16 + [3]]
+        sprites.encode_planes(2, 'wide', {'size': [17, 2]}, [(rows, [0] * 4)], out)
+        self.assertIn('{0x8000,0x8000,0x0,0x0,0x0,0x0,0x8000,0x0,0x8000,0x8000,0x8000,0x8000}', out[1])
+        with self.assertRaisesRegex(ValueError, '32 pixels'):
+            sprites.encode_planes(2, 'huge', {'size': [33, 1]}, [], out)
 
     def test_sixteen_colours(self):
         folder = root / 'assets' / 'sprites'
