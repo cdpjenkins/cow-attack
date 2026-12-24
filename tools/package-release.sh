@@ -29,6 +29,8 @@ Walk over a laser to equip it. Space cycles through your guns.
 Plasma reaches 112 pixels. The laser pierces foes up to 96 pixels away.
 Touch calves to rescue them. Purple marks show Rustler targets.
 Shoot all enemies and rescue all survivors to finish a level.
+Shot sheep explode: keep your distance. Tea makes you faster and
+your weapons stronger for eight seconds.
 Save every calf for a 1000 point bonus. A hit costs a life and
 resets the current level and its points. You have three lives.
 

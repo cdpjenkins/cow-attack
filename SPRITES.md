@@ -14,7 +14,12 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
-| Larger enemy | 16 × 16 | Reserved for future designs |
+| Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
+| Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
+| Shrapnel | 4 × 4 | Two spinning gold and orange frames |
+| Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
+| Cup of tea | 14 × 14 | Three frames of rising steam |
+| Strong shot | 6 × 6 | Larger and gold, for shots fired after tea |
 | Plasma cannon | 16 × 16 | Visible cyan muzzle, independent of body facing |
 | Laser | 16 × 16 | Pink forked muzzle and white core. Use the same artwork in the flashing pickup frame and on the cow. |
 | Bullet | 4 × 4 | Bright against the pasture and enemy sprites |
@@ -65,12 +70,12 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
 - **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the pasture.
-- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 68 entries and rejects artwork with more than 256.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 73 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
 The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.
 
-`tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet.
+`tools/reduce.py` made the first version of the 16-colour sheets. It keeps existing files unless you pass `--force`, which discards any retouching. Add a file name to convert just that sheet. `tools/mandelbrot.py` computes the RGBA sheet for the Mandelbrot monster.
 
 Bitplane sprites are at most 32 pixels wide, stored as one or two 16-pixel strips. Each row of a strip stores a mask word, then one word per plane, and is shifted into position when drawn. The renderer remembers which 16-pixel groups changed on each row and restores only those from a clean copy of the field.
 
@@ -112,6 +117,18 @@ Setup and update took 3.95–4.95 ms. The game runs at 25 fps, so figures slight
 
 The first 256-colour version took 21 ms to draw. Restoring only the changed groups, copying with long moves instead of calling memcpy, and drawing planes in pairs halved that. Unrolling the plane loops was slower.
 
+#### Seven levels
+
+The Split Herd stress run again, then Final Iteration with the Mandelbrot monster, 16 shots, 32 pieces of shrapnel and two big explosions. Every run presented 24.8–25.2 fps.
+
+| Program | Bytes | Sprite data bytes | Split Herd draw, VGA / RGB | Final Iteration draw, VGA / RGB |
+| --- | ---: | ---: | ---: | ---: |
+| COW.PRG | 964,093 | 86,125 | 12.20 / 12.35 ms | 16.90 / 16.35 ms |
+| COW256.PRG | 989,334 | 115,848 | 10.70 / 10.90 ms | 17.30 / 17.40 ms |
+| COW16.PRG | 936,949 | 64,360 | 7.75 / 8.95 ms | 14.00 / 14.20 ms |
+
+Setup and update took up to 6.55 ms on Split Herd and 8.65 ms on Final Iteration, so the busiest frames use about 26 ms of the 40 ms budget.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification
@@ -124,6 +141,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 5 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 20 320 × 200 screens exactly as they appear in Falcon memory. They cover all five levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. The final three show laser collection, firing and switching back to plasma. The expected file sizes are 2,560,000, 1,280,000 and 640,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 8 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 34 320 × 200 screens exactly as they appear in Falcon memory. They cover all seven levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. The expected file sizes are 4,352,000, 2,176,000 and 1,088,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

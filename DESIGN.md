@@ -4,7 +4,7 @@ Game design and implementation plan · First playable release
 
 **Cow Attack** is a single-screen, top-down arcade shooter inspired by Jeff Minter’s *Llamatron*. Mr Cow, a mutant cow with a gun strapped to his back, can run towards one calf while firing across the field to protect another. That split between movement and aim is the heart of the game.
 
-The game delivers the same five playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
+The game delivers the same seven playable levels in C++ on SDL 3 desktops and on a native Atari Falcon. A player should be able to start, lose a life, retry, win or lose the run, and play again on either build.
 
 ## Playing a level
 
@@ -25,7 +25,7 @@ Mr Cow stays inside the field. Plasma shots travel in a straight line from the g
 
 Calves wander slowly and independently while play is active. Each calf picks a random direction at the start and a new one every 1–3 seconds. It turns back into the field at an edge. For the MVP, calves neither seek Mr Cow nor flee enemies.
 
-Touching one removes it from danger and awards points. An enemy touching a calf kills it and continues moving. Any live enemy touching Mr Cow costs one life. All enemy types die in one hit.
+Touching one removes it from danger and awards points. An enemy touching a calf kills it and continues moving. Any live enemy touching Mr Cow costs one life. Most enemies die in one hit. Exploding sheep have 3 health and the Mandelbrot monster 24. Both flash when hit and show a health bar once damaged.
 
 | Enemy | Behaviour | How to read it |
 | --- | --- | --- |
@@ -33,20 +33,26 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Rustler | Heads for the nearest exposed calf, then pursues Mr Cow once none remain. Break distance ties by spawn order. | Purple claw with a bright tip facing its target. A purple exclamation mark identifies the calf it is chasing, including on Ready. Intercept it or reach the calf first. |
 | Dog | Runs towards the nearest exposed calf at 35 pixels/s. Within 48 pixels of Mr Cow, flees at 65 pixels/s until more than 72 pixels away. Wanders randomly when no calves remain and still avoids Mr Cow. | A gold mark identifies its target. Move in to drive it away, but avoid contact. |
 | Snake | Wanders at 6 pixels/s. Locks onto the nearest calf or Mr Cow within 40 pixels, coils for 0.48 seconds, then lunges up to 48 pixels at 180 pixels/s through the original target position. | Dodge sideways when the marker flashes. One shot kills it in any state. |
+| Exploding sheep | Trots towards Mr Cow at 26 pixels/s, trampling calves in its path. Explodes when killed. | White fleece with a burning fuse. Shoot it from at least 55 pixels away. |
+| Mandelbrot monster | Creeps towards Mr Cow at 12 pixels/s, crushing calves in its path. Its contact radius is 12 pixels, twice that of other enemies. | A black Mandelbrot set with colour bands flowing outwards. Keep moving and keep firing. |
 
 A snake stops to eat for two seconds when it kills a calf during a strike. After a miss it rests for one second. Contact is lethal even while wandering, coiling, recovering or eating.
 
 The [arcade sprite system](SPRITES.md) draws Mr Cow as a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use the shared bitmap artwork on both targets.
+
+### Shrapnel
+
+A dying sheep throws eight pieces outwards at fixed 45° angles. They travel at 120 pixels/s for 48 pixels, taking 0.4 seconds, and have a contact radius of 1 pixel. Each piece stops at the first enemy, calf or Mr Cow it touches. It does 3 damage to an enemy, which kills anything but the Mandelbrot monster and sets off other sheep. Enemies killed this way score as usual. The field is not clear until all shrapnel has landed. The pool holds 32 pieces, so a level can have at most four sheep.
 
 ### Resolving a frame of play
 
 Run these steps once per simulation tick. On both platforms, use the same ordering for close calls.
 
 1. Read movement, aim and fire. Move Mr Cow and all exposed calves, spawn eligible shots, then move enemies towards their targets using the updated positions.
-2. Advance shots and test their paths against enemies. Remove defeated enemies before resolving contact. For overlapping hits use the first intersection, then spawn order.
-3. If a remaining enemy touches Mr Cow, resolve death immediately and stop the tick. Death takes priority over a level clear.
-4. Rescue calves touching Mr Cow, then remove calves touching enemies. Mr Cow wins a simultaneous rescue. Each calf can be counted only once.
-5. Clear the level when **no enemies and no exposed calves remain**. If enemies die first, collect the remaining calves. If the last calf is lost, finish the fight. Even a level with no survivors can be cleared.
+2. Advance shots and test their paths against enemies. Then move shrapnel and test it against enemies. Remove defeated enemies before resolving contact. For overlapping hits use the first intersection, then spawn order.
+3. If a remaining enemy or a piece of shrapnel touches Mr Cow, resolve death immediately and stop the tick. Death takes priority over a level clear.
+4. Rescue calves touching Mr Cow, then remove calves touching enemies or shrapnel. Mr Cow wins a simultaneous rescue. Each calf can be counted only once.
+5. Clear the level when **no enemies, no exposed calves and no flying shrapnel remain**. If enemies die first, collect the remaining calves. If the last calf is lost, finish the fight. Even a level with no survivors can be cleared.
 
 Use circular contact areas for actors. Actors can pass through each other. Keep the invariant `saved + lost + exposed = starting calves` throughout each attempt.
 
@@ -54,16 +60,20 @@ Use circular contact areas for actors. Actors can pass through each other. Keep 
 
 Each run starts with plasma. Before obtaining the laser, Mr Cow can find one at (196,92) on Split Herd, (116,92) on Off the Lead and (200,92) on Lunch Break. Contact within 12 pixels collects and equips it. Keep the inventory and selected weapon on retries and level changes. Hide pickups for owned weapons. Switching preserves the current cooldown and any shots in flight.
 
-| Weapon | Range | Interval | Hit rule |
-| --- | --- | --- | --- |
-| Plasma | 112 px | 5 ticks | A bolt travels at 200 px/s and hits only the first foe. |
-| Laser | 96 px | 10 ticks | Each pulse hits every intersecting foe immediately. Its pink and white glow lasts three ticks and deals damage only on the first. |
+| Weapon | Range | Interval | Damage | Hit rule |
+| --- | --- | --- | --- | --- |
+| Plasma | 112 px | 5 ticks | 1 | A bolt travels at 200 px/s and hits only the first foe. |
+| Laser | 96 px | 10 ticks | 2 | Each pulse hits every intersecting foe immediately. Its pink and white glow lasts three ticks and deals damage only on the first. |
 
 Both guns ignore calves. To add a gun, extend the Weapon enum before Count, add its firing behaviour in src/game/weapons.cpp, register its sprite in weaponSprite and add its sound cue. The inventory and cycling code use the enum order.
 
+### Tea
+
+A cup waits at (124,92) on Baa Baa Boom and (200,92) on Final Iteration. Contact within 12 pixels drinks it. For 200 ticks, Mr Cow walks at 104 pixels/s and both weapons do double damage. Shots keep the strength they were fired with and look gold. A gold bar beneath Mr Cow drains and blinks for the last two seconds. Death or finishing the level ends the effect. The cup returns on a retry.
+
 ### Sound cues
 
-Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
+Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill, and a longer, deeper one marks a sheep or the Mandelbrot monster. A hit that an enemy survives makes a dull thud. Drinking tea makes a slurp. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
 
 ### Grazing
 
@@ -75,7 +85,7 @@ The first bite spends the tuft for this run, including retries. An untouched tuf
 
 The following values and retry rules are proposed playtest defaults.
 
-- Start a run with three lives and zero points. Snakes are worth 200 points, dogs 150 points, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
+- Start a run with three lives and zero points. The Mandelbrot monster is worth 500 points, snakes 200, dogs and exploding sheep 150, other enemies 100 and rescues 250. A lost calf earns nothing and costs no life.
 - Award 1,000 extra points once on clear if every starting calf was saved. Show the rescue tally and bonus on the clear screen.
 - Display points as earned. On death, subtract one life and roll the score back to the level-entry total to prevent farming retries. Restore the original layout, calves, enemies and gun cooldown, remove all shots and return to Ready. At zero lives show Game Over instead.
 - Carry score and remaining lives into the next level. Clearing the last level shows Victory and the final score. Require a fresh Enter press for each transition.
@@ -86,17 +96,19 @@ For example, clearing level one with three kills and two of three calves saved e
 
 Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 playfield. Coordinates below are actor centres measured from the playfield’s top left. Keep starting positions fixed for reproducible testing.
 
-| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None |
-| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None |
-| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None |
-| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (122,92), (18,48), (302,48), (44,155), (276,155) |
-| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None |
+| Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes | Sheep | Mandelbrot |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None | None | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None | None | None |
+| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None | None | None |
+| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (122,92), (18,48), (302,48), (44,155), (276,155) | None | None |
+| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None | None | None |
+| 6 · Baa Baa Boom | (160,92) | (56,96), (112,150), (160,30), (264,48), (262,112) | None | None | None | None | (20,14), (48,14), (302,168), (18,168) | None |
+| 7 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. Lunch Break gives players a choice between grazing and racing to the western calf. A perfect five-level run scores 12,100 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass opens with a snake close enough to teach the player to dodge immediately. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Final Iteration ends the game with the Mandelbrot monster and two sheep that can be used against it. A perfect seven-level run scores 17,750 points.
 
-Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 24 for Rustlers and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
+Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 26 for sheep, 24 for Rustlers, 12 for the Mandelbrot monster and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 12 for the Mandelbrot monster, 4 for calves and 1 for shots. Keep these values in a single shared tuning table.
 
 ## Engineering design
 
@@ -114,7 +126,7 @@ Keep calf movement in a separate shared function so future behaviours can replac
 
 Each platform supplies a movement vector, logical crosshair coordinates, fire state and button edges. Preserve short clicks between ticks. Clamp the crosshair to the field and hide the system pointer during play. On Falcon, accumulate mouse deltas if the input interface supplies relative movement.
 
-Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 8 enemies, 8 calves and 16 shots. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
+Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 8 enemies, 8 calves, 16 shots and 32 pieces of shrapnel. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
 
 ### Graphics modes
 
@@ -144,7 +156,7 @@ See [README.md](README.md) for build instructions and measured results. The rema
 - [x] **4. Make outcomes readable.** Shared sprites, HUD, Rustler target warnings and rescue and loss markers are implemented. The HUD prompts the player to rescue or shoot when only one objective remains. Results show saved and lost calves and explain the perfect rescue bonus.
   - [ ] Validate readability with a new player on both layouts using the playtest below.
 - [x] **5. Verify and package.** Tuned both layouts, ran the automated release checks, profiled VGA and RGB in Hatari and verified the macOS and Falcon archives. See the [release record](README.md#original-mvp-test-record-before-bitmap-sprites).
-  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play all five levels with simultaneous keyboard and mouse input.
+  - [ ] Check responsiveness and timing on a physical Falcon030. Measure with PROFILE.PRG and play all seven levels with simultaneous keyboard and mouse input.
 
 ### First-time player check
 
@@ -171,4 +183,4 @@ Let a new player try both layouts using only the on-screen instructions. Record 
 | Replay identical seeds and tick inputs on both builds | Positions, shot hits, calf counts, lives, score and transitions agree at checkpoints. |
 | Finish a run and quit on each platform | Victory and game over both allow replay. Quitting restores the host environment. |
 
-The first playtest should answer whether protecting distant calves while moving feels rewarding, whether Rustlers give enough warning and whether aiming feels precise on Falcon. Defer power-ups, extra enemies, procedural levels, persistent scores and elaborate visual effects until that loop works.
+The first playtest should answer whether protecting distant calves while moving feels rewarding, whether Rustlers give enough warning and whether aiming feels precise on Falcon. Defer procedural levels, persistent scores and elaborate visual effects until that loop works.
