@@ -99,14 +99,18 @@ struct Treat {
     Point pos{};
     bool available = false;
 };
-constexpr int teaTicks = 8 * hz;
+// Tea makes Mr Cow bigger. The first hit costs him the tea instead of a life
+// and then nothing can touch him for a moment.
+constexpr int teaTicks = 8 * hz, safeTicks = hz;
+constexpr unsigned resizeTicks = hz / 2; // Flicker between sizes
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
     Arsenal arsenal{};
     Pickup pickup{};
     Beam beam{};
     Treat grass{}, cup{};
-    int grazing = 0, tea = 0; // Ticks left
+    int grazing = 0, tea = 0, safe = 0; // Ticks left
+    unsigned resized = UINT32_MAX;       // Ticks since Mr Cow grew or shrank
     VisualEvent extraLife{};
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
@@ -127,11 +131,13 @@ struct Game {
     static int levelCount();
     void tick(Input input);
     const Calf *targetCalf(const Foe &foe) const;
+    int girth() const; // Mr Cow's collision radius
     int enemies() const;
     int exposed() const;
     void load();
 
   private:
+    void resize(unsigned cues);
     void fire();
     void resolveShots();
     void damage(Foe &foe, int amount);

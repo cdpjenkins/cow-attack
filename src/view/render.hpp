@@ -59,11 +59,12 @@ template <int Colours> void Canvas<Colours>::drawSnake(const Foe &foe) {
         sprite(*frame, foe.pos.pixels());
 }
 
-template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon) {
-    static constexpr const Clip<Frame<Colours>> *guns[] = {&Art<Colours>::plasma,
-                                                           &Art<Colours>::laser};
+template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
+    using art = Art<Colours>;
+    static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
+                                                              {&art::laser, &art::big_laser}};
     static_assert(sizeof guns / sizeof *guns == weaponCount);
-    return *guns[int(weapon)];
+    return *guns[int(weapon)][big];
 }
 
 template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
@@ -179,7 +180,11 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     if (impact) {
         sprite(*impact, g.death.pos.pixels());
     } else {
-        const auto &pose = g.walking ? art::walk : art::idle;
+        // Flicker between the old and new sizes, ending on the new one.
+        bool resizing = g.resized < resizeTicks;
+        bool big = (g.tea > 0) != (resizing && g.resized / 2 % 2);
+        const auto &pose = g.walking ? (big ? art::big_walk : art::walk)
+                                     : (big ? art::big_idle : art::idle);
         auto body = pose.sample(heading(g.facing, 8), g.poseAge);
         Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
         Point pos = g.player.pixels();
@@ -193,13 +198,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             sprite(*art::grass.sample(0, g.fieldAge), tuft);
             bar(tuft.x, tuft.y - 16, 16, hz - g.grazing, hz, Ink::Mint);
         }
-        auto muzzle = drawRider(*this, pos, *body, weaponSprite<Colours>(g.arsenal.selected), aim);
-        if (auto flash = art::flash.sample(0, g.flashAge))
-            sprite(*flash, muzzle);
+        // Then blink until he can be hurt again.
+        bool hidden = g.phase == Phase::Playing && g.safe && !resizing && g.safe % 4 < 2;
+        if (!hidden) {
+            const auto &gun = weaponSprite<Colours>(g.arsenal.selected, big);
+            auto muzzle = drawRider(*this, pos, *body, gun, aim);
+            if (auto flash = art::flash.sample(0, g.flashAge))
+                sprite(*flash, muzzle);
+        }
         // Blink for the last two seconds of the tea.
         if (g.tea) {
             bool shown = g.tea > 2 * hz || g.tea % 8 >= 4;
-            bar(pos.x, pos.y + (pos.y < height - 16 ? 10 : -14), 16, shown ? g.tea : 0, teaTicks,
+            bar(pos.x, pos.y + (pos.y < height - 20 ? 14 : -18), 16, shown ? g.tea : 0, teaTicks,
                 Ink::Gold);
         }
     }
@@ -260,7 +270,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         if (g.level == 0)
             text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", Ink::White);
         else if (g.cup.available)
-            text(76, 179, "DRINK THE TEA FOR SPEED AND STRONGER SHOTS", Ink::Gold);
+            text(78, 179, "DRINK THE TEA TO GROW AND SURVIVE ONE HIT", Ink::Gold);
         else if (g.pickup.available())
             text(76, 179, "TOUCH THE LASER   SPACE TO SWITCH WEAPONS", Ink::Gold);
         else if (g.arsenal.owned[int(Weapon::Laser)])

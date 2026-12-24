@@ -24,6 +24,8 @@ COMMON = {
 SHEETS = {
     'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'death.png': {}, 'explosion.png': {},
     'flash.png': {}, 'stampeder.png': {},
+    'cow_big.png': {}, 'plasma_big.png': {0x428e: 7, 0x8d17: 8},
+    'laser_big.png': {0xd8aa: 11, 0x96df: 7, 0xfb12: 12},
     'coil.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0x3aa4: 3, 0xf752: 8, 0xfd48: 9},
     'dog.png': {0x6206: 4, 0x4986: 4, 0x9b08: 5, 0xc679: 7, 0x93ae: 7, 0xfc12: 12},
     'fixture.png': {0xf800: 11, 0: 0, 0x07e0: 10, 0x001f: 1},

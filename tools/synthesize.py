@@ -150,6 +150,18 @@ def slurp():
     return render
 
 
+def stretch(start, stop, duration):
+    # A springy wobble that slides between two pitches as Mr Cow changes size.
+    def render(t, noise):
+        progress = t / duration
+        # Integral of a pitch that moves steadily from start to stop.
+        phase = tau * (start * t + (stop - start) * t * progress / 2)
+        wobble = 2.2 * sin(tau * 12.5 * t)
+        tone = sin(phase + wobble) + .4 * sin(2 * phase + wobble) + .15 * sin(3 * phase)
+        return tone * min(1, t * 60) * (1 - .5 * progress)
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -182,5 +194,7 @@ if __name__ == '__main__':
     save('bang', .72, bang())
     save('wound', .12, wound)
     save('slurp', .62, slurp())
+    save('grow', .52, stretch(150, 520, .52))
+    save('shrink', .46, stretch(480, 110, .46))
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 34 scenes covering every level, effect and weapon.
+// Show 38 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -108,5 +108,24 @@ template <typename Record> void showScenes(Record record) {
         if (i == 3 || i == 8 || i == 12)
             record(g);
     }
+    // Mr Cow grows, walks about with the laser, then shrinks when he is hit
+    g.level = 6;
+    g.load();
+    g.arsenal.owned[int(Weapon::Laser)] = true;
+    g.arsenal.selected = Weapon::Laser;
+    g.tick({.enter = true});
+    g.player = g.cup.pos;
+    for (int i = 0; i < 3; ++i)
+        g.tick({});
+    record(g);
+    for (int i = 0; i < 12; ++i)
+        g.tick({.dx = 1, .dy = -1, .aim = at(40, 60)});
+    record(g);
+    g.foes[1].pos = g.player + at(13, 0);
+    g.tick({});
+    record(g);
+    for (int i = 0; i < 14; ++i)
+        g.tick({.dx = -1});
+    record(g);
 }
 } // namespace cow

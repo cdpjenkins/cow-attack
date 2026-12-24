@@ -91,7 +91,7 @@ int main() {
     g.tick({});
     CHECK(g.sounds == GameOver);
 
-    for (unsigned cue = Moo; cue <= Bang; cue *= 2) {
+    for (unsigned cue = Moo; cue <= Shrink; cue *= 2) {
         Mixer mixer;
         mixer.trigger(cue);
         int last = 0;

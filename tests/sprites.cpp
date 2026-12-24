@@ -62,8 +62,8 @@ static void checkDirections() {
     c.init(screen[0]);
     Point centre{100, 100};
     for (int d = 0; d < 8; ++d) {
-        auto body = art::walk.sample(d, 0);
-        CHECK(body);
+        auto body = art::walk.sample(d, 0), big = art::big_walk.sample(d, 0);
+        CHECK(body && big && big->w == 24 && big->h == 24);
         for (int angle = 0; angle < 32; ++angle) {
             double radians = angle * 3.141592653589793 / 16;
             Point aim{int(2048 * std::sin(radians)), int(-2048 * std::cos(radians))};
@@ -72,6 +72,10 @@ static void checkDirections() {
                 CHECK(heading(aim, 8) == angle / 4);
             Point tip = drawRider(c, centre, *body, art::plasma, aim);
             CHECK(screen[0][(tip.y + hud) * width + tip.x] == 0xdfff);
+            tip = drawRider(c, centre, *big, art::big_plasma, aim);
+            CHECK(screen[0][(tip.y + hud) * width + tip.x] == 0xdfff);
+            tip = drawRider(c, centre, *big, art::big_laser, aim);
+            CHECK(screen[0][(tip.y + hud) * width + tip.x] == 0xfb12);
         }
     }
     // A different pivot and muzzle must work without changing the body.
@@ -125,6 +129,56 @@ static void checkHerd() {
         canvas[1].render(g);
         CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
     }
+}
+// He is big for as long as the tea lasts, flickers while changing size and
+// blinks while nothing can hurt him.
+static void checkSize() {
+    Game g;
+    g.tick({.enter = true});
+    auto pixels = [&] {
+        Game bare = g;
+        // Hide Mr Cow and the bar beneath him, but keep everything else.
+        bare.phase = Phase::Playing;
+        bare.tea = 0;
+        bare.resized = UINT32_MAX;
+        bare.safe = 1;
+        Game shown = g;
+        canvas[0].init(screen[0]);
+        canvas[1].init(screen[1]);
+        canvas[0].render(shown);
+        canvas[1].render(bare);
+        Point p = g.player.pixels();
+        int n = 0;
+        for (int y = p.y - 12; y < p.y + 12; ++y)
+            for (int x = p.x - 12; x < p.x + 12; ++x)
+                n += screen[0][(y + hud) * width + x] != screen[1][(y + hud) * width + x];
+        return n;
+    };
+    const int small = pixels();
+    g.tea = teaTicks;
+    const int large = pixels();
+    CHECK(small > 100 && large > 2 * small - 40);
+    int changes = 0;
+    for (unsigned age = 0; age < resizeTicks; ++age) {
+        g.resized = age;
+        changes += pixels() < large;
+    }
+    CHECK(changes == int(resizeTicks) / 2);
+    g.tea = 0;
+    g.resized = resizeTicks;
+    int hidden = 0;
+    for (g.safe = 1; g.safe <= 12; ++g.safe)
+        hidden += !pixels();
+    CHECK(hidden == 6);
+    // He must not vanish if the field is cleared in the middle of a blink.
+    g.safe = 1;
+    g.phase = Phase::Clear;
+    canvas[0].init(screen[0]);
+    canvas[1].init(screen[1]);
+    canvas[0].render(g);
+    g.safe = 0;
+    canvas[1].render(g);
+    CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
 }
 static void checkEffects() {
     Game g;
@@ -186,6 +240,7 @@ static void checkKeyed() {
 }
 int main() {
     checkKeyed();
+    checkSize();
     checkEffects();
     checkHerd();
     checkDirections();

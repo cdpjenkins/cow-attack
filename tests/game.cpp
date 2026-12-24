@@ -317,12 +317,56 @@ static void checkTea() {
     g.tick({});
     CHECK(!g.tea && g.shots[0].strong);
 
-    // Death ends the effect.
+    // Drinking makes him bigger until the tea runs out.
     g = playing();
-    g.tea = 50;
+    CHECK(g.girth() == 6 && g.resized == UINT32_MAX);
+    g.cup = {g.player, true};
+    g.tick({});
+    CHECK(g.girth() == 8 && !g.resized && (g.sounds & Grow));
+    g.foes[0].alive = g.foes[1].alive = g.foes[2].alive = false;
+    for (int i = 1; i < teaTicks; ++i) {
+        g.tick({.dx = -1});
+        CHECK(g.girth() == 8 && !(g.sounds & Shrink));
+    }
+    CHECK(g.player.x == 8 * scale);
+    g.tick({.dx = -1});
+    CHECK(g.girth() == 6 && !g.resized && g.sounds == Shrink && !g.safe && g.lives == 3);
+
+    // His larger body touches things sooner.
+    for (bool big : {false, true}) {
+        g = playing();
+        g.tea = big ? teaTicks : 0;
+        g.calves[0] = {g.player + at(11, 0), {}, 50, true};
+        g.tick({});
+        CHECK(g.saved == big);
+    }
+
+    // The first hit costs the tea, not a life. He then has a second to escape.
+    for (bool shrapnel : {false, true}) {
+        g = playing();
+        g.foes[1].alive = g.foes[2].alive = false;
+        g.tea = 50;
+        if (shrapnel) {
+            g.foes[0].alive = false;
+            g.shrapnel[0] = {g.player, {}, 40};
+        } else
+            g.foes[0].pos = g.player;
+        g.tick({});
+        CHECK(g.phase == Phase::Playing && g.lives == 3 && !g.tea && g.girth() == 6);
+        CHECK(!g.resized && (g.sounds & (Wound | Shrink)) == (Wound | Shrink));
+        for (int i = 1; i < safeTicks; ++i) {
+            g.tick({});
+            CHECK(g.lives == 3 && g.phase == Phase::Playing);
+        }
+        g.tick({});
+        CHECK(g.lives == 2 && g.phase == Phase::Ready && !g.safe && g.resized == UINT32_MAX);
+    }
+
+    // Without tea, a hit is still fatal.
+    g = playing();
     g.foes[0].pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Ready && !g.tea);
+    CHECK(g.phase == Phase::Ready && g.lives == 2);
 }
 
 // One sheep at the given offset from Mr Cow, about to be shot dead.

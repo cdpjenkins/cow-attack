@@ -87,7 +87,8 @@ void Game::load() {
     walking = false;
     poseAge = fieldAge = 0;
     death = {};
-    grazing = tea = 0;
+    grazing = tea = safe = 0;
+    resized = UINT32_MAX;
     extraLife = {};
     flashAge = UINT32_MAX;
     for (auto &burst : blasts)
@@ -112,6 +113,11 @@ void Game::load() {
         s = {};
     for (auto &e : effects)
         e = {};
+}
+int Game::girth() const { return tea ? bigBody : body; }
+void Game::resize(unsigned cues) {
+    resized = 0;
+    sounds |= cues;
 }
 int Game::enemies() const {
     int n = 0;
@@ -149,6 +155,8 @@ void Game::tick(Input in) {
     ++poseAge;
     death.advance();
     extraLife.advance();
+    if (resized != UINT32_MAX)
+        ++resized;
     if (flashAge != UINT32_MAX)
         ++flashAge;
     for (auto &burst : blasts)
@@ -184,8 +192,10 @@ void Game::tick(Input in) {
         sounds |= ExtraLife;
         extraLife = {player, 0};
     }
-    if (tea)
-        --tea;
+    if (safe)
+        --safe;
+    if (tea && --tea == 0)
+        resize(Shrink);
     if (grazing)
         in.dx = in.dy = 0;
     bool moving = in.dx || in.dy;
@@ -195,19 +205,19 @@ void Game::tick(Input in) {
     if (walking)
         facing = {in.dx, in.dy};
     player = player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk);
-    player.x = clamp(player.x, body * scale, (width - body) * scale);
-    player.y = clamp(player.y, body * scale, (height - body) * scale);
+    player.x = clamp(player.x, girth() * scale, (width - girth()) * scale);
+    player.y = clamp(player.y, girth() * scale, (height - girth()) * scale);
     if (in.cycle) {
         arsenal.cycle();
         flashAge = UINT32_MAX;
     }
-    if (pickup.available() && touches(player, pickup.pos, body + 6)) {
+    if (pickup.available() && touches(player, pickup.pos, girth() + 6)) {
         arsenal.owned[int(pickup.weapon)] = true;
         arsenal.selected = pickup.weapon;
         flashAge = UINT32_MAX;
         pickup = {};
     }
-    if (grass.available && lives < maxLives && touches(player, grass.pos, body + 5)) {
+    if (grass.available && lives < maxLives && touches(player, grass.pos, girth() + 5)) {
         grass.available = false;
         grazing = hz;
         sounds |= Chewing;
@@ -215,10 +225,10 @@ void Game::tick(Input in) {
         poseAge = 0;
         facing = grass.pos - player;
     }
-    if (cup.available && touches(player, cup.pos, body + 6)) {
+    if (cup.available && touches(player, cup.pos, girth() + 6)) {
         cup.available = false;
         tea = teaTicks;
-        sounds |= Slurp;
+        resize(Slurp | Grow);
     }
     for (auto &c : calves)
         if (c.alive)
@@ -237,10 +247,14 @@ void Game::tick(Input in) {
     moveShrapnel();
     bool struck = false;
     for (const auto &f : foes)
-        struck |= f.alive && touches(player, f.pos, body + radius(f.type));
+        struck |= f.alive && touches(player, f.pos, girth() + radius(f.type));
     for (const auto &piece : shrapnel)
-        struck |= piece.ticksLeft && touches(player, piece.pos, body + 1);
-    if (struck) {
+        struck |= piece.ticksLeft && touches(player, piece.pos, girth() + 1);
+    if (struck && tea) {
+        tea = 0;
+        safe = safeTicks;
+        resize(Wound | Shrink);
+    } else if (struck && !safe) {
         --lives;
         sounds = lives ? DeathCry : GameOver;
         Point impact = player;
@@ -263,7 +277,7 @@ void Game::tick(Input in) {
         Calf &c = calves[i];
         if (!c.alive)
             continue;
-        bool rescue = touches(player, c.pos, body + calfRadius);
+        bool rescue = touches(player, c.pos, girth() + calfRadius);
         bool trampled = false;
         for (auto &f : foes) {
             if (!f.alive || !touches(f.pos, c.pos, radius(f.type) + calfRadius))

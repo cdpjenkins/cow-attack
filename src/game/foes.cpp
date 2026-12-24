@@ -88,7 +88,7 @@ void moveDog(Foe &dog, Game &game) {
     if (dog.fleeing) {
         dog.wanderTicks = 0;
         // Contact after the player's step must still count. Shots resolve first.
-        if (touches(dog.pos, game.player, 2 * body)) {
+        if (touches(dog.pos, game.player, body + game.girth())) {
             dog.velocity = {};
             return;
         }

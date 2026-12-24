@@ -16,13 +16,13 @@ In **Baa Baa Boom**, four exploding sheep trot towards Mr Cow. Each takes three 
 
 In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage.
 
-Both levels have a **cup of tea**. For eight seconds, Mr Cow walks 30% faster and his weapons do double damage. The bar beneath him shows how long is left.
+Both levels have a **cup of tea**. For eight seconds, Mr Cow grows, walks 30% faster and does double damage. If anything hits him while he is big, he loses the tea instead of a life, then blinks for a moment while nothing can hurt him. The bar beneath him shows how long is left.
 
 The [sprite guide](SPRITES.md) covers the original South Devon artwork, animation manifest, editing workflow and Hatari measurements. Both builds generate the sprite tables automatically from [RGBA PNG sheets](assets/sprites/) using Python 3.8+ with only its standard library. The packaged game needs no external art files.
 
 ## Sound
 
-A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp means tea. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
+A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
 Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
