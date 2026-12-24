@@ -29,10 +29,15 @@ Walk over a laser to equip it. Space cycles through your guns.
 Plasma reaches 112 pixels. The laser pierces foes up to 96 pixels away.
 Touch calves to rescue them. Purple marks show Rustler targets.
 Shoot all enemies and rescue all survivors to finish a level.
-Shot sheep explode: keep your distance. Tea makes you faster and
-your weapons stronger for eight seconds.
-Save every calf for a 1000 point bonus. A hit costs a life and
+Shot sheep explode: keep your distance.
+Shot cans of fizzy pop take off the way you shot them and flatten
+anything in their path, including you.
+Zombies rise in waves and take two plasma shots each. Calves they
+catch come back as zombies.
+Tea makes you bigger, faster and stronger for eight seconds. A hit
+while you are big costs you the tea. Any other hit costs a life and
 resets the current level and its points. You have three lives.
+Save every calf for a 1000 point bonus.
 
 Copyright (C) 2026 Chris Jenkins. Free software under the GNU General
 Public License version 3, with no warranty. See LICENCE.TXT.
