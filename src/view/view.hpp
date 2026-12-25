@@ -9,6 +9,9 @@ enum class Ink : uint8_t {
     Panel, Pasture, Blade, White, Gold, Mint, Coral, Pink, Violet, Shadow, Glow, Count
 };
 
+// Two neighbouring words of a screen or of artwork, which are only word-aligned.
+typedef uint32_t __attribute__((may_alias, aligned(2))) Pair;
+
 constexpr int least(int a, int b) { return a < b ? a : b; }
 constexpr int most(int a, int b) { return a > b ? a : b; }
 

@@ -31,16 +31,36 @@ void Surface<65536>::text(int x, int y, const char *str, Ink ink, int size) {
                 box(x + b % 3 * size, y + b / 3 * size, size, size, ink);
     }
 }
+// Write two pixels at a time. The Falcon spends longer on the loop than on the
+// memory, so unroll it.
+static void fill(uint16_t *to, int count, uint16_t colour) {
+    const uint32_t both = uint32_t(colour) << 16 | colour;
+    auto pair = reinterpret_cast<Pair *>(to);
+    for (; count >= 16; count -= 16, pair += 8) {
+        pair[0] = both;
+        pair[1] = both;
+        pair[2] = both;
+        pair[3] = both;
+        pair[4] = both;
+        pair[5] = both;
+        pair[6] = both;
+        pair[7] = both;
+    }
+    for (; count >= 2; count -= 2)
+        *pair++ = both;
+    if (count)
+        *reinterpret_cast<uint16_t *>(pair) = colour;
+}
 void Surface<65536>::restore() {
     const uint16_t panel = value(Ink::Panel), grass = value(Ink::Pasture),
-                   light = value(Ink::Blade);
+                   light = value(Ink::Blade), rail = value(Ink::Mint);
     for (int y = 0; y < screenHeight; ++y) {
         if (left[y] >= right[y])
             continue;
         auto p = pixels + y * width;
-        for (int x = left[y]; x < right[y]; ++x)
-            p[x] = y < hud ? panel : grass;
-        if (y >= 24) {
+        const bool line = y == hud || y == screenHeight - 1;
+        fill(p + left[y], right[y] - left[y], y < hud ? panel : line ? rail : grass);
+        if (y >= 24 && !line) {
             int row = (y - 24) % 21;
             if (row < 4) {
                 int offset = 10 + ((y - row + 2) % 5) * 6;
@@ -54,7 +74,7 @@ void Surface<65536>::restore() {
                 }
             }
         }
-        if (y > 16 && y < 199) {
+        if (y > hud && !line) {
             if (left[y] == 0)
                 p[0] = light;
             if (right[y] == width)
@@ -62,8 +82,6 @@ void Surface<65536>::restore() {
         }
         clean(y);
     }
-    box(0, 16, 320, 1, Ink::Mint);
-    box(0, 199, 320, 1, Ink::Mint);
 }
 
 // Coordinates are relative to the playfield, excluding the HUD. Runs consume

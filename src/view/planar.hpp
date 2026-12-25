@@ -3,9 +3,7 @@
 #include "render.hpp"
 
 namespace cow {
-// Two neighbouring planes handled as one value. Screen rows and artwork are
-// only word-aligned.
-typedef uint32_t __attribute__((may_alias, aligned(2))) Pair;
+// Two neighbouring planes are handled as one Pair.
 inline const Pair *pairs(const uint16_t *words) { return reinterpret_cast<const Pair *>(words); }
 inline Pair *pairs(uint16_t *words) { return reinterpret_cast<Pair *>(words); }
 inline uint32_t both(uint16_t mask) { return uint32_t(mask) << 16 | mask; }

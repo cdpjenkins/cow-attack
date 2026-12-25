@@ -41,6 +41,41 @@ static void checkBlit() {
                 }
         }
 }
+// Whatever is drawn, restoring must leave a clean field.
+static void checkRestore() {
+    for (int i = 0; i < 2; ++i) {
+        canvas[i].init(screen[i]);
+        canvas[i].restore();
+    }
+    std::srand(1);
+    for (int n = 0; n < 2000; ++n) {
+        for (int i = std::rand() % 12; i > 0; --i) {
+            Point pos{std::rand() % 380 - 30, std::rand() % 240 - 30};
+            switch (std::rand() % 4) {
+            case 0:
+                canvas[0].sprite(*art::triangle.sample(0, i), pos);
+                break;
+            case 1:
+                canvas[0].sprite(*art::calf.sample(i % 8, 0), pos);
+                break;
+            case 2:
+                canvas[0].sprite(*art::zombie.sample(i % 8, i), pos);
+                break;
+            default:
+                canvas[0].Surface<65536>::box(pos.x, pos.y, std::rand() % 60, std::rand() % 12,
+                                              Ink::Gold);
+            }
+        }
+        canvas[0].restore();
+        CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
+        for (int y = 0; y < screenHeight; ++y)
+            CHECK(!canvas[0].Surface<65536>::touched(y));
+    }
+    // The lines around the field, its edges and the grass
+    auto pixel = [](int x, int y) { return screen[0][y * width + x]; };
+    CHECK(pixel(9, 16) == 0x67f5 && pixel(319, 199) == 0x67f5 && pixel(0, 15) == 0x08eb);
+    CHECK(pixel(0, 17) == 0x1acb && pixel(319, 198) == 0x1acb && pixel(1, 17) == 0x126b);
+}
 static void checkBuffers() {
     Game game;
     for (int i = 0; i < 2; ++i)
@@ -264,5 +299,6 @@ int main() {
     checkHerd();
     checkDirections();
     checkBlit();
+    checkRestore();
     checkBuffers();
 }
