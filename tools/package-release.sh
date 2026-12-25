@@ -6,22 +6,14 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 sh tools/package-macos.sh
 make -f Makefile.falcon
+make -f Makefile.ste
 programs="COW.PRG COW256.PRG COW16.PRG"
 
 mkdir -p build/release
 stage=$(mktemp -d build/.release.XXXXXXXX)
 trap 'rm -rf "$stage"' EXIT
-for program in $programs; do
-    cp "build-falcon/$program" "$stage/"
-done
 cp LICENCE "$stage/LICENCE.TXT"
-cat > "$stage/README.TXT" <<'TXT'
-COW ATTACK  /  ATARI FALCON030
-Run one of these from TOS or EmuTOS with a colour monitor and a mouse.
-  COW.PRG     True colour
-  COW256.PRG  256 colours
-  COW16.PRG   16 colours, STE low resolution. Needs a Falcon.
-Artwork and sound are embedded. Avoid MIDI use during play.
+cat > "$stage/controls" <<'TXT'
 
 Enter starts a level, advances or restarts. Escape quits.
 Move with WASD or arrows. Aim with the mouse and hold left to fire.
@@ -44,14 +36,44 @@ Copyright (C) 2026 Chris Jenkins. Free software under the GNU General
 Public License version 3, with no warranty. See LICENCE.TXT.
 Source: https://github.com/cdpjenkins/cow-attack
 TXT
-sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/README.TXT" "$stage/LICENCE.TXT"
-(cd "$stage" && zip -q Cow-Attack-Falcon.zip $programs README.TXT LICENCE.TXT)
+sed -i '' 's/$/'"$(printf '\r')"'/g' "$stage/LICENCE.TXT"
+
+# Zip some programs from a build directory, with a readme that starts with standard input.
+pack() {
+    zip=$1 folder=$2
+    shift 2
+    mkdir "$stage/$zip"
+    cat - "$stage/controls" | sed 's/$/'"$(printf '\r')"'/' > "$stage/$zip/README.TXT"
+    cp "$stage/LICENCE.TXT" "$stage/$zip/"
+    for program in "$@"; do
+        cp "$folder/$program" "$stage/$zip/"
+    done
+    (cd "$stage/$zip" && zip -q "../$zip.zip" "$@" README.TXT LICENCE.TXT)
+    for program in "$@"; do
+        unzip -p "$stage/$zip.zip" "$program" | cmp "$folder/$program" -
+    done
+}
+pack Cow-Attack-Falcon build-falcon $programs <<'TXT'
+COW ATTACK  /  ATARI FALCON030
+Run one of these from TOS or EmuTOS with a colour monitor and a mouse.
+  COW.PRG     True colour
+  COW256.PRG  256 colours
+  COW16.PRG   16 colours
+They all need a Falcon. There is a separate version for the STE.
+Artwork and sound are embedded. Avoid MIDI use during play.
+TXT
+pack Cow-Attack-STE build-ste COWSTE.PRG <<'TXT'
+COW ATTACK  /  ATARI STE
+Run COWSTE.PRG from TOS or EmuTOS with a colour monitor and a mouse.
+It needs an STE or Mega STE with at least 1 MB of memory. It uses the
+blitter and DMA sound, so it does not run on an ST.
+The screen stays black for a few seconds at the start, and crowded
+scenes are slow. It has been tested in an emulator only.
+Artwork and sound are embedded. Avoid MIDI use during play.
+TXT
+
 ditto -c -k --keepParent "build/Cow Attack.app" "$stage/Cow-Attack-macOS.zip"
 ditto -x -k "$stage/Cow-Attack-macOS.zip" "$stage/test"
 codesign --verify --deep --strict "$stage/test/Cow Attack.app"
 SDL_AUDIO_DRIVER=dummy SDL_VIDEODRIVER=dummy "$stage/test/Cow Attack.app/Contents/MacOS/cow_attack" --smoke
-for program in $programs; do
-    unzip -p "$stage/Cow-Attack-Falcon.zip" "$program" > "$stage/test/$program"
-    cmp "build-falcon/$program" "$stage/test/$program"
-done
 mv "$stage"/*.zip build/release/

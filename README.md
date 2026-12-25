@@ -118,12 +118,13 @@ These totals began at 61, 127, 158, 112 and 110 ms. Wave Rising is a single tick
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
 - **Sound:** the mixer adds up to four voices at once and uses the CPU's overflow flag to limit the result.
 
-## Packaging both builds
+## Packaging every build
 
-On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds both targets, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Falcon executable matches the build.
+On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds the desktop, Falcon and STE programs, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Atari programs match the builds.
 
 - Unzip `build/release/Cow-Attack-macOS.zip` and open **Cow Attack.app** in Finder. The local package is built for the host architecture and ad hoc signed. It has no Apple notarisation.
 - Unzip `build/release/Cow-Attack-Falcon.zip` and run **COW.PRG**, **COW256.PRG** or **COW16.PRG** on a Falcon or in Hatari. The archive includes a plain-text control guide and the licence. No ROM or emulator is bundled.
+- Unzip `build/release/Cow-Attack-STE.zip` and run **COWSTE.PRG** on an STE or Mega STE with at least 1 MB, or in Hatari. It includes the same guide and licence.
 
 ## Verification
 
