@@ -136,18 +136,21 @@ void moveCan(Foe &f, Game &game) {
         game.sounds |= Clank;
 }
 // Each zombie has its own pace and they jostle for room, so a crowd spreads out
-// instead of merging. Checking one neighbour per tick is enough at this speed.
+// instead of merging. They are so slow that checking one neighbour per tick is
+// enough, and so is taking turns to choose a new heading.
 void moveZombie(Foe &f, Game &game) {
     constexpr int room = 9;
-    constexpr unsigned stagger = 5;
+    constexpr unsigned stagger = 5, turns = 4;
     constexpr int paces[] = {stride(shamble), stride(shamble + 2), stride(shamble + 4),
                              stride(shamble + 6)};
     const int index = game.slotOf(f);
     ++f.gait;
     if (f.hurt < stagger)
         return;
-    int pace = f.type == FoeType::ZombieCalf ? stride(scamper) : paces[index % 4];
-    f.velocity = stepTowards(game.player - f.pos, pace);
+    if ((index + game.fieldAge) % turns == 0 || (!f.velocity.x && !f.velocity.y)) {
+        const int pace = f.type == FoeType::ZombieCalf ? stride(scamper) : paces[index % 4];
+        f.velocity = stepTowards(game.player - f.pos, pace);
+    }
     f.pos = f.pos + f.velocity;
     const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
     if (other.solid() && touches(f.pos, other.pos, room)) {

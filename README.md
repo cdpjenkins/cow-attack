@@ -106,15 +106,15 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.5 ms | 18.7 | 99% |
-| Grazing Dead | 13.5 ms | 2.9 ms | 24.5 ms | 40.9 ms | 16.5 | 99% |
-| Wave Rising | 17.8 ms | 3.0 ms | 20.0 ms | 40.7 ms | 11.3 | 99% |
-| Three Is a Herd | 14.9 ms | 1.2 ms | 24.5 ms | 40.6 ms | 16.7 | 99% |
-| Final Iteration | 13.7 ms | 3.9 ms | 32.7 ms | 50.2 ms | 11.3 | 99% |
+| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.6 ms | 18.7 | 99% |
+| Grazing Dead | 11.6 ms | 2.9 ms | 24.5 ms | 38.9 ms | 16.7 | 99% |
+| Wave Rising | 17.1 ms | 3.0 ms | 20.0 ms | 40.1 ms | 11.8 | 99% |
+| Three Is a Herd | 9.9 ms | 1.2 ms | 24.6 ms | 35.6 ms | 16.9 | 99% |
+| Final Iteration | 13.6 ms | 4.0 ms | 32.7 ms | 50.2 ms | 11.3 | 99% |
 
-These totals began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
+These totals began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
-- **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
+- **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
 - **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 

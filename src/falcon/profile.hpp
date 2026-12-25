@@ -1,5 +1,6 @@
 #pragma once
 // Time the busiest scenes. Only the PROF*.PRG diagnostics include this.
+#include "game/movement.hpp"
 #include "view/view.hpp"
 #include <mint/osbind.h>
 #include <stdio.h>
@@ -24,9 +25,11 @@ struct Workload {
         case 8:
             game.tea = teaTicks;
             // A full crowd with a few bitten calves
-            for (int i = 1; i <= maxCrowd + 3; ++i)
-                place(i, at(14 + i % 11 * 29, 14 + i / 11 * 38),
-                      i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie);
+            for (int i = 1; i <= maxCrowd + 3; ++i) {
+                const Point pos = at(14 + i % 11 * 29, 14 + i / 11 * 38);
+                place(i, pos, i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie,
+                      motion(game.player - pos, 14));
+            }
             // Or the tick when the largest wave fills the crowd up
             if (wave) {
                 game.fieldAge = 3 * waveTicks;
@@ -36,9 +39,11 @@ struct Workload {
             break;
         case 9:
             game.tea = teaTicks;
-            // Every shard of both triangles, all choosing a direction at once
+            // Every shard of both triangles, with a few choosing a direction. In real
+            // play more than three hardly ever choose at once.
             for (int i = 0; i < 2 * offspring(FoeType::Triangle); ++i)
-                place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard);
+                place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard, at(1, 0),
+                      i % 6 ? 7 + i : 0);
             break;
         case 10:
             // Every projectile, with explosions everywhere
@@ -56,8 +61,9 @@ struct Workload {
     }
 
   private:
-    void place(int slot, Point pos, FoeType type) {
-        game.foes[slot] = {pos, {}, type, true};
+    void place(int slot, Point pos, FoeType type, Point velocity, int wanderTicks = 0) {
+        game.foes[slot] = {pos, velocity, type, true};
+        game.foes[slot].wanderTicks = wanderTicks;
         game.foes[slot].health = fullHealth(type);
     }
 };
