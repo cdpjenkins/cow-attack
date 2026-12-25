@@ -30,7 +30,7 @@ struct Workload {
             // Or the tick when the largest wave fills the crowd up
             if (wave) {
                 game.fieldAge = 3 * waveTicks;
-                for (int i = 9; i < maxFoes; ++i)
+                for (int i = maxCrowd - 7; i < maxFoes; ++i)
                     game.foes[i].alive = false;
             }
             break;

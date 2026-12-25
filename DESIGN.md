@@ -53,7 +53,7 @@ A hit from a gun, shrapnel or another can shakes up a rolling can. It rattles on
 
 ### The horde
 
-Night of the Grazing Dead buries 50 zombies. A wave rises every 100 ticks, with 4 in the first, then 8, 12 and up to 16 after that, but never more than 24 zombies at once. They come up near all four fences in turn, at least 76 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
+Night of the Grazing Dead buries 30 zombies. A wave rises every 100 ticks, with 4 in the first, 6 in the second and up to 8 after that, but never more than 12 zombies at once. They come up near all four fences in turn, at least 76 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
 
 Each has one of four speeds, and they push apart when they crowd together. A hit that leaves one alive shoves it back 5 pixels and stops it for 5 ticks. A calf killed by a zombie counts as lost and rises as a zombie calf with 1 health and a contact radius of 4 pixels. The pool of 32 enemies leaves room for a full crowd, the can and every calf.
 
@@ -65,9 +65,9 @@ A glide lasts 24, 18 or 14 ticks by size plus up to 5 more at random, then a 6-t
 
 ### The enemy limit
 
-The pool holds 32 enemies. Night of the Grazing Dead sets the size, with 24 zombies, 4 bitten calves and a can making 29. Two whole triangles need 18. A compile-time check rejects a level that could need more.
+The pool holds 32 enemies. Two whole triangles need 18. Night of the Grazing Dead needs 17, for 12 zombies, 4 bitten calves and a can. A compile-time check rejects a level that could need more.
 
-Empty slots cost little, because each tick lists the living foes once and the nested loops for shots, shrapnel, calves and contact visit only those. Living ones cost time to move and draw. In Hatari, a full crowd runs at 25 fps in all three colour modes. The tick when the largest wave rises can be one frame late in 256 colours on VGA. A pool of 48 with a crowd of 40 ran at 17 fps in true colour and just under 25 fps in 16 colours. See [where the time goes](SPRITES.md#where-the-time-goes).
+Empty slots cost little, because each tick lists the living foes once and the nested loops for shots, shrapnel, calves and contact visit only those. Living ones cost time to move and draw. In Hatari, a full crowd runs at 25 fps in all three colour modes. A pool of 48 with a crowd of 40 ran at 17 fps in true colour and just under 25 fps in 16 colours. See [where the time goes](SPRITES.md#where-the-time-goes).
 
 ### Resolving a frame of play
 

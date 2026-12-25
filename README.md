@@ -16,7 +16,7 @@ In **Baa Baa Boom**, four exploding sheep trot towards Mr Cow. Each takes three 
 
 In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the fences. A hit does not destroy a can but shakes it up. Half a second later it takes off in the direction you shot it, and for two seconds it flattens foes, calves and Mr Cow alike. Dots show where it will go. Each can is worth 150 points. Shoot it again in flight to burst it early, once it has had 0.4 seconds to get away.
 
-In **Night of the Grazing Dead**, fifty zombies climb out of the ground in growing waves and shamble towards Mr Cow. Each takes two plasma shots and is worth 50 points. The first shot makes it stagger back. Nothing can touch a zombie until it is out of the ground. A calf caught by a zombie comes back as a smaller, faster one, so rescue the calves early. A launched can bowls over any zombies in its path.
+In **Night of the Grazing Dead**, thirty zombies climb out of the ground in growing waves and shamble towards Mr Cow. Each takes two plasma shots and is worth 50 points. The first shot makes it stagger back. Nothing can touch a zombie until it is out of the ground. A calf caught by a zombie comes back as a smaller, faster one, so rescue the calves early. A launched can bowls over any zombies in its path.
 
 In **Three Is a Herd**, two Sierpinski triangles glide after Mr Cow, always towards one of their own corners. Shoot one and it falls apart into the three smaller triangles it was made of. The pieces cannot hurt anything until they have flown apart. The largest takes three plasma shots and is worth 200 points, the middle size two for 100, and a shard one for 50. A whole triangle makes 13 kills and 950 points. Finish one before starting the other, and use the laser on a row of shards.
 
@@ -107,12 +107,12 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.6 ms | 18.7 | 99% |
-| Grazing Dead | 20.1 ms | 6.5 ms | 32.7 ms | 59.3 ms | 5.9 | 97% |
-| Wave Rising | 30.5 ms | 6.9 ms | 26.4 ms | 63.8 ms | 5.7 | 75% |
+| Grazing Dead | 13.5 ms | 6.5 ms | 24.5 ms | 44.5 ms | 11.3 | 99% |
+| Wave Rising | 17.7 ms | 6.8 ms | 20.0 ms | 44.4 ms | 9.6 | 99% |
 | Three Is a Herd | 14.9 ms | 1.8 ms | 24.6 ms | 41.2 ms | 16.7 | 99% |
 | Final Iteration | 13.7 ms | 9.4 ms | 32.7 ms | 55.7 ms | 8.4 | 99% |
 
-These totals began at 61, 127, 158, 112 and 110 ms. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
+These totals began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
@@ -128,7 +128,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all ten levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 151 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all ten levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 293 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

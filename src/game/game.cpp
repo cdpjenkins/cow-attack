@@ -67,7 +67,7 @@ constexpr Layout levels[] = {
      1,
      {at(64, 48), at(256, 48), at(64, 140), at(256, 140)},
      {{FoeType::Can, at(110, 22), {1, 0}}},
-     {}, {}, {at(160, 140), true}, 50},
+     {}, {}, {at(160, 140), true}, 30},
     {4,
      2,
      {at(100, 140), at(220, 44), at(50, 146), at(270, 38)},
@@ -204,8 +204,8 @@ void Game::split(const Foe &foe) {
 // Come up near all four fences in turn, clear of Mr Cow and the calves.
 void Game::raiseWave() {
     constexpr int gap = 76, margin = 10, depth = 24;
-    // Waves of 4, 8, 12, then 16.
-    const int wave = fieldAge / waveTicks, size = wave < 3 ? 4 + 4 * wave : 16;
+    // Waves of 4, 6, then 8.
+    const int wave = fieldAge / waveTicks, size = wave < 2 ? 4 + 2 * wave : 8;
     int crowd = 0;
     for (auto &f : foes)
         crowd += f.alive && f.type == FoeType::Zombie;

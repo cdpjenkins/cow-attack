@@ -119,7 +119,7 @@ struct Shrapnel {
 };
 // Zombies climb out of the ground in waves. No more than a crowd are about at
 // once, not counting calves that have joined them.
-constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 24;
+constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 12;
 constexpr int partTicks = 8; // While the pieces of a triangle fly apart
 constexpr int calfEffectTicks = 15;
 struct Effect {

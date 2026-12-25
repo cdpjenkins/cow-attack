@@ -638,7 +638,7 @@ static void checkZombies() {
         g = Game(seed);
         g.level = 7;
         g.load();
-        CHECK(g.buried == 50 && g.enemies() == 51);
+        CHECK(g.buried == 30 && g.enemies() == 31);
         g.tick({.enter = true});
         g.foes[0].alive = false;
         int risen = 0, crowd = 0;
@@ -667,7 +667,7 @@ static void checkZombies() {
                     if (f.type == FoeType::Zombie)
                         f.alive = false;
         }
-        CHECK(risen == 50 && !g.buried && crowd >= 16);
+        CHECK(risen == 30 && !g.buried && crowd >= 10);
     }
 
     // The field is not clear while any are still in the ground.
@@ -685,10 +685,10 @@ static void checkZombies() {
     g.load();
     g.tick({.enter = true});
     g.tick({});
-    CHECK(g.buried == 46);
+    CHECK(g.buried == 26);
     g.foes[0].pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Ready && g.buried == 50 && g.enemies() == 51);
+    CHECK(g.phase == Phase::Ready && g.buried == 30 && g.enemies() == 31);
 }
 
 static int count(const Game &g, FoeType type) {
