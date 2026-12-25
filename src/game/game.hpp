@@ -70,6 +70,20 @@ struct Foe {
     int rising = 0;
     bool solid() const { return alive && !rising; }
 };
+// The foes about in one tick, in spawn order, so that nested loops need not visit
+// empty slots. Check each with solid() or alive, as some die during the tick.
+// Any that appear later in the tick cannot touch anything until the next.
+struct Roll {
+    Foe *list[maxFoes];
+    int count = 0;
+    explicit Roll(Foe (&foes)[maxFoes]) {
+        for (auto &f : foes)
+            if (f.alive)
+                list[count++] = &f;
+    }
+    Foe *const *begin() const { return list; }
+    Foe *const *end() const { return list + count; }
+};
 enum class Weapon { Plasma, Laser, Count };
 constexpr int weaponCount = int(Weapon::Count);
 struct Arsenal {
@@ -169,15 +183,15 @@ struct Game {
   private:
     void resize(unsigned cues);
     void fire();
-    void resolveShots();
+    void resolveShots(const Roll &roll);
     void damage(Foe &foe, int amount, Point direction);
     void destroy(Foe &foe, unsigned cues);
-    void moveCans();
+    void moveCans(const Roll &roll);
     Foe *spawn(Point pos, FoeType type);
     void split(const Foe &foe);
     void raise(Point pos, FoeType type);
     void raiseWave();
     void explode(Point centre);
-    void moveShrapnel();
+    void moveShrapnel(const Roll &roll);
 };
 } // namespace cow

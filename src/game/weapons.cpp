@@ -36,13 +36,22 @@ namespace {
 // Project foe centres onto the shot segment in sixteenth-pixels.
 // Return the first intersection distance, or -1 for a miss.
 struct Segment {
-    Point start;
+    Point start, middle, half;
     int vx, vy, len;
     Segment(Point from, Point delta)
-        : start(from), vx(delta.x / 16), vy(delta.y / 16), len(root(vx * vx + vy * vy)) {}
+        : start(from), middle(from + Point{delta.x / 2, delta.y / 2}),
+          half{delta.x < 0 ? -delta.x / 2 : delta.x / 2, delta.y < 0 ? -delta.y / 2 : delta.y / 2},
+          vx(delta.x / 16), vy(delta.y / 16), len(root(vx * vx + vy * vy)) {}
+
+    // Rule out most foes without dividing. The spare pixel covers rounding.
+    bool near(const Foe &foe) const {
+        const int margin = (radius(foe.type) + 2) * scale;
+        return within(foe.pos.x - middle.x, half.x + margin) &&
+               within(foe.pos.y - middle.y, half.y + margin);
+    }
 
     int entry(const Foe &foe) const {
-        if (!len)
+        if (!len || !near(foe))
             return -1;
         Point d = foe.pos - start;
         int x = d.x / 16, y = d.y / 16;
@@ -126,12 +135,14 @@ void Game::explode(Point centre) {
 
 // A launched can knocks out the foes in its path until it runs out of fizz.
 // It bursts against anything too tough to flatten and shakes up other cans.
-void Game::moveCans() {
+void Game::moveCans(const Roll &roll) {
     constexpr int canDamage = 8;
-    for (auto &can : foes) {
+    for (Foe *roller : roll) {
+        Foe &can = *roller;
         if (!can.alive || can.type != FoeType::Can || can.can.state != CanState::Launched)
             continue;
-        for (auto &f : foes) {
+        for (Foe *other : roll) {
+            Foe &f = *other;
             if (!f.solid() || &f == &can || !touches(can.pos, f.pos, body + radius(f.type)))
                 continue;
             if (f.type == FoeType::Can) {
@@ -152,7 +163,7 @@ void Game::moveCans() {
 
 // Each step is shorter than the smallest target, so testing where a piece
 // lands is enough. Mr Cow and the calves are tested later in the tick.
-void Game::moveShrapnel() {
+void Game::moveShrapnel(const Roll &roll) {
     constexpr int shrapnelDamage = 3;
     for (auto &piece : shrapnel) {
         if (!piece.ticksLeft || !--piece.ticksLeft)
@@ -162,25 +173,25 @@ void Game::moveShrapnel() {
             piece.ticksLeft = 0;
             continue;
         }
-        for (auto &f : foes)
-            if (f.solid() && touches(p, f.pos, radius(f.type) + 1)) {
+        for (Foe *f : roll)
+            if (f->solid() && touches(p, f->pos, radius(f->type) + 1)) {
                 piece.ticksLeft = 0;
-                damage(f, shrapnelDamage, piece.velocity);
+                damage(*f, shrapnelDamage, piece.velocity);
                 break;
             }
     }
 }
 
-void Game::resolveShots() {
+void Game::resolveShots(const Roll &roll) {
     // The laser fires half as often as the plasma gun, so each pulse does
     // twice the damage. Tea doubles both.
     constexpr int plasmaDamage = 1, laserDamage = 2;
     // Only the first tick causes damage. The afterglow stays at the firing position.
     if (beam.ticks == beamTicks) {
         Segment ray(beam.start, beam.end - beam.start);
-        for (auto &f : foes)
-            if (f.solid() && ray.entry(f) >= 0)
-                damage(f, beam.strong ? 2 * laserDamage : laserDamage, beam.end - beam.start);
+        for (Foe *f : roll)
+            if (f->solid() && ray.entry(*f) >= 0)
+                damage(*f, beam.strong ? 2 * laserDamage : laserDamage, beam.end - beam.start);
     }
     for (auto &s : shots) {
         if (!s.active)
@@ -188,13 +199,13 @@ void Game::resolveShots() {
         Segment path(s.pos, s.velocity);
         Foe *hit = nullptr;
         int first = 0x7fffffff;
-        for (auto &f : foes) {
-            if (!f.solid())
+        for (Foe *f : roll) {
+            if (!f->solid())
                 continue;
-            int entry = path.entry(f);
+            int entry = path.entry(*f);
             if (entry >= 0 && entry < first) {
                 first = entry;
-                hit = &f;
+                hit = f;
             }
         }
         if (hit) {

@@ -21,12 +21,24 @@ inline int square(Point d) {
     int x = d.x / 16, y = d.y / 16;
     return x * x + y * y;
 }
-inline bool touches(Point a, Point b, int radius) { return square(a - b) <= radius * radius * 256; }
+// Most pairs are far apart, so rule them out before multiplying.
+inline bool within(int distance, int reach) { return distance < reach && distance > -reach; }
+inline bool touches(Point a, Point b, int radius) {
+    const Point d = a - b;
+    const int reach = radius * scale + 16;
+    return within(d.x, reach) && within(d.y, reach) && square(d) <= radius * radius * 256;
+}
+// Work out the integer part of the root one bit at a time, without multiplying.
 inline int root(int n) {
     int r = 0;
-    for (int bit = 4096; bit; bit >>= 1)
-        if ((r + bit) * (r + bit) <= n)
+    for (int bit = 4096 * 4096; bit; bit >>= 2) {
+        const int trial = r + bit;
+        r >>= 1;
+        if (trial <= n) {
+            n -= trial;
             r += bit;
+        }
+    }
     return r;
 }
 // The root rounds down to a whole unit, so a short vector could step up to 41%

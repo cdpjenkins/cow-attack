@@ -341,15 +341,15 @@ void Game::tick(Input in) {
         fire();
     if (buried && fieldAge % waveTicks == 1)
         raiseWave();
-    for (auto &f : foes)
-        if (f.alive)
-            moveFoe(f, *this);
-    resolveShots();
-    moveCans();
-    moveShrapnel();
+    const Roll roll(foes);
+    for (Foe *f : roll)
+        moveFoe(*f, *this);
+    resolveShots(roll);
+    moveCans(roll);
+    moveShrapnel(roll);
     bool struck = false;
-    for (const auto &f : foes)
-        struck |= f.solid() && touches(player, f.pos, girth() + radius(f.type));
+    for (const Foe *f : roll)
+        struck |= f->solid() && touches(player, f->pos, girth() + radius(f->type));
     for (const auto &piece : shrapnel)
         struck |= piece.ticksLeft && touches(player, piece.pos, girth() + 1);
     if (struck && tea) {
@@ -372,8 +372,8 @@ void Game::tick(Input in) {
     }
     // Share one gallop rhythm across nearby Stampeders.
     if (fieldAge % 12 == 1)
-        for (const auto &f : foes)
-            if (f.alive && f.type == FoeType::Stampeder && touches(player, f.pos, 64))
+        for (const Foe *f : roll)
+            if (f->alive && f->type == FoeType::Stampeder && touches(player, f->pos, 64))
                 sounds |= Hooves;
     for (int i = 0; i < maxCalves; ++i) {
         Calf &c = calves[i];
@@ -381,7 +381,8 @@ void Game::tick(Input in) {
             continue;
         bool rescue = touches(player, c.pos, girth() + calfRadius);
         bool trampled = false, bitten = false;
-        for (auto &f : foes) {
+        for (Foe *foe : roll) {
+            Foe &f = *foe;
             if (!f.solid() || !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
