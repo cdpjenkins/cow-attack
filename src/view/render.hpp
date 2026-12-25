@@ -3,6 +3,12 @@
 // instantiates a Canvas should include this, along with its artwork.
 #include "actors.hpp"
 namespace cow {
+// Whether this row of the pasture is sure to look the same as the one above.
+inline bool repeatsRow(int y) {
+    if (y < 24)
+        return y > 0 && y != hud && y != hud + 1;
+    return (y - 24) % 21 > 4 && y < screenHeight - 1;
+}
 inline Ink pastureAt(int x, int y) {
     if (y < hud)
         return Ink::Panel;

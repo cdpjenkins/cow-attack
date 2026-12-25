@@ -1,6 +1,7 @@
 #pragma once
 // Bitplane drawing for the 16- and 256-colour screens.
 #include "render.hpp"
+#include <string.h>
 
 namespace cow {
 // Two neighbouring planes are handled as one Pair.
@@ -21,13 +22,20 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
     if (!painted) {
         painted = true;
         uint16_t *out = backdrop<Colours>;
-        for (int y = 0; y < screenHeight; ++y)
+        for (int y = 0; y < screenHeight; ++y) {
+            // Working out every pixel takes a 68000 several seconds.
+            if (repeatsRow(y)) {
+                memcpy(out, out - stride, stride * sizeof *out);
+                out += stride;
+                continue;
+            }
             for (int x = 0; x < width; x += 16, out += planes)
                 for (int i = 0; i < 16; ++i) {
                     unsigned colour = Art<Colours>::inks[int(pastureAt(x + i, y))];
                     for (int p = 0; p < planes; ++p)
                         out[p] = out[p] << 1 | (colour >> p & 1);
                 }
+        }
     }
     for (auto &row : dirty)
         row = (1u << groups) - 1;

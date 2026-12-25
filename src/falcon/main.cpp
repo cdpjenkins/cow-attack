@@ -98,8 +98,10 @@ Screen buffers[2];
         buffers[page].render(game);
         if constexpr (Audio::refillAfterDrawing)
             audio.play(0);
-        Vsync();
+        // The switch happens at the next refresh. Wait for it before drawing on
+        // the other page, which is still on show until then.
         Setscreen(-1L, memory + rowWords * rows * page, -1);
+        Vsync();
         page ^= 1;
     }
     handoff([&] { Setexc(0x46, old); });

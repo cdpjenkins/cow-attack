@@ -103,8 +103,8 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                 pages[frame % 2]->render(game);
                 if constexpr (Audio::refillAfterDrawing)
                     audio.play(0);
-                Vsync();
                 show(frame % 2);
+                Vsync();
             }
             fps = 2000 * repeats / int(now() - start);
         }
