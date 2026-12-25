@@ -5,17 +5,53 @@
 #include <string.h>
 
 namespace cow {
-// Add up to four 8-bit voices to whatever is in the first. A 68000 has a flag for
-// a sum that did not fit, which is quicker than comparing it with both limits.
+// Add up to four 8-bit voices to whatever is in the first.
 template <int Count> void blend(int8_t *out, const int8_t *const *inputs, int frames) {
     const int8_t *a = inputs[0], *b = inputs[1];
-    [[maybe_unused]] const int8_t *c = Count > 2 ? inputs[2] : nullptr;
-    [[maybe_unused]] const int8_t *d = Count > 3 ? inputs[3] : nullptr;
+    [[maybe_unused]] const int8_t *c = Count > 2 ? inputs[2] : a;
+    [[maybe_unused]] const int8_t *d = Count > 3 ? inputs[3] : a;
+#if defined(__mc68000__) && !defined(__mc68020__)
+    // A 68000 has a flag for a sum that did not fit. The compiler works that out
+    // the long way instead, which takes three times as long. Mix four samples at a
+    // time. After an overflow the sign is wrong, so it tells which limit to use.
+#define COW_ADD(VOICE, NUMBER)                                                                     \
+    ".if %c[count] > " #NUMBER "\n\t"                                                              \
+    "add.b (%[" #VOICE "])+,%[sum]\n\t"                                                            \
+    "bvs.s .Lfix" #NUMBER "_%=_\\i\n"                                                              \
+    ".Lback" #NUMBER "_%=_\\i:\n\t"                                                                \
+    ".endif\n\t"
+#define COW_FIX(NUMBER)                                                                            \
+    ".if %c[count] > " #NUMBER "\n"                                                                \
+    ".Lfix" #NUMBER "_%=_\\i:\n\t"                                                                 \
+    "smi %[sum]\n\t"                                                                               \
+    "eor.b #0x80,%[sum]\n\t"                                                                       \
+    "bra.s .Lback" #NUMBER "_%=_\\i\n\t"                                                           \
+    ".endif\n\t"
+    if (uint16_t fours = frames >> 2) {
+        int8_t sum;
+        --fours;
+        asm volatile("0:\n\t"
+                     ".irp i,0,1,2,3\n\t"
+                     "move.b (%[a])+,%[sum]\n\t" COW_ADD(b, 1) COW_ADD(c, 2) COW_ADD(d, 3)
+                     "move.b %[sum],(%[out])+\n\t"
+                     ".endr\n\t"
+                     "dbra %[fours],0b\n\t"
+                     "bra.s 1f\n\t"
+                     ".irp i,0,1,2,3\n\t" COW_FIX(1) COW_FIX(2) COW_FIX(3)
+                     ".endr\n"
+                     "1:"
+                     : [a] "+a"(a), [b] "+a"(b), [c] "+a"(c), [d] "+a"(d), [out] "+a"(out),
+                       [fours] "+d"(fours), [sum] "=&d"(sum)
+                     : [count] "i"(Count)
+                     : "cc", "memory");
+    }
+#undef COW_ADD
+#undef COW_FIX
+    frames &= 3;
+#endif
     auto add = [](int8_t sum, int8_t next) {
-        int8_t result;
-        if (__builtin_expect(__builtin_add_overflow(sum, next, &result), 0))
-            result = next < 0 ? -128 : 127;
-        return result;
+        const int total = sum + next;
+        return int8_t(total < -128 ? -128 : total > 127 ? 127 : total);
     };
     for (; frames; --frames) {
         int8_t sum = add(*a++, *b++);

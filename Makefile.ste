@@ -13,6 +13,7 @@ $(BUILD)/COWSTE.PRG: $(BUILD)/src/falcon/main.o $(GAME) $(VIEW) $(AUDIO)
 $(BUILD)/PROFSTE.PRG: $(BUILD)/profile.o $(GAME) $(VIEW) $(AUDIO)
 $(BUILD)/FRAMES.PRG: $(BUILD)/tests/frames.o $(GAME) $(VIEW)
 $(BUILD)/EDGES.PRG: $(BUILD)/tests/edges.o $(GAME) $(VIEW)
+$(BUILD)/BLEND.PRG: $(BUILD)/tests/blend.o
 $(BUILD)/REPLAY.PRG: $(BUILD)/tests/replay.o $(GAME)
 $(BUILD)/%.PRG:
 	$(CROSS)g++ -s $^ -o $@
@@ -28,7 +29,7 @@ $(BUILD)/src/view/colour16.o $(BUILD)/tests/edges.o: $(BUILD)/atlas16.hpp
 $(BUILD)/atlas16.hpp: tools/sprites.py $(wildcard assets/sprites/*.png assets/sprites/*.json assets/sprites/16/*) Makefile.ste
 	mkdir -p $(@D)
 	python3 tools/sprites.py 16 assets/sprites $@ --end-masks
-$(BUILD)/src/audio/mixer8.o: $(BUILD)/sounds8.inc
+$(BUILD)/src/audio/mixer8.o $(BUILD)/tests/blend.o: $(BUILD)/sounds8.inc
 $(BUILD)/sounds8.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
 	mkdir -p $(@D)
 	python3 tools/sounds.py 8 $@

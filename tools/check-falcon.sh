@@ -8,7 +8,7 @@ set -eu
 cmake --build build --target cow_frames cow_replay
 profiles="PROFILE PROF256 PROF16"
 make -j4 -f Makefile.falcon $(printf 'build-falcon/%s.PRG ' FRAMES REPLAY $profiles)
-make -j4 -f Makefile.ste build-ste/COWSTE.PRG build-ste/PROFSTE.PRG build-ste/FRAMES.PRG build-ste/REPLAY.PRG build-ste/EDGES.PRG
+make -j4 -f Makefile.ste build-ste/COWSTE.PRG build-ste/PROFSTE.PRG build-ste/FRAMES.PRG build-ste/REPLAY.PRG build-ste/EDGES.PRG build-ste/BLEND.PRG
 root=$PWD
 work=$(mktemp -d "$root/build/.falcon.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -34,6 +34,7 @@ run REPLAY ste 20000 &
 run FRAMES ste 3500 &
 run PROFSTE ste 20000 &
 run EDGES ste 14000 &
+run BLEND ste 8000 &
 for monitor in vga rgb; do
     for app in $profiles; do
         run "$app" "$monitor" 5500 &
@@ -50,8 +51,10 @@ for frames in FRAMES.BIN FRAME256.BIN FRAME16.BIN; do
 done
 cmp "$work/FRAME16.BIN" "$work/FRAMES-ste/FRAME16.BIN"
 echo "Frames match"
-cat "$work/EDGES-ste/EDGES.TXT"
-grep -q "^0 mistakes" "$work/EDGES-ste/EDGES.TXT"
+for test in EDGES BLEND; do
+    echo "$test: $(cat "$work/$test-ste/$test.TXT")"
+    grep -q "^0 mistakes" "$work/$test-ste/$test.TXT"
+done
 for monitor in vga rgb; do
     for app in $profiles; do
         sed "s/^/$app $monitor, /" "$work/$app-$monitor/TIMES.TXT"

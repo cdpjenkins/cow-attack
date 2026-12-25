@@ -106,17 +106,17 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.6 ms | 18.7 | 99% |
-| Grazing Dead | 13.5 ms | 6.5 ms | 24.5 ms | 44.5 ms | 11.3 | 99% |
-| Wave Rising | 17.7 ms | 6.8 ms | 20.0 ms | 44.4 ms | 9.6 | 99% |
-| Three Is a Herd | 14.9 ms | 1.8 ms | 24.6 ms | 41.2 ms | 16.7 | 99% |
-| Final Iteration | 13.7 ms | 9.4 ms | 32.7 ms | 55.7 ms | 8.4 | 99% |
+| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.5 ms | 18.7 | 99% |
+| Grazing Dead | 13.5 ms | 2.9 ms | 24.5 ms | 40.9 ms | 16.5 | 99% |
+| Wave Rising | 17.8 ms | 3.0 ms | 20.0 ms | 40.7 ms | 11.3 | 99% |
+| Three Is a Herd | 14.9 ms | 1.2 ms | 24.5 ms | 40.6 ms | 16.7 | 99% |
+| Final Iteration | 13.7 ms | 3.9 ms | 32.7 ms | 50.2 ms | 11.3 | 99% |
 
 These totals began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
-- **Sound:** the mixer adds up to four voices at once and uses the CPU's overflow flag to limit the result.
+- **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 
 ## Packaging every build
 
