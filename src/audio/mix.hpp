@@ -1,13 +1,12 @@
+#pragma once
+// Included after the clips, which have the same names in every format.
 #include "mixer.hpp"
 #include <bit>
 #include <string.h>
+#include <type_traits>
 
 namespace cow {
-namespace {
-#include "sounds.inc"
-}
-
-void Mixer::trigger(unsigned cues) {
+template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
     if (!cues)
         return;
     // Death interrupts grazing and combat. A new run cuts off the game-over moo.
@@ -49,10 +48,13 @@ void Mixer::trigger(unsigned cues) {
     start(Chime, chime);
 }
 
-void Mixer::render(int16_t *out, int frames, bool stereo) {
+template <typename T> void BasicMixer<T>::render(T *out, int frames, bool stereo) {
+    // Word arithmetic is much quicker on a 68000.
+    using Sum = std::conditional_t<sizeof(Sample) == 1, int16_t, int>;
+    constexpr int low = sizeof(Sample) == 1 ? -128 : -32768, high = -1 - low;
     // Mix only active voices. Recheck the set when the shortest clip ends.
     while (frames > 0) {
-        const int16_t *inputs[sizeof voices / sizeof *voices];
+        const Sample *inputs[sizeof voices / sizeof *voices];
         int active = 0, count = frames;
         for (auto &v : voices) {
             if (!v.remaining)
@@ -62,7 +64,7 @@ void Mixer::render(int16_t *out, int frames, bool stereo) {
                 count = v.remaining;
         }
         if (!active) {
-            memset(out, 0, frames * (stereo ? 4 : 2));
+            memset(out, 0, frames * sizeof(Sample) * (stereo ? 2 : 1));
             return;
         }
         for (auto &v : voices)
@@ -71,11 +73,23 @@ void Mixer::render(int16_t *out, int frames, bool stereo) {
                 v.remaining -= count;
             }
         frames -= count;
+        // Leave this out of the 16-bit mixer, where it slows the main loop down.
+        if constexpr (sizeof(Sample) == 1)
+            if (active == 1 && !stereo) {
+                memcpy(out, inputs[0], count);
+                out += count;
+                continue;
+            }
+        const auto end = inputs + active;
         for (int i = 0; i < count; ++i) {
-            int value = inputs[0][i];
-            for (int j = 1; j < active; ++j)
-                value += inputs[j][i];
-            int16_t sample = value < -32768 ? -32768 : value > 32767 ? 32767 : value;
+            Sum value = 0;
+            auto input = inputs;
+            do
+                value += (*input++)[i];
+            while (input != end);
+            Sample sample = value;
+            if (sample != value)
+                sample = value < 0 ? low : high;
             *out++ = sample;
             if (stereo)
                 *out++ = sample;

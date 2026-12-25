@@ -1,7 +1,6 @@
 #pragma once
 // Time the busiest scenes. Only the PROF*.PRG diagnostics include this.
 #include "view/view.hpp"
-#include "audio.hpp"
 #include <mint/osbind.h>
 #include <stdio.h>
 
@@ -63,7 +62,7 @@ struct Workload {
     }
 };
 
-template <typename Screen, typename Clock, typename Show>
+template <typename Audio, typename Screen, typename Clock, typename Show>
 void profile(Screen &front, Screen &back, Clock now, Show show) {
     constexpr int repeats = 100;
     FILE *file = fopen("TIMES.TXT", "w");
@@ -86,7 +85,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
         // Present the scene at the game's own pace.
         int fps;
         {
-            FalconAudio audio(0);
+            Audio audio(0);
             Screen *pages[] = {&front, &back};
             uint32_t start = now(), next = start;
             for (int frame = 0; frame < repeats; ++frame) {
@@ -102,6 +101,8 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                     next += 200 / hz;
                 } while (int32_t(time - next) >= 0);
                 pages[frame % 2]->render(game);
+                if constexpr (Audio::refillAfterDrawing)
+                    audio.play(0);
                 Vsync();
                 show(frame % 2);
             }
@@ -114,11 +115,13 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                               game.tick(input);
                           }) - copy;
         const unsigned cues = game.sounds;
-        static int16_t sound[2 * (sampleRate / hz + 1)];
+        using Mixer = typename Audio::Mixer;
+        constexpr bool stereo = Mixer::rate == sampleRate; // The STE plays mono
+        static typename Mixer::Sample sound[2 * (Mixer::rate / hz + 1)];
         const int mixing = cost([&] {
             static Mixer mixer;
             mixer.trigger(cues);
-            mixer.render(sound, sampleRate / hz, true);
+            mixer.render(sound, Mixer::rate / hz, stereo);
         });
         // Split drawing into restoring the field and painting what is on it.
         struct Parts {

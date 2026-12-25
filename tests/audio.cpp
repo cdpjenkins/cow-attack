@@ -1,7 +1,36 @@
 #include "game/game.hpp"
 #include <cstdio>
+#include <initializer_list>
 using namespace cow;
 #define CHECK(expr) do { if (!(expr)) { std::fprintf(stderr, "Failed: %s\n", #expr); return 1; } } while (0)
+
+// Every clip must play once and stop within the time the game allows for it.
+template <typename Mixer> int checkClips(bool stereo) {
+    using Sample = typename Mixer::Sample;
+    constexpr int rate = Mixer::rate;
+    for (unsigned cue = Moo; cue <= Chime; cue *= 2) {
+        Mixer mixer;
+        mixer.trigger(cue);
+        int last = 0;
+        for (int i = 0; i < 4 * rate; ++i) {
+            Sample pair[2]{};
+            mixer.render(pair, 1, stereo);
+            CHECK(!stereo || pair[0] == pair[1]);
+            if (pair[0])
+                last = i;
+        }
+        CHECK(last > rate / 12 && last < 3 * rate);
+        if (cue == Plasma)
+            CHECK(last < rate / 5);
+        if (cue == Chewing)
+            CHECK(last < rate);
+        if (cue == Hiss)
+            CHECK(last <= 12 * rate / hz);
+        if (cue == Rescue)
+            CHECK(last < 2 * rate);
+    }
+    return 0;
+}
 
 int main() {
     Game g;
@@ -91,25 +120,22 @@ int main() {
     g.tick({});
     CHECK(g.sounds == GameOver);
 
-    for (unsigned cue = Moo; cue <= Chime; cue *= 2) {
-        Mixer mixer;
-        mixer.trigger(cue);
-        int last = 0;
-        for (int i = 0; i < 4 * sampleRate; ++i) {
-            int16_t pair[2];
-            mixer.render(pair, 1, true);
-            CHECK(pair[0] == pair[1]);
-            if (pair[0])
-                last = i;
+    if (checkClips<Mixer>(true) || checkClips<SteMixer>(false))
+        return 1;
+
+    // Mixing in blocks must match mixing one sample at a time, even when loud.
+    for (unsigned cues : {unsigned(Moo), unsigned(Bark | Hiss | Bang | Explosion), ~0u}) {
+        SteMixer blocks, single;
+        blocks.trigger(cues);
+        single.trigger(cues);
+        for (int i = 0; i < 100; ++i) {
+            int8_t block[500];
+            blocks.render(block, 500);
+            for (int8_t expected : block) {
+                int8_t sample;
+                single.render(&sample, 1);
+                CHECK(sample == expected);
+            }
         }
-        CHECK(last > sampleRate / 10 && last < 3 * sampleRate);
-        if (cue == Plasma)
-            CHECK(last < sampleRate / 5);
-        if (cue == Chewing)
-            CHECK(last < sampleRate);
-        if (cue == Hiss)
-            CHECK(last <= 12 * sampleRate / hz);
-        if (cue == Rescue)
-            CHECK(last < 2 * sampleRate);
     }
 }

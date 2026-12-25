@@ -9,7 +9,7 @@ class FalconAudio {
     static constexpr int capacity = 4096, ahead = 1664;
     int16_t *buffer = nullptr;
     int write = 0;
-    Mixer mixer;
+    cow::Mixer mixer;
 
     void fill(int frames) {
         while (frames > 0) {
@@ -21,6 +21,9 @@ class FalconAudio {
     }
 
   public:
+    using Mixer = cow::Mixer;
+    static constexpr bool refillAfterDrawing = false;
+
     explicit FalconAudio(unsigned cues) {
         if (Locksnd() != 1)
             return;

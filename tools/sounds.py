@@ -1,11 +1,17 @@
-"""Build embedded signed mono PCM for the Falcon CLK25K clock and SDL."""
+"""Build embedded signed mono PCM.
+
+Usage: sounds.py BITS OUTPUT
+16 bits suit the Falcon CLK25K clock and SDL. 8 bits suit STE DMA sound.
+"""
 import array
 import math
 from pathlib import Path
 import sys
 import wave
 
-RATE = 24585
+# Bits per sample: name in the C++ code, frequency, and loudness. With so few
+# steps, 8-bit samples need to use more of their range.
+FORMATS = {16: ('sampleRate', 24585, 1), 8: ('steSampleRate', 12517, 1.5 / 256)}
 # Source, start/stop in seconds, playback speed and peak amplitude.
 CLIPS = {
     'moo': ('moo', .39, 3.35, 1, 14500),
@@ -39,7 +45,7 @@ CLIPS = {
 }
 
 
-def convert(path, start, stop, speed, peak):
+def convert(path, start, stop, speed, peak, target):
     with wave.open(str(path), 'rb') as wav:
         if wav.getnchannels() != 1 or wav.getsampwidth() != 2:
             raise ValueError(f'{path}: expected 16-bit mono PCM')
@@ -49,34 +55,39 @@ def convert(path, start, stop, speed, peak):
     if sys.byteorder == 'big':
         data.byteswap()
     # Windowed sinc low-pass filter. Cache fractional phases for resampling.
-    step = speed * rate / RATE
+    step = speed * rate / target
+    # Lower rates need a longer filter to cut off as sharply.
+    half = 16 if target > 20000 else 32
     cutoff = .94 / max(1, step)
     kernels = []
     for phase in range(256):
         taps = []
-        for j in range(-15, 17):
+        for j in range(1 - half, half + 1):
             x = j - phase / 256
             sinc = math.sin(math.pi * cutoff * x) / (math.pi * x) if x else cutoff
-            taps.append(sinc * (.5 + .5 * math.cos(math.pi * x / 16)))
+            taps.append(sinc * (.5 + .5 * math.cos(math.pi * x / half)))
         kernels.append(taps)
     count = round(len(data) / step)
-    padded = [0] * 15 + list(data) + [0] * 16
+    padded = [0] * (half - 1) + list(data) + [0] * half
     samples = []
+    rise, fall = 120 * target / 24585, 600 * target / 24585
     for i in range(count):
         index, phase = divmod(int(i * step * 256), 256)
-        value = sum(a * b for a, b in zip(kernels[phase], padded[index:index + 32]))
-        samples.append(value * min(1, i / 120, (count - i - 1) / 600))
+        value = sum(a * b for a, b in zip(kernels[phase], padded[index:index + 2 * half]))
+        samples.append(value * min(1, i / rise, (count - i - 1) / fall))
     gain = peak / max(map(abs, samples))
     return [round(s * gain) for s in samples]
 
 
 if __name__ == '__main__':
-    with Path(sys.argv[1]).open('w') as out:
-        print(f'static_assert(sampleRate == {RATE});', file=out)
-        for name, (source, *settings) in CLIPS.items():
+    bits = int(sys.argv[1])
+    constant, target, loudness = FORMATS[bits]
+    with Path(sys.argv[2]).open('w') as out:
+        print(f'static_assert({constant} == {target});', file=out)
+        for name, (source, *settings, peak) in CLIPS.items():
             pcm = convert(Path(__file__).resolve().parents[1] / 'assets/audio' / (source + '.wav'),
-                          *settings)
-            print('constexpr int16_t ' + name + '[] = {', file=out)
+                          *settings, peak * loudness, target)
+            print(f'constexpr int{bits}_t ' + name + '[] = {', file=out)
             for i in range(0, len(pcm), 20):
                 print(','.join(map(str, pcm[i:i + 20])) + ',', file=out)
             print('};', file=out)

@@ -10,17 +10,22 @@ enum Sound : unsigned {
     Groan = 8388608, Squelch = 16777216, Earth = 33554432,
     Crack = 67108864, Chime = 134217728
 };
-constexpr int sampleRate = 24585;
+// The STE plays 8-bit samples at about half the Falcon's rate.
+constexpr int sampleRate = 24585, steSampleRate = 12517;
 
-class Mixer {
+template <typename T> class BasicMixer {
     struct Voice {
-        const int16_t *next{};
+        const T *next{};
         int remaining{};
     };
     Voice voices[28]{};
 
   public:
+    using Sample = T;
+    static constexpr int rate = sizeof(Sample) == 1 ? steSampleRate : sampleRate;
     void trigger(unsigned cues);
-    void render(int16_t *out, int frames, bool stereo = false);
+    void render(Sample *out, int frames, bool stereo = false);
 };
+using Mixer = BasicMixer<int16_t>;
+using SteMixer = BasicMixer<int8_t>;
 } // namespace cow

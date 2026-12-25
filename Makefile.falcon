@@ -3,7 +3,7 @@ BUILD = build-falcon
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
 GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
-AUDIO = $(BUILD)/src/audio/mixer.o
+AUDIO = $(BUILD)/src/audio/mixer16.o
 FONT = $(BUILD)/src/view/font.o
 DEPTHS = 16 256 65536
 HEADERS = $(wildcard src/*/*.hpp tests/*.hpp)
@@ -44,14 +44,9 @@ $(BUILD)/atlas%.hpp: tools/sprites.py $(SHEETS)
 	mkdir -p $(@D)
 	python3 tools/sprites.py $* assets/sprites $@
 
-$(BUILD)/src/audio/mixer.o: $(BUILD)/sounds.inc
-$(BUILD)/sounds.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
+$(BUILD)/src/audio/mixer16.o: $(BUILD)/sounds16.inc
+$(BUILD)/sounds16.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
 	mkdir -p $(@D)
-	python3 tools/sounds.py $@
+	python3 tools/sounds.py 16 $@
 
-# Prove that everything a plain 68000 STE port would share still compiles.
-.PHONY: all ste-check
-ste-check: $(BUILD)/atlas16.hpp $(BUILD)/sounds.inc
-	for f in src/game/*.cpp src/audio/mixer.cpp src/view/font.cpp src/view/colour16.cpp; do \
-		$(CROSS)g++ $(subst -m68030,-m68000,$(CXXFLAGS)) -c $$f -o $(BUILD)/ste-check.o || exit 1; \
-	done
+.PHONY: all

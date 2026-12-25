@@ -16,12 +16,15 @@ foreach(depth ${depths})
     list(APPEND views src/view/colour${depth}.cpp "${atlas}")
 endforeach()
 file(GLOB recordings CONFIGURE_DEPENDS assets/audio/*.wav)
-set(samples "${CMAKE_CURRENT_BINARY_DIR}/sounds.inc")
-add_custom_command(OUTPUT "${samples}"
-    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.py" "${samples}"
-    DEPENDS tools/sounds.py ${recordings}
-    VERBATIM)
-add_library(cow_core src/audio/mixer.cpp "${samples}" src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/font.cpp ${views})
+foreach(bits 8 16)
+    set(samples "${CMAKE_CURRENT_BINARY_DIR}/sounds${bits}.inc")
+    add_custom_command(OUTPUT "${samples}"
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tools/sounds.py" ${bits} "${samples}"
+        DEPENDS tools/sounds.py ${recordings}
+        VERBATIM)
+    list(APPEND mixers src/audio/mixer${bits}.cpp "${samples}")
+endforeach()
+add_library(cow_core ${mixers} src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/font.cpp ${views})
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_executable(cow_attack main.cpp)

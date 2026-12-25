@@ -1,11 +1,16 @@
 #include "view/view.hpp"
 #include "ikbd.hpp"
+#ifdef COW_STE
+#include "ste/display.hpp"
+#include "ste/audio.hpp"
+#else
+#include "display.hpp"
 #include "audio.hpp"
+#endif
 #ifdef COW_PROFILE
 #include "profile.hpp"
 #endif
 #include <mint/osbind.h>
-#include <mint/falcon.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,6 +22,13 @@ using namespace cow;
 namespace {
 constexpr int colours = COW_COLOURS;
 using Screen = Canvas<colours>;
+#ifdef COW_STE
+using Display = SteDisplay<colours>;
+using Audio = SteAudio;
+#else
+using Display = FalconDisplay<colours>;
+using Audio = FalconAudio;
+#endif
 constexpr int rowWords = Screen::words / screenHeight;
 constexpr long bytesPerRow = rowWords * sizeof(uint16_t);
 
@@ -53,7 +65,7 @@ Screen buffers[2];
     int page = 1;
     decltype(Setexc(0x46, acia)) old{};
     handoff([&] { old = Setexc(0x46, acia); });
-    FalconAudio audio(game.sounds);
+    Audio audio(game.sounds);
     uint32_t next = now();
     auto &keys = ikbd.keys;
     while (!ikbd.quit) {
@@ -84,55 +96,13 @@ Screen buffers[2];
             next += 200 / hz;
         } while (int32_t(time - next) >= 0);
         buffers[page].render(game);
+        if constexpr (Audio::refillAfterDrawing)
+            audio.play(0);
         Vsync();
         Setscreen(-1L, memory + rowWords * rows * page, -1);
         page ^= 1;
     }
     handoff([&] { Setexc(0x46, old); });
-}
-
-struct DisplayState {
-    void *logical, *physical;
-    int mode;
-};
-
-// The desktop's colours. The chip has separate registers for ST and Falcon
-// modes and the XBIOS only reaches those of the current mode, so copy both.
-struct {
-    uint32_t falcon[256];
-    uint16_t st[16];
-} desktopPalette;
-
-template <bool Save, typename T> void copyRegisters(uintptr_t address, T *values, int count) {
-    auto registers = reinterpret_cast<volatile T *>(address);
-    for (int i = 0; i < count; ++i)
-        if (Save)
-            values[i] = registers[i];
-        else
-            registers[i] = values[i];
-}
-template <bool Save> long copyPalette() {
-    copyRegisters<Save>(0xffff9800, desktopPalette.falcon, 256);
-    copyRegisters<Save>(0xffff8240, desktopPalette.st, 16);
-    return 0;
-}
-
-void setGamePalette() {
-    if constexpr (colours == 256)
-        VsetRGB(0, 256, const_cast<uint32_t *>(Screen::palette()));
-    if constexpr (colours == 16) {
-        // The STE keeps each component's lowest bit above the three ST bits.
-        static uint16_t st[16];
-        auto component = [](uint32_t rgb, int shift) {
-            unsigned c = rgb >> shift & 15;
-            return c >> 1 | (c & 1) << 3;
-        };
-        for (int i = 0; i < 16; ++i) {
-            uint32_t rgb = Screen::palette()[i];
-            st[i] = component(rgb, 16) << 8 | component(rgb, 8) << 4 | component(rgb, 0);
-        }
-        Setpalette(st);
-    }
 }
 
 struct ScreenBuffers {
@@ -141,36 +111,10 @@ struct ScreenBuffers {
     int rows;
 };
 
-bool checkMonitor(int monitor) {
-    if (monitor != STmono)
-        return true;
-    puts("Colour monitor required");
-    return false;
-}
-
-DisplayState currentDisplay() {
-    return {Logbase(), Physbase(), VsetMode(-1)};
-}
-
-int gameVideoMode(int monitor, int originalMode) {
-    // The 16-colour screen is ST low resolution, with STE colours.
-    constexpr int depth = colours == 16 ? BPS4 | STMODES : colours == 256 ? BPS8 : BPS16;
-    return depth | (monitor == VGAcolor ? VGA | VERTFLAG : originalMode & PAL);
-}
-
-int screenRows(int mode) {
-    long bytes = VgetSize(mode);
-    if (bytes < bytesPerRow * screenHeight || bytes > bytesPerRow * 256 || bytes % bytesPerRow) {
-        puts("Unsupported Falcon video mode");
-        return 0;
-    }
-    return bytes / bytesPerRow;
-}
-
 ScreenBuffers allocateScreens(int rows) {
     // Align the display base to 256 bytes, keeping the original address for Mfree.
     constexpr long mask = 255;
-    long allocation = Mxalloc(2 * rows * bytesPerRow + mask, 0);
+    long allocation = stRam(2 * rows * bytesPerRow + mask);
     if (allocation <= 0) {
         puts("Insufficient ST RAM");
         return {};
@@ -183,29 +127,14 @@ void clearScreens(const ScreenBuffers &screens) {
     memset(screens.pixels, 0, 2 * screens.rows * bytesPerRow);
 }
 
-void setDisplay(const DisplayState &display) {
-    Vsync();
-    VsetScreen(display.logical, display.physical, 3, display.mode);
-}
-
-void restoreDisplay(const DisplayState &original) {
-    setDisplay(original);
-    Vsync(); // Wait for the switch before releasing the game's screen memory.
-}
-
 void freeScreens(const ScreenBuffers &screens) {
     Mfree(screens.allocation);
 }
 } // namespace
 
 int main() {
-    const int monitor = VgetMonitor();
-    if (!checkMonitor(monitor))
-        return 1;
-
-    const auto original = currentDisplay();
-    const int mode = gameVideoMode(monitor, original.mode);
-    const int rows = screenRows(mode);
+    Display display;
+    const int rows = display.rows(bytesPerRow);
     if (!rows)
         return 1;
 
@@ -214,22 +143,17 @@ int main() {
         return 1;
 
     clearScreens(screens);
-    if (colours != 65536)
-        Supexec(copyPalette<true>);
-    setDisplay({screens.pixels, screens.pixels, mode});
-    setGamePalette();
+    display.open(screens.pixels, Screen::palette());
 #ifdef COW_PROFILE
     for (int i = 0; i < 2; ++i)
         buffers[i].init(screens.pixels + rowWords * (rows * i + (rows - screenHeight) / 2));
-    profile(buffers[0], buffers[1], now, [&](int page) {
+    profile<Audio>(buffers[0], buffers[1], now, [&](int page) {
         Setscreen(-1L, screens.pixels + rowWords * rows * page, -1);
     });
 #else
     play(screens.pixels, screens.rows);
 #endif
-    restoreDisplay(original);
-    if (colours != 65536)
-        Supexec(copyPalette<false>);
+    display.close();
     freeScreens(screens);
     return 0;
 }

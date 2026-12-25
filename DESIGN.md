@@ -150,6 +150,7 @@ The repository starts with a CMake target named `cow_attack` and a C++20 starter
 | `src/view/` | Shared drawing order and bitmap text, with a renderer for true colour and another for 16- and 256-colour bitplanes. Draw directly into the supplied buffer and track changed areas for reuse. |
 | `main.cpp` | SDL 3 window, events, timing and rendering. Scale the logical screen with letterboxing and map the mouse through the same viewport. |
 | `src/falcon/` | Native executable, display setup, sprite drawing, keyboard and mouse input, clock and restoration on exit. No SDL dependency. |
+| `src/ste/` | Display setup and 8-bit DMA sound for the STE, which otherwise shares the Falcon entry point. |
 | `tests/` | Headless rule tests and short recorded input sequences with expected state at selected ticks. |
 
 Keep calf movement in a separate shared function so future behaviours can replace wandering without changing rescue, collision or scoring rules. Store each calf’s heading and turn timer in its simulation state. Use the same seeded random generator on both builds. Choose a seed per level, reset it on retry and record it with replay inputs.
@@ -168,7 +169,7 @@ Every mode is 320 × 200 and runs the same simulation and drawing order.
 | 256 | 8 interleaved bitplanes with an 18-bit palette | Generated losslessly from the RGBA sheets |
 | 16 | 4 interleaved bitplanes with a 12-bit STE palette | Separate sheets, retouched by hand |
 
-The desktop game selects a mode with `--colours` and uses the Atari screen layout in each. On the Falcon each mode is a separate program containing only its own artwork. COW16.PRG needs a Falcon, but its renderer and the shared code also compile for a plain 68000. A real STE version would still need its own display setup, 8-bit sound output and performance work.
+The desktop game selects a mode with `--colours` and uses the Atari screen layout in each. On the Falcon each mode is a separate program containing only its own artwork. COW16.PRG needs a Falcon. COWSTE.PRG is the same 16-colour game for the STE, compiled for a 68000 with its own display setup and 8-bit sound. It still needs [performance work](README.md#atari-ste).
 
 ### Native Falcon feasibility
 

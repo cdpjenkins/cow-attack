@@ -34,7 +34,7 @@ Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with 
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
-Keep the original 44.1 kHz mono WAVs in [assets/audio](assets/audio/). Both builds run [the sample converter](tools/sounds.py) to trim, fade, filter and balance them. The converter pitches the rescue moo up by playing it 1.75 times faster and cuts the hiss to the 480 ms warning. The executable embeds signed 16-bit mono PCM at 24,585 Hz. SDL converts it to the output device format. Falcon DMA plays identical left and right channels from a circular ST RAM buffer.
+Keep the original 44.1 kHz mono WAVs in [assets/audio](assets/audio/). Both builds run [the sample converter](tools/sounds.py) to trim, fade, filter and balance them. The converter pitches the rescue moo up by playing it 1.75 times faster and cuts the hiss to the 480 ms warning. The executable embeds signed 16-bit mono PCM at 24,585 Hz. SDL converts it to the output device format. Falcon DMA plays identical left and right channels from a circular ST RAM buffer. The STE version embeds 8-bit samples at 12,517 Hz, which take a quarter of the memory, and plays them in mono.
 
 ## Desktop
 
@@ -93,6 +93,25 @@ In Hatari, choose Falcon, 4 MiB ST RAM, VGA and a Falcon-compatible ROM, then op
 hatari --machine falcon --memsize 4 --monitor vga --tos "$HOME/Dropbox/AtariST/TOS/emutos-1024k-1.1.1/etos1024k.img" "$PWD/build-falcon/COW.PRG"
 ```
 
+## Atari STE
+
+COWSTE.PRG is the 16-colour game for an STE or Mega STE with a colour monitor, a mouse and at least 1 MB of memory. It uses the same toolchain as the Falcon version.
+
+```sh
+make -f Makefile.ste
+hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
+```
+
+It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete but slow: an 8 MHz 68000 needs more than the 40 ms available per frame for all but the quietest scenes. PROFSTE.PRG gives these times in Hatari. In the last four scenes the game itself runs in slow motion.
+
+| Scene | Rules | Sound | Drawing | Total | Presented fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Split Herd | 19.1 ms | 0.6 ms | 41.7 ms | 61.4 ms | 8.6 |
+| Grazing Dead | 46.6 ms | 13.1 ms | 67.3 ms | 127.0 ms | 3.6 |
+| Wave Rising | 70.2 ms | 13.6 ms | 74.2 ms | 158.0 ms | 2.2 |
+| Three Is a Herd | 62.4 ms | 2.9 ms | 46.9 ms | 112.1 ms | 4.5 |
+| Final Iteration | 29.4 ms | 16.5 ms | 64.5 ms | 110.3 ms | 3.9 |
+
 ## Packaging both builds
 
 On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-release.sh` from the project root. It builds both targets, runs CTest, verifies the extracted app signature and SDL smoke test, and checks that the archived Falcon executable matches the build.
@@ -110,7 +129,7 @@ After an intentional gameplay change, run `ctest --test-dir build -C Release -R 
 make -f Makefile.falcon build-falcon/REPLAY.PRG build-falcon/PROFILE.PRG
 ```
 
-PROF256.PRG and PROF16.PRG profile the other graphics modes. `make -f Makefile.falcon ste-check` compiles the shared game, sound mixer and 16-colour renderer for a plain 68000, in preparation for an STE version. To run every Falcon check in Hatari and compare the results with the desktop build, use `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
+PROF256.PRG and PROF16.PRG profile the other graphics modes. PROFSTE.PRG, from Makefile.ste, does the same for the STE. To run every Falcon and STE check in Hatari and compare the results with the desktop build, use `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`. Set STE_TOS as well if that ROM cannot run on an STE.
 
 Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then Final Iteration with 16 shots, 32 pieces of shrapnel and two explosions, and writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
 
@@ -130,7 +149,7 @@ Both stress samples were slightly below the 25 fps presentation target. These ar
 
 For each level independently, the replay controller tried seeds 1 through 500. On Home Field, moving the two upper calves down 24 pixels gave players more time to react. With a simulated 0.8 second start delay, perfect clears rose from 369 to 500. On Split Herd, moving both Stampeders eight pixels towards the edges increased perfect clears with immediate input from 141 to 184. These results compare layouts for one scripted strategy. Human difficulty still needs a playtest.
 
-See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon.
+See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon. src/ste holds the display and sound code for the STE.
 
 ## Licence
 
