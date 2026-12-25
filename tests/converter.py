@@ -57,6 +57,15 @@ class ConverterTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '32 pixels'):
             sprites.encode_planes(2, 'huge', {'size': [33, 1]}, [], out)
 
+    def test_trims_empty_rows(self):
+        empty, dot = [None, None], [1, None]
+        self.assertEqual(sprites.trim([empty, empty, dot, empty], [0, 3, 1, 2]),
+                         ([dot], [0, 1, 1, 0]))
+        # A point above the picture must not become negative.
+        self.assertEqual(sprites.trim([empty, empty, dot, empty], [0, 1, 1, 2]),
+                         ([empty, dot], [0, 0, 1, 1]))
+        self.assertEqual(sprites.trim([empty, empty], [0, 0, 0, 0]), ([empty], [0, 0, 0, 0]))
+
     def test_sixteen_colours(self):
         folder = root / 'assets' / 'sprites'
         palette, inks = sprites.read_palette(folder / '16' / 'palette.json')

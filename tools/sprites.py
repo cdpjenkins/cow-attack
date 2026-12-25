@@ -184,14 +184,23 @@ def encode_runs(name, spec, frames, out):
     return entries, len(runs)*3 + len(colours)*2
 
 
+def trim(bitmap, placement):
+    """Leave out empty rows at the top and bottom, but keep both points at or below the top."""
+    ox, oy, ax, ay = placement
+    used = [y for y, line in enumerate(bitmap) if any(c is not None for c in line)] or [0]
+    top = min(used[0], oy, ay)
+    return bitmap[top:used[-1]+1], [ox, oy-top, ax, ay-top]
+
+
 def encode_planes(planes, name, spec, frames, out):
     """Store 16-pixel strips, each with a mask and one word per bitplane for every row."""
-    w, h = spec['size']
+    w = spec['size'][0]
     if w > 32:
         raise ValueError(f'{name}: bitplane sprites are limited to 32 pixels wide')
     entries, words = [], []
     for bitmap, placement in frames:
-        place = ','.join(map(str, placement + [w, h]))
+        bitmap, placement = trim(bitmap, placement)
+        place = ','.join(map(str, placement + [w, len(bitmap)]))
         entries.append(f'{{{{{place}}},{name}_rows+{len(words)}}}')
         for line in (line[left:left+16] for left in range(0, w, 16) for line in bitmap):
             words.append(sum(0x8000 >> x for x, c in enumerate(line) if c is not None))
