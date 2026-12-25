@@ -2,6 +2,9 @@
 // so the desktop and Falcon files can be compared directly.
 #include "scenes.hpp"
 #include "view/view.hpp"
+#ifdef COW_STE
+#include "ste/blitter.hpp"
+#endif
 #include <cstdio>
 using namespace cow;
 
@@ -27,6 +30,7 @@ template <int Colours> static bool dump(const char *name) {
 
 int main() {
 #ifdef COW_STE
+    Supervisor mode;
     return dump<16>("FRAME16.BIN") ? 0 : 1;
 #else
     return dump<65536>("FRAMES.BIN") && dump<256>("FRAME256.BIN") && dump<16>("FRAME16.BIN") ? 0 : 1;

@@ -31,6 +31,17 @@ template <int Colours> struct Surface {
     static const uint32_t *palette(); // 0xRRGGBB for each colour index
     uint16_t *pixels;
     uint32_t dirty[screenHeight]; // One bit per group, leftmost lowest
+    int firstDirty, lastDirty;    // The rows that may have any
+#ifdef COW_STE
+    // Whole sprites are quicker to restore as blocks.
+    struct Block {
+        uint16_t offset; // Words from the top left of the screen
+        uint8_t groups, rows;
+    };
+    static constexpr int maxBlocks = 160;
+    Block blocks[maxBlocks];
+    int blockCount;
+#endif
     bool hudTouched() const;
     void keepHud(); // Leave the HUD alone on the next restore
     void init(uint16_t *buffer);
@@ -41,6 +52,7 @@ template <int Colours> struct Surface {
 
   private:
     void touch(int from, int to, int top, int bottom);
+    void touchBlock(int from, int to, int top, int bottom);
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };
 

@@ -1,6 +1,9 @@
 #pragma once
 // Bitplane drawing for the 16- and 256-colour screens.
 #include "render.hpp"
+#ifdef COW_STE
+#include "ste/blitter.hpp"
+#endif
 #include <string.h>
 
 namespace cow {
@@ -39,17 +42,47 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
     }
     for (auto &row : dirty)
         row = (1u << groups) - 1;
+    firstDirty = 0;
+    lastDirty = screenHeight;
+#ifdef COW_STE
+    blockCount = 0;
+#endif
 }
 
 // Mark the groups holding pixels from <= x < to.
 template <int Colours> void Surface<Colours>::touch(int from, int to, int top, int bottom) {
     const uint32_t mask = (2u << ((to - 1) >> 4)) - (1u << (from >> 4));
+    firstDirty = least(firstDirty, top);
+    lastDirty = most(lastDirty, bottom);
     for (int y = top; y < bottom; ++y)
         dirty[y] |= mask;
 }
+// The same for a whole sprite.
+template <int Colours>
+void Surface<Colours>::touchBlock(int from, int to, int top, int bottom) {
+#ifdef COW_STE
+    if (blockCount < maxBlocks) {
+        const int left = from >> 4;
+        blocks[blockCount++] = {uint16_t(uint16_t(top) * uint16_t(stride) + left * planes),
+                                uint8_t(((to - 1) >> 4) - left + 1), uint8_t(bottom - top)};
+        return;
+    }
+#endif
+    touch(from, to, top, bottom);
+}
 
 template <int Colours> void Surface<Colours>::restore() {
-    for (int y = 0; y < screenHeight; ++y) {
+#ifdef COW_STE
+    BlockCopier copier(2 * stride);
+    for (const Block *block = blocks, *end = blocks + blockCount; block != end; ++block)
+        copier.copy(backdrop<Colours> + block->offset, pixels + block->offset,
+                    block->groups * planes, block->rows);
+    blockCount = 0;
+#endif
+    const int first = firstDirty, last = lastDirty;
+    firstDirty = screenHeight;
+    lastDirty = 0;
+    for (int y = first; y < last; ++y) {
         uint32_t mask = dirty[y];
         if (!mask)
             continue;
@@ -147,12 +180,25 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
     const int top = most(y, 0), bottom = least(y + frame.h, height);
     if (a >= b || top >= bottom)
         return;
-    touch(a, b, top + hud, bottom + hud);
+    touchBlock(a, b, top + hud, bottom + hud);
     // Draw each 16-pixel strip in turn. A shifted strip can straddle two groups, either of which may be off
     // screen. The mask discards bits shifted across from the paired plane.
     const int shift = x & 15;
     int group = x >> 4;
     auto strip = frame.rows + (top - y) * (planes + 1);
+#ifdef COW_STE
+    // The blitter draws anything that is not cut off at the side of the screen.
+    if (x >= 0 && x + frame.w <= width) {
+        StripPainter<planes> painter(2 * stride, shift);
+        auto screen = pixels + (top + hud) * stride + group * planes;
+        for (int left = frame.w; left > 0; left -= 16) {
+            painter.paint(strip, screen, least(left, 16), bottom - top);
+            screen += planes;
+            strip += frame.h * (planes + 1);
+        }
+        return;
+    }
+#endif
     for (int left = frame.w; left > 0; left -= 16, ++group, strip += frame.h * (planes + 1)) {
         const bool near = group >= 0 && group < groups;
         const bool far = shift + least(left, 16) > 16 && group >= -1 && group + 1 < groups;

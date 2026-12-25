@@ -3,6 +3,7 @@
 #ifdef COW_STE
 #include "ste/display.hpp"
 #include "ste/audio.hpp"
+#include "ste/blitter.hpp"
 #else
 #include "display.hpp"
 #include "audio.hpp"
@@ -25,9 +26,11 @@ using Screen = Canvas<colours>;
 #ifdef COW_STE
 using Display = SteDisplay<colours>;
 using Audio = SteAudio;
+using DrawingMode = Supervisor;
 #else
 using Display = FalconDisplay<colours>;
 using Audio = FalconAudio;
+struct DrawingMode {}; // Nothing special
 #endif
 constexpr int rowWords = Screen::words / screenHeight;
 constexpr long bytesPerRow = rowWords * sizeof(uint16_t);
@@ -95,7 +98,10 @@ Screen buffers[2];
             input.fire = ikbd.held;
             next += 200 / hz;
         } while (int32_t(time - next) >= 0);
-        buffers[page].render(game);
+        {
+            [[maybe_unused]] DrawingMode mode;
+            buffers[page].render(game);
+        }
         if constexpr (Audio::refillAfterDrawing)
             audio.play(0);
         // The switch happens at the next refresh. Wait for it before drawing on
@@ -147,11 +153,14 @@ int main() {
     clearScreens(screens);
     display.open(screens.pixels, Screen::palette());
 #ifdef COW_PROFILE
-    for (int i = 0; i < 2; ++i)
-        buffers[i].init(screens.pixels + rowWords * (rows * i + (rows - screenHeight) / 2));
-    profile<Audio>(buffers[0], buffers[1], now, [&](int page) {
-        Setscreen(-1L, screens.pixels + rowWords * rows * page, -1);
-    });
+    {
+        for (int i = 0; i < 2; ++i)
+            buffers[i].init(screens.pixels + rowWords * (rows * i + (rows - screenHeight) / 2));
+        [[maybe_unused]] DrawingMode mode;
+        profile<Audio>(buffers[0], buffers[1], now, [&](int page) {
+            Setscreen(-1L, screens.pixels + rowWords * rows * page, -1);
+        });
+    }
 #else
     play(screens.pixels, screens.rows);
 #endif
