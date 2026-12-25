@@ -102,20 +102,21 @@ make -f Makefile.ste
 hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
 ```
 
-It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete but slow: an 8 MHz 68000 needs more than the 40 ms available per frame for all but the quietest scenes. PROFSTE.PRG gives these times in Hatari. A game speed below 100% means slow motion.
+It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete, but an 8 MHz 68000 cannot present all 25 frames per second in the busiest scenes. PROFSTE.PRG gives these times in Hatari. A game speed below 100% means slow motion.
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.6 ms | 18.7 | 99% |
-| Grazing Dead | 11.6 ms | 2.9 ms | 24.5 ms | 38.9 ms | 16.7 | 99% |
-| Wave Rising | 17.1 ms | 3.0 ms | 20.0 ms | 40.1 ms | 11.8 | 99% |
-| Three Is a Herd | 9.9 ms | 1.2 ms | 24.6 ms | 35.6 ms | 16.9 | 99% |
-| Final Iteration | 13.6 ms | 4.0 ms | 32.7 ms | 50.2 ms | 11.3 | 99% |
+| Split Herd | 8.3 ms | 0.6 ms | 21.6 ms | 30.4 ms | 18.7 | 99% |
+| Grazing Dead | 11.5 ms | 2.9 ms | 21.8 ms | 36.2 ms | 16.6 | 99% |
+| Wave Rising | 17.2 ms | 3.0 ms | 17.2 ms | 37.3 ms | 16.4 | 99% |
+| Three Is a Herd | 9.9 ms | 1.2 ms | 22.9 ms | 33.9 ms | 16.9 | 99% |
+| Final Iteration | 8.6 ms | 0.6 ms | 16.7 ms | 25.9 ms | 24.0 | 99% |
+| Stress Test | 13.6 ms | 4.0 ms | 30.2 ms | 47.7 ms | 11.3 | 99% |
 
-These totals began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
+Final Iteration is about as busy as level 10 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for the first four scenes and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
-- **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
+- **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame.
 - **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 
 ## Packaging every build
@@ -138,7 +139,7 @@ make -f Makefile.falcon build-falcon/REPLAY.PRG build-falcon/PROFILE.PRG
 
 PROF256.PRG and PROF16.PRG profile the other graphics modes. PROFSTE.PRG, from Makefile.ste, does the same for the STE. To run every Falcon and STE check in Hatari and compare the results with the desktop build, use `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`. Set STE_TOS as well if that ROM cannot run on an STE.
 
-Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then Final Iteration with 16 shots, 32 pieces of shrapnel and two explosions, and writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
+Run each diagnostic separately from a writable Falcon drive. REPLAY.PRG writes REPLAY.TXT. Compare it with the same reference using `cmp tests/replay.expected build-falcon/REPLAY.TXT` if build-falcon is the emulated drive. PROFILE.PRG repeats a full 16-shot Split Herd workload for 100 frames, then the busiest moments of the later levels, ending with a Stress Test of 16 shots, 32 pieces of shrapnel and two explosions, and writes TIMES.TXT. Elapsed, update and draw counts are in 5 ms units. Update includes resetting the benchmark scene. Elapsed includes presentation and waiting for refresh.
 
 ### Original MVP test record (before bitmap sprites)
 

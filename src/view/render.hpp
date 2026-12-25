@@ -27,6 +27,24 @@ inline Ink pastureAt(int x, int y) {
     return (row <= 2 && across == 3) || (row >= 2 && across < 2) ? Ink::Blade : Ink::Pasture;
 }
 
+// The items in use, in order. Finding them is a function of its own to keep the
+// loop tight, as there are many places to check and few usually hold anything.
+template <typename Item, int Size> struct InUse {
+    const Item *list[Size];
+    template <typename Test> [[gnu::noinline]] InUse(const Item (&items)[Size], Test test) {
+        const Item **out = list;
+        for (const Item &item : items)
+            if (test(item))
+                *out++ = &item;
+        end_ = out;
+    }
+    const Item *const *begin() const { return list; }
+    const Item *const *end() const { return end_; }
+
+  private:
+    const Item *const *end_;
+};
+
 template <int Colours> void Canvas<Colours>::init(uint16_t *buffer) {
     prevScore = -1;
     Surface<Colours>::init(buffer);
@@ -183,7 +201,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
         sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
-    for (const auto &f : g.foes)
+    const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
+    for (const Foe *foe : foes) {
+        const Foe &f = *foe;
         if (const Calf *target = g.targetCalf(f)) {
             auto [x, y] = target->pos.pixels();
             // Keep the warning inside the pasture even at the top edge.
@@ -192,9 +212,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             box(x - 1, top, 3, 4, f.type == FoeType::Dog ? Ink::Gold : Ink::Violet);
             box(x - 1, top + 5, 3, 2, Ink::White);
         }
-    for (const auto &f : g.foes) {
-        if (!f.alive)
-            continue;
+    }
+    for (const Foe *foe : foes) {
+        const Foe &f = *foe;
         if (f.type == FoeType::Snake) {
             drawSnake(f);
             continue;
@@ -230,34 +250,32 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             const auto *target = g.targetCalf(f);
             direction = (target ? target->pos : g.player) - f.pos;
         }
-        const auto &foe = f.type == FoeType::Dog       ? art::dog
+        const auto &clip = f.type == FoeType::Dog      ? art::dog
                           : f.type == FoeType::Sheep   ? (f.hurt < 3 ? art::sheep_hurt : art::sheep)
                           : f.type == FoeType::Rustler ? art::rustler
                                                        : art::stampeder;
-        sprite(*foe.sample(heading(direction, 8), f.gait), p);
+        sprite(*clip.sample(heading(direction, 8), f.gait), p);
     }
     if (g.beam.ticks)
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
         most(most(art::can_burst.duration(), art::splat.duration()),
              most(art::shatter.duration(), most(art::boom.duration(), art::explosion.duration())));
-    for (int i = 0; i < maxFoes; ++i) {
-        const auto &burst = g.blasts[i];
-        if (burst.age >= longestBurst)
-            continue;
-        const FoeType type = g.foes[i].type;
+    const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
+    for (const auto *burst : bursts) {
+        const FoeType type = g.foes[burst - g.blasts].type;
         const auto &clip = type == FoeType::Can ? art::can_burst
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
                            : fullHealth(type) > 1 ? art::boom
                                                   : art::explosion;
-        if (auto frame = clip.sample(0, burst.age))
-            sprite(*frame, burst.pos.pixels());
+        if (auto frame = clip.sample(0, burst->age))
+            sprite(*frame, burst->pos.pixels());
     }
-    for (const auto &piece : g.shrapnel)
-        if (piece.ticksLeft)
-            sprite(*art::shrapnel.sample(0, piece.ticksLeft), piece.pos.pixels());
+    const InUse flying(g.shrapnel, [](const Shrapnel &s) { return s.ticksLeft > 0; });
+    for (const auto *piece : flying)
+        sprite(*art::shrapnel.sample(0, piece->ticksLeft), piece->pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
             sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
@@ -398,14 +416,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             text(118, 107, "THE HERD NEEDS YOU", Ink::Pink);
         text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
     }
-    if (g.phase == Phase::Playing || g.phase == Phase::Ready) {
-        auto p = g.aim.pixels();
-        int a = p.x, b = p.y + hud;
-        for (int k = -1; k <= 1; k += 2) {
-            box(a + 5 * k - 2, b, 5, 1, Ink::White);
-            box(a, b + 5 * k - 2, 1, 5, Ink::White);
-        }
-    }
+    if (g.phase == Phase::Playing || g.phase == Phase::Ready)
+        sprite(*art::crosshair.sample(0, 0), g.aim.pixels());
     const bool hudDirty = this->hudTouched();
     if (prevScore == g.score && prevLives == g.lives && prevEnemies == g.enemies() &&
         prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !hudDirty)

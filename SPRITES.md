@@ -28,6 +28,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Plasma cannon | 16 × 16 | Visible cyan muzzle, independent of body facing |
 | Laser | 16 × 16 | Pink forked muzzle and white core. Use the same artwork in the flashing pickup frame and on the cow. |
 | Big plasma cannon and laser | 24 × 24 | The same 32 angles, sized for big Mr Cow |
+| Crosshair | 15 × 15 | Four white arms around an open middle, so the target stays visible |
 | Bullet | 4 × 4 | Bright against the pasture and enemy sprites |
 | Explosion | 16 × 16 | Brief enough to keep nearby threats visible |
 

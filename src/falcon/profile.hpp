@@ -11,7 +11,8 @@ struct Workload {
     int level;
     Game game{};
 
-    Workload(const char *title, int number, bool wave = false) : name(title), level(number - 1) {
+    // The variant is a rarer moment in levels 8 and 10.
+    Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
         game.phase = Phase::Playing;
@@ -31,7 +32,7 @@ struct Workload {
                       motion(game.player - pos, 14));
             }
             // Or the tick when the largest wave fills the crowd up
-            if (wave) {
+            if (variant) {
                 game.fieldAge = 3 * waveTicks;
                 for (int i = maxCrowd - 7; i < maxFoes; ++i)
                     game.foes[i].alive = false;
@@ -46,13 +47,17 @@ struct Workload {
                       i % 6 ? 7 + i : 0);
             break;
         case 10:
-            // Every projectile, with explosions everywhere
-            shots = maxShots;
-            game.tea = teaTicks;
+            // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
-            for (int i = 0; i < maxShrapnel; ++i)
+            shots = 3;
+            if (variant) {
+                // Every projectile there is room for, with explosions everywhere
+                shots = maxShots;
+                game.tea = teaTicks;
+            }
+            for (int i = 0; i < (variant ? maxShrapnel : shrapnelPieces); ++i)
                 game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
-            for (int i = 1; i < 3; ++i)
+            for (int i = 1; i < (variant ? 3 : 2); ++i)
                 game.blasts[i] = {at(80 * i, 60), 4};
             break;
         }
@@ -75,7 +80,8 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     if (!file)
         return;
     static Workload workloads[] = {{"Split Herd", 2}, {"Grazing Dead", 8}, {"Wave Rising", 8, true},
-                                   {"Three Is a Herd", 9}, {"Final Iteration", 10}};
+                                   {"Three Is a Herd", 9}, {"Final Iteration", 10},
+                                   {"Stress Test", 10, true}};
     static Game game;
     const Input input;
     // Hundredths of a millisecond per repeat. The clock counts 5 ms.

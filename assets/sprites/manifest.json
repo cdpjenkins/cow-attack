@@ -101,6 +101,11 @@
     "clips": {"strong": [0, 1, 1, true]},
     "keyed": true
   },
+  "crosshair.png": {
+    "size": [15, 15],
+    "origin": [7, 7],
+    "clips": {"crosshair": [0, 1, 1, true]}
+  },
   "sheep.png": {
     "size": [14, 14],
     "origin": [7, 7],

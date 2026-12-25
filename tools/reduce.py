@@ -25,7 +25,8 @@ POP = {0x1107: 0, 0x428e: 7, 0x8d17: 7, 0xd8aa: 11, 0xfb12: 12}  # Cans of fizzy
 ZOMBIE = {0x95c6: 15, 0xbeca: 9, 0x63e5: 3, 0x3aa4: 3, 0x428e: 7, 0x8d17: 8, 0xd8aa: 11}
 GLASS = {0x110b: 1, 0x3b98: 7, 0x3ebe: 14, 0xd8eb: 11, 0xfa2d: 11, 0xfcba: 12}
 SHEETS = {
-    'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'death.png': {}, 'explosion.png': {},
+    'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'crosshair.png': {0xffde: 8},
+    'death.png': {}, 'explosion.png': {},
     'flash.png': {}, 'stampeder.png': {},
     'cow_big.png': {}, 'plasma_big.png': {0x428e: 7, 0x8d17: 8},
     'laser_big.png': {0xd8aa: 11, 0x96df: 7, 0xfb12: 12},
