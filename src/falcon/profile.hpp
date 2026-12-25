@@ -83,11 +83,12 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     for (const auto &workload : workloads) {
         const Game &busy = workload.game;
         // Present the scene at the game's own pace.
-        int fps;
+        int fps, speed;
         {
             Audio audio(0);
             Screen *pages[] = {&front, &back};
             uint32_t start = now(), next = start;
+            int ticks = 0;
             for (int frame = 0; frame < repeats; ++frame) {
                 uint32_t time;
                 while (int32_t((time = now()) - next) < 0)
@@ -99,6 +100,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                     game.tick(input);
                     audio.play(game.sounds);
                     next += 200 / hz;
+                    ++ticks;
                 } while (int32_t(time - next) >= 0);
                 pages[frame % 2]->render(game);
                 if constexpr (Audio::refillAfterDrawing)
@@ -106,7 +108,10 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                 show(frame % 2);
                 Vsync();
             }
-            fps = 2000 * repeats / int(now() - start);
+            const int elapsed = now() - start;
+            fps = 2000 * repeats / elapsed;
+            // Below 100% the game is in slow motion.
+            speed = 100 * ticks * (200 / hz) / elapsed;
         }
         // Then time each part by itself.
         const int copy = cost([&] { game = busy; });
@@ -143,7 +148,8 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
         for (auto &f : game.foes)
             f.alive = false;
         const Parts others = parts(game);
-        fprintf(file, "%-15s %d.%d fps", workload.name, fps / 10, fps % 10);
+        fprintf(file, "%-15s %d.%d fps at %d%% speed", workload.name, fps / 10, fps % 10,
+                speed);
         const struct {
             const char *name;
             int value;

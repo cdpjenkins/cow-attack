@@ -61,7 +61,8 @@ void moveSnake(Foe &f, Game &game) {
             s.finished = true;
         }
         Point offset = motion(s.lock - s.start, strikeRange * hz);
-        Point p = s.start + Point{offset.x * distance / range, offset.y * distance / range};
+        Point p = s.start + Point{over(times(offset.x, distance), range),
+                                  over(times(offset.y, distance), range)};
         if (p.x < body * scale || p.x > (width - body) * scale || p.y < body * scale ||
             p.y > (height - body) * scale)
             s.finished = true;
@@ -139,14 +140,16 @@ void moveCan(Foe &f, Game &game) {
 void moveZombie(Foe &f, Game &game) {
     constexpr int room = 9;
     constexpr unsigned stagger = 5;
-    const int index = &f - game.foes;
+    constexpr int paces[] = {stride(shamble), stride(shamble + 2), stride(shamble + 4),
+                             stride(shamble + 6)};
+    const int index = game.slotOf(f);
     ++f.gait;
     if (f.hurt < stagger)
         return;
-    int pace = f.type == FoeType::ZombieCalf ? scamper : shamble + index % 4 * 2;
-    f.velocity = motion(game.player - f.pos, pace);
+    int pace = f.type == FoeType::ZombieCalf ? stride(scamper) : paces[index % 4];
+    f.velocity = stepTowards(game.player - f.pos, pace);
     f.pos = f.pos + f.velocity;
-    const Foe &other = game.foes[(index + 1 + game.fieldAge % (maxFoes - 1)) % maxFoes];
+    const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
     if (other.solid() && touches(f.pos, other.pos, room)) {
         Point apart = f.pos - other.pos;
         if (!square(apart))
@@ -156,12 +159,25 @@ void moveZombie(Foe &f, Game &game) {
     f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
     f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
 }
+// How a triangle moves each tick, and where a whole glide takes it.
+struct Glide {
+    int ticks;
+    Point step[3]{}, reach[3]{};
+    constexpr Glide(int speed, int length) : ticks(length) {
+        for (int i = 0; i < 3; ++i) {
+            step[i] = motion(at(32 * corners[i].x, 32 * corners[i].y), speed);
+            reach[i] = {step[i].x * length, step[i].y * length};
+        }
+    }
+};
+constexpr Glide triangleGlide(20, 24), fragmentGlide(32, 18), shardGlide(48, 14);
 // Glide towards whichever corner leads closest to Mr Cow, pause, then choose
 // again. Uneven glides keep the pieces of one triangle from moving in step.
 void moveTriangle(Foe &f, Game &game) {
     constexpr int pause = 6;
-    const bool whole = f.type == FoeType::Triangle, shard = f.type == FoeType::Shard;
-    const int speed = whole ? 20 : shard ? 48 : 32, glide = whole ? 24 : shard ? 14 : 18;
+    const Glide &glide = f.type == FoeType::Triangle ? triangleGlide
+                         : f.type == FoeType::Shard  ? shardGlide
+                                                     : fragmentGlide;
     const int size = radius(f.type);
     auto inside = [&](Point p) {
         return Point{clamp(p.x, size * scale, (width - size) * scale),
@@ -174,14 +190,13 @@ void moveTriangle(Foe &f, Game &game) {
         return;
     }
     if (!f.wanderTicks) {
-        f.wanderTicks = pause + glide + next(game.random) % 6;
+        f.wanderTicks = pause + glide.ticks + remainder(next(game.random), 6);
         int best = 0x7fffffff;
-        for (Point corner : corners) {
-            Point step = motion(at(32 * corner.x, 32 * corner.y), speed);
-            int distance = square(inside(f.pos + Point{step.x * glide, step.y * glide}) - game.player);
+        for (int i = 0; i < 3; ++i) {
+            int distance = square(inside(f.pos + glide.reach[i]) - game.player);
             if (distance < best) {
                 best = distance;
-                f.velocity = step;
+                f.velocity = glide.step[i];
             }
         }
     }

@@ -163,6 +163,7 @@ struct Game {
     Point facing{0, 1};
     bool walking = false;
     uint32_t poseAge = 0, fieldAge = 0;
+    int neighbour = 0; // Which zombie each one makes room for this tick
     Calf calves[maxCalves]{};
     Foe foes[maxFoes]{};
     Shot shots[maxShots]{};
@@ -178,6 +179,11 @@ struct Game {
     int girth() const; // Mr Cow's collision radius
     int enemies() const;
     int exposed() const;
+    // Subtracting pointers would divide a 32-bit number.
+    int slotOf(const Foe &foe) const {
+        return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
+               uint16_t(sizeof(Foe));
+    }
     void load();
 
   private:

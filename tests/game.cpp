@@ -883,6 +883,15 @@ static void checkMandelbrot() {
 }
 
 int main() {
+    // The shortcuts for a 68000 must agree with ordinary arithmetic.
+    for (int r = 1; r < 8192; ++r)
+        CHECK(root(r * r) == r && root(r * r - 1) == r - 1 && root(r * r + r) == r);
+    static_assert(root(0) == 0 && root(8192 * 8192 - 1) == 8191);
+    for (uint32_t n : {0u, 99u, 65535u, 65536u, 16777215u, UINT32_MAX})
+        for (int divisor : {1, 6, 51, 304, 65535})
+            CHECK(remainder(n, divisor) == int(n % divisor));
+    CHECK(over(-7, 2) == -3 && over(times(-5120, 24576), 5120) == -24576);
+
     checkCan();
     checkZombies();
     checkTriangles();

@@ -115,6 +115,7 @@ void Game::load() {
     facing = {0, 1};
     walking = false;
     poseAge = fieldAge = 0;
+    neighbour = 0;
     death = {};
     grazing = tea = safe = 0;
     resized = UINT32_MAX;
@@ -161,12 +162,17 @@ int Game::enemies() const {
 Foe *Game::spawn(Point pos, FoeType type) {
     // Reuse a slot, preferably one whose last blast has finished.
     Foe *slot = nullptr;
-    for (auto &f : foes)
-        if (!f.alive && (!slot || blasts[&f - foes].age > blasts[slot - foes].age))
+    VisualEvent *last = nullptr, *burst = blasts;
+    for (auto &f : foes) {
+        if (!f.alive && (!slot || burst->age > last->age)) {
             slot = &f;
+            last = burst;
+        }
+        ++burst;
+    }
     if (!slot)
         return nullptr;
-    blasts[slot - foes] = {};
+    *last = {};
     *slot = {pos, {}, type, true};
     slot->health = fullHealth(type);
     return slot;
@@ -207,11 +213,11 @@ void Game::raiseWave() {
         Point pos;
         bool clear = false;
         for (int tries = 0; tries < 12 && !clear; ++tries) {
-            int side = (i + tries) % 4, in = margin + next(random) % depth;
-            pos = side % 2 ? at(margin + next(random) % (width - 2 * margin),
+            int side = (i + tries) % 4, in = margin + remainder(next(random), depth);
+            pos = side % 2 ? at(margin + remainder(next(random), width - 2 * margin),
                                 side == 1 ? in : height - in)
                            : at(side ? in : width - in,
-                                margin + next(random) % (height - 2 * margin));
+                                margin + remainder(next(random), height - 2 * margin));
             clear = !touches(pos, player, gap);
             for (auto &c : calves)
                 clear &= !c.alive || !touches(pos, c.pos, 44);
@@ -285,6 +291,8 @@ void Game::tick(Input in) {
         return;
     }
     ++fieldAge;
+    if (++neighbour == maxFoes - 1)
+        neighbour = 0;
     // Count full intervals since contact. Resume input on the reward tick.
     if (grazing && --grazing == 0) {
         ++lives;
@@ -339,7 +347,7 @@ void Game::tick(Input in) {
         --cooldown;
     if (in.fire && !grazing && !cooldown)
         fire();
-    if (buried && fieldAge % waveTicks == 1)
+    if (buried && remainder(fieldAge, waveTicks) == 1)
         raiseWave();
     const Roll roll(foes);
     for (Foe *f : roll)
@@ -347,11 +355,15 @@ void Game::tick(Input in) {
     resolveShots(roll);
     moveCans(roll);
     moveShrapnel(roll);
-    bool struck = false;
+    bool struck = false, flying = false;
+    const Box reach(player, bigBody + widest);
     for (const Foe *f : roll)
-        struck |= f->solid() && touches(player, f->pos, girth() + radius(f->type));
+        struck |= reach.contains(f->pos) && f->solid() && touches(player, f->pos, girth() + radius(f->type));
     for (const auto &piece : shrapnel)
-        struck |= piece.ticksLeft && touches(player, piece.pos, girth() + 1);
+        if (piece.ticksLeft) {
+            flying = true;
+            struck |= touches(player, piece.pos, girth() + 1);
+        }
     if (struck && tea) {
         tea = 0;
         safe = safeTicks;
@@ -371,7 +383,7 @@ void Game::tick(Input in) {
         return;
     }
     // Share one gallop rhythm across nearby Stampeders.
-    if (fieldAge % 12 == 1)
+    if (remainder(fieldAge, 12) == 1)
         for (const Foe *f : roll)
             if (f->alive && f->type == FoeType::Stampeder && touches(player, f->pos, 64))
                 sounds |= Hooves;
@@ -381,9 +393,11 @@ void Game::tick(Input in) {
             continue;
         bool rescue = touches(player, c.pos, girth() + calfRadius);
         bool trampled = false, bitten = false;
+        const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {
             Foe &f = *foe;
-            if (!f.solid() || !touches(f.pos, c.pos, radius(f.type) + calfRadius))
+            if (!box.contains(f.pos) || !f.solid() ||
+                !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
                 sounds |= Bark;
@@ -395,12 +409,13 @@ void Game::tick(Input in) {
                 f.velocity = {};
             }
         }
-        for (auto &piece : shrapnel)
-            if (!rescue && !trampled && piece.ticksLeft &&
-                touches(piece.pos, c.pos, calfRadius + 1)) {
-                piece.ticksLeft = 0;
-                trampled = true;
-            }
+        if (flying && !rescue && !trampled)
+            for (auto &piece : shrapnel)
+                if (piece.ticksLeft && touches(piece.pos, c.pos, calfRadius + 1)) {
+                    piece.ticksLeft = 0;
+                    trampled = true;
+                    break;
+                }
         if (!rescue && !trampled)
             continue;
         if (rescue) {

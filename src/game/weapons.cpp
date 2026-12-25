@@ -36,30 +36,45 @@ namespace {
 // Project foe centres onto the shot segment in sixteenth-pixels.
 // Return the first intersection distance, or -1 for a miss.
 struct Segment {
-    Point start, middle, half;
-    int vx, vy, len;
+    Point start, middle, half, corner;
+    uint32_t across, down;
+    int vx, vy, len = -1;
     Segment(Point from, Point delta)
         : start(from), middle(from + Point{delta.x / 2, delta.y / 2}),
           half{delta.x < 0 ? -delta.x / 2 : delta.x / 2, delta.y < 0 ? -delta.y / 2 : delta.y / 2},
-          vx(delta.x / 16), vy(delta.y / 16), len(root(vx * vx + vy * vy)) {}
+          vx(delta.x / 16), vy(delta.y / 16) {
+        // A box that holds the centre of anything the shot could hit
+        constexpr int margin = (widest + 2) * scale;
+        corner = middle - half - Point{margin, margin};
+        across = 2 * (half.x + margin);
+        down = 2 * (half.y + margin);
+    }
 
-    // Rule out most foes without dividing. The spare pixel covers rounding.
+    bool close(const Foe &foe) const {
+        return uint32_t(foe.pos.x - corner.x) <= across && uint32_t(foe.pos.y - corner.y) <= down;
+    }
+    // Rule out most of the rest without dividing. The spare pixel covers rounding.
     bool near(const Foe &foe) const {
         const int margin = (radius(foe.type) + 2) * scale;
         return within(foe.pos.x - middle.x, half.x + margin) &&
                within(foe.pos.y - middle.y, half.y + margin);
     }
 
-    int entry(const Foe &foe) const {
-        if (!len || !near(foe))
+    int entry(const Foe &foe) {
+        if (!near(foe))
+            return -1;
+        if (len < 0) // Most shots never need it.
+            len = root(times(vx, vx) + times(vy, vy));
+        if (!len)
             return -1;
         Point d = foe.pos - start;
         int x = d.x / 16, y = d.y / 16;
-        int along = (x * vx + y * vy) / len, side = (x * vy - y * vx) / len;
+        int along = over(times(x, vx) + times(y, vy), len),
+                  side = over(times(x, vy) - times(y, vx), len);
         const int reach = (radius(foe.type) + 1) * 16;
         if (side > reach || side < -reach)
             return -1;
-        int half = root(reach * reach - side * side);
+        int half = root(times(reach, reach) - times(side, side));
         if (along + half < 0 || along - half > len)
             return -1;
         return along > half ? along - half : 0;
@@ -103,7 +118,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
 
 void Game::destroy(Foe &f, unsigned cues) {
     sounds |= cues;
-    blasts[&f - foes] = {f.pos, 0};
+    blasts[slotOf(f)] = {f.pos, 0};
     f.alive = false;
     score += f.type == FoeType::Mandelbrot                        ? 500
              : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
@@ -173,8 +188,9 @@ void Game::moveShrapnel(const Roll &roll) {
             piece.ticksLeft = 0;
             continue;
         }
+        const Box box(p, widest + 1);
         for (Foe *f : roll)
-            if (f->solid() && touches(p, f->pos, radius(f->type) + 1)) {
+            if (box.contains(f->pos) && f->solid() && touches(p, f->pos, radius(f->type) + 1)) {
                 piece.ticksLeft = 0;
                 damage(*f, shrapnelDamage, piece.velocity);
                 break;
@@ -200,7 +216,7 @@ void Game::resolveShots(const Roll &roll) {
         Foe *hit = nullptr;
         int first = 0x7fffffff;
         for (Foe *f : roll) {
-            if (!f->solid())
+            if (!path.close(*f) || !f->solid())
                 continue;
             int entry = path.entry(*f);
             if (entry >= 0 && entry < first) {

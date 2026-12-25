@@ -102,15 +102,17 @@ make -f Makefile.ste
 hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
 ```
 
-It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete but slow: an 8 MHz 68000 needs more than the 40 ms available per frame for all but the quietest scenes. PROFSTE.PRG gives these times in Hatari. In the last four scenes the game itself runs in slow motion.
+It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete but slow: an 8 MHz 68000 needs more than the 40 ms available per frame for all but the quietest scenes. PROFSTE.PRG gives these times in Hatari. A game speed below 100% means slow motion.
 
-| Scene | Rules | Sound | Drawing | Total | Presented fps |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 19.1 ms | 0.6 ms | 41.7 ms | 61.4 ms | 8.6 |
-| Grazing Dead | 46.6 ms | 13.1 ms | 67.3 ms | 127.0 ms | 3.6 |
-| Wave Rising | 70.2 ms | 13.6 ms | 74.2 ms | 158.0 ms | 2.2 |
-| Three Is a Herd | 62.4 ms | 2.9 ms | 46.9 ms | 112.1 ms | 4.5 |
-| Final Iteration | 29.4 ms | 16.5 ms | 64.5 ms | 110.3 ms | 3.9 |
+| Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Split Herd | 8.3 ms | 0.6 ms | 40.9 ms | 49.8 ms | 14.3 | 95% |
+| Grazing Dead | 20.1 ms | 13.1 ms | 67.0 ms | 100.2 ms | 4.7 | 56% |
+| Wave Rising | 30.5 ms | 13.6 ms | 74.0 ms | 118.0 ms | 4.1 | 41% |
+| Three Is a Herd | 14.9 ms | 2.9 ms | 46.6 ms | 64.4 ms | 8.6 | 99% |
+| Final Iteration | 13.6 ms | 16.5 ms | 64.2 ms | 94.3 ms | 5.3 | 43% |
+
+The rules used to take 19, 47, 70, 62 and 29 ms. A 68000 can only multiply and divide by 16-bit numbers, so [the rules' arithmetic](src/game/arithmetic.hpp) now says when values are that small. They also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
 
 ## Packaging both builds
 
