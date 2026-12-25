@@ -51,6 +51,9 @@ template <int Colours> struct Surface {
     void restore(); // Put back the pasture beneath the last frame.
 
   private:
+#ifdef COW_STE
+    void spritePart(const Frame<Colours> &frame, int x, int y);
+#endif
     void touch(int from, int to, int top, int bottom);
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };

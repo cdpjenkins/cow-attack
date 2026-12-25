@@ -57,6 +57,18 @@ class ConverterTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '32 pixels'):
             sprites.encode_planes(2, 'huge', {'size': [33, 1]}, [], out)
 
+    def test_end_masks(self):
+        out = []
+        rows = [[1] + [None] * 15 + [2], [None] * 16 + [3]]
+        entries, size = sprites.encode_end_masks(2, 'wide', {'size': [17, 2]},
+                                                 [(rows, [0] * 4)], out)
+        # Both masks, then the two planes of each row
+        self.assertIn('{0x8000,0x8000,0x0,0x8000,'
+                      '0x8000,0x0,0x0,0x8000,0x0,0x8000,0x0,0x8000}', out[0])
+        self.assertEqual((entries, size), (['{{0,0,0,0,17,2},wide_rows+0}'], 24))
+        with self.assertRaisesRegex(ValueError, '32 by 32'):
+            sprites.encode_end_masks(2, 'tall', {'size': [8, 33]}, [], out)
+
     def test_trims_empty_rows(self):
         empty, dot = [None, None], [1, None]
         self.assertEqual(sprites.trim([empty, empty, dot, empty], [0, 3, 1, 2]),

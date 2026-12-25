@@ -164,28 +164,44 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
     }
 }
 
+#ifdef COW_STE
 template <int Colours>
 void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
     const int x = pos.x - frame.originX, y = pos.y - frame.originY;
-#ifdef COW_STE
-    // The blitter draws everything except what is cut off at the edge of the field.
-    if (unsigned(x) <= unsigned(width - frame.w) && unsigned(y) <= unsigned(height - frame.h) &&
-        blockCount < maxBlocks) {
-        const uint16_t shift = x & 15, rows = frame.h;
-        const uint16_t offset = times(y + hud, stride) + (uint16_t(x) >> 4) * planes;
-        const uint8_t words = ((shift + frame.w + 15) >> 4) * planes;
-        blocks[blockCount++] = {offset, words, frame.h};
-        StripPainter<planes> painter(2 * stride, shift);
-        auto strip = frame.rows;
-        auto screen = pixels + offset;
-        for (int left = frame.w; left > 0; left -= 16) {
-            painter.paint(strip, screen, least(left, 16), rows);
-            screen += planes;
-            strip += times(rows, planes + 1);
-        }
+    const uint16_t w = frame.w, h = frame.h;
+    if (unsigned(x) > unsigned(width - w) || unsigned(y) > unsigned(height - h) ||
+        blockCount == maxBlocks) {
+        spritePart(frame, x, y);
         return;
     }
-#endif
+    const uint16_t shift = x & 15, covered = uint16_t(shift + w + 15) >> 4;
+    const uint16_t offset = times(y + hud, stride) + (uint16_t(x) >> 4) * planes;
+    blocks[blockCount++] = {offset, uint8_t(covered * planes), uint8_t(h)};
+    const bool wide = w > 16;
+    const uint16_t *masks = frame.rows, *art = masks + h;
+    if (wide)
+        art += h;
+    paintSprite<planes, stride>(masks, art, pixels + offset, h, wide, covered, shift);
+}
+// Leave out what is off the field.
+template <int Colours>
+void Surface<Colours>::spritePart(const Frame<Colours> &frame, int x, int y) {
+    const int top = most(y, 0), bottom = least(y + frame.h, height);
+    const int shift = x & 15, group = x >> 4, covered = (shift + frame.w + 15) >> 4;
+    const int first = most(-group, 0), last = least(covered, groups - group) - 1;
+    if (first > last || top >= bottom)
+        return;
+    touch(most(x, 0), least(x + frame.w, width), top + hud, bottom + hud);
+    const bool wide = frame.w > 16;
+    const auto masks = frame.rows + ((top - y) << wide);
+    const auto art = frame.rows + ((frame.h + (top - y) * planes) << wide);
+    const auto target = pixels + (top + hud) * stride + (group + first) * planes;
+    paintPart<planes, stride>(masks, art, target, bottom - top, wide, shift, first, last);
+}
+#else
+template <int Colours>
+void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
+    const int x = pos.x - frame.originX, y = pos.y - frame.originY;
     const int a = most(x, 0), b = least(x + frame.w, width);
     const int top = most(y, 0), bottom = least(y + frame.h, height);
     if (a >= b || top >= bottom)
@@ -236,4 +252,5 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
         }
     }
 }
+#endif
 } // namespace cow

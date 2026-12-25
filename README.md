@@ -106,16 +106,16 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 25.7 ms | 34.5 ms | 18.2 | 99% |
-| Grazing Dead | 20.1 ms | 6.5 ms | 35.2 ms | 61.8 ms | 5.7 | 97% |
-| Wave Rising | 30.6 ms | 6.9 ms | 34.2 ms | 71.6 ms | 5.8 | 68% |
-| Three Is a Herd | 14.9 ms | 1.8 ms | 27.3 ms | 43.9 ms | 16.5 | 99% |
-| Final Iteration | 13.6 ms | 9.4 ms | 37.7 ms | 60.6 ms | 7.0 | 97% |
+| Split Herd | 8.3 ms | 0.6 ms | 23.7 ms | 32.6 ms | 18.7 | 99% |
+| Grazing Dead | 20.1 ms | 6.5 ms | 32.7 ms | 59.3 ms | 5.9 | 97% |
+| Wave Rising | 30.5 ms | 6.9 ms | 26.4 ms | 63.8 ms | 5.7 | 75% |
+| Three Is a Herd | 14.9 ms | 1.8 ms | 24.6 ms | 41.2 ms | 16.7 | 99% |
+| Final Iteration | 13.7 ms | 9.4 ms | 32.7 ms | 55.7 ms | 8.4 | 99% |
 
 These totals began at 61, 127, 158, 112 and 110 ms. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
-- **Drawing:** [the blitter](src/ste/blitter.hpp) restores and draws every sprite that is not cut off at an edge. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
+- **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
 - **Sound:** the mixer adds up to four voices at once and uses the CPU's overflow flag to limit the result.
 
 ## Packaging both builds

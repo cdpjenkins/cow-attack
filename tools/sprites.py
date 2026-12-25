@@ -211,6 +211,29 @@ def encode_planes(planes, name, spec, frames, out):
     return entries, len(words)*2
 
 
+def encode_end_masks(planes, name, spec, frames, out):
+    """Store what the STE's blitter reads: every row's mask, then every row one plane at a time."""
+    w, h = spec['size']
+    if w > 32 or h > 32:
+        raise ValueError(f'{name}: STE sprites are limited to 32 by 32 pixels')
+    entries, words = [], []
+    for bitmap, placement in frames:
+        bitmap, placement = trim(bitmap, placement)
+        place = ','.join(map(str, placement + [w, len(bitmap)]))
+        entries.append(f'{{{{{place}}},{name}_rows+{len(words)}}}')
+
+        def pack(line, chosen):
+            return [sum(0x8000 >> x for x, c in enumerate(line[left:left+16]) if chosen(c))
+                    for left in range(0, w, 16)]
+        for line in bitmap:
+            words += pack(line, lambda c: c is not None)
+        for line in bitmap:
+            for p in range(planes):
+                words += pack(line, lambda c: c is not None and c >> p & 1)
+    out.append(array('uint16_t', f'{name}_rows', map(hex, words)))
+    return entries, len(words)*2
+
+
 def exact_palette(sheets, inks):
     """Give every RGB565 colour in the game an index. Black comes first for the border."""
     used = {c for sheet in sheets for row in sheet for c in row if c is not None}
@@ -227,7 +250,7 @@ def rgb888(c):
                for v, shift in [(r << 1 | r >> 4, 16), (g, 8), (b << 1 | b >> 4, 0)])
 
 
-def compile_atlas(depth, folder, target):
+def compile_atlas(depth, folder, target, end_masks=False):
     manifest = json.loads((folder / 'manifest.json').read_text())
     names = json.loads((folder / 'inks.json').read_text())
     inks = {name: int(value, 16) for name, value in names.items()}
@@ -236,7 +259,7 @@ def compile_atlas(depth, folder, target):
         rgb, indices = read_palette(folder / '16/palette.json')
         inks = {name: indices[name] for name in names}
         sheets = {name: read_indexed(folder / '16' / name, rgb) for name in manifest}
-        encode = partial(encode_planes, 4)
+        encode = partial(encode_end_masks if end_masks else encode_planes, 4)
     else:
         sheets = {name: read_png(folder / name) for name in manifest}
         encode = encode_runs
@@ -273,4 +296,5 @@ def compile_atlas(depth, folder, target):
 
 
 if __name__ == '__main__':
-    compile_atlas(int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]))
+    compile_atlas(int(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]),
+                  '--end-masks' in sys.argv[4:])

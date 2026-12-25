@@ -14,7 +14,8 @@ struct Placement {
 };
 // Bitplane artwork, stored as strips up to 16 pixels wide from left to right.
 // Each row of a strip holds a mask of the opaque pixels then one word per
-// plane. Bit 15 is the leftmost pixel.
+// plane. Bit 15 is the leftmost pixel. The STE instead stores the masks of every
+// row, then the artwork of every row with one or two words for each plane in turn.
 template <int Colours> struct Frame : Placement {
     const uint16_t *rows;
 };
