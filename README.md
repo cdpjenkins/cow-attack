@@ -106,13 +106,17 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 40.9 ms | 49.8 ms | 14.3 | 95% |
-| Grazing Dead | 20.1 ms | 13.1 ms | 67.0 ms | 100.2 ms | 4.7 | 56% |
-| Wave Rising | 30.5 ms | 13.6 ms | 74.0 ms | 118.0 ms | 4.1 | 41% |
-| Three Is a Herd | 14.9 ms | 2.9 ms | 46.6 ms | 64.4 ms | 8.6 | 99% |
-| Final Iteration | 13.6 ms | 16.5 ms | 64.2 ms | 94.3 ms | 5.3 | 43% |
+| Split Herd | 8.3 ms | 0.6 ms | 25.7 ms | 34.5 ms | 18.2 | 99% |
+| Grazing Dead | 20.1 ms | 6.5 ms | 35.2 ms | 61.8 ms | 5.7 | 97% |
+| Wave Rising | 30.6 ms | 6.9 ms | 34.2 ms | 71.6 ms | 5.8 | 68% |
+| Three Is a Herd | 14.9 ms | 1.8 ms | 27.3 ms | 43.9 ms | 16.5 | 99% |
+| Final Iteration | 13.6 ms | 9.4 ms | 37.7 ms | 60.6 ms | 7.0 | 97% |
 
-The rules used to take 19, 47, 70, 62 and 29 ms. A 68000 can only multiply and divide by 16-bit numbers, so [the rules' arithmetic](src/game/arithmetic.hpp) now says when values are that small. They also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
+These totals began at 61, 127, 158, 112 and 110 ms. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break.
+
+- **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. This took 1 to 3 ms off each Falcon frame too.
+- **Drawing:** [the blitter](src/ste/blitter.hpp) restores and draws every sprite that is not cut off at an edge. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there.
+- **Sound:** the mixer adds up to four voices at once and uses the CPU's overflow flag to limit the result.
 
 ## Packaging both builds
 
