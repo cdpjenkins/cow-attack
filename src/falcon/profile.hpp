@@ -1,0 +1,153 @@
+#pragma once
+// Time the busiest scenes. Only the PROF*.PRG diagnostics include this.
+#include "view/view.hpp"
+#include "audio.hpp"
+#include <mint/osbind.h>
+#include <stdio.h>
+
+namespace cow {
+struct Workload {
+    const char *name;
+    int level;
+    Game game{};
+
+    Workload(const char *title, int number) : name(title), level(number - 1) {
+        game.level = level;
+        game.load();
+        game.phase = Phase::Playing;
+        game.fieldAge = 5; // Not the moment when a wave of zombies rises
+        // As many shots as one cannon can keep in flight, then as many as fit.
+        int shots = 4;
+        switch (number) {
+        case 2:
+            shots = maxShots;
+            break;
+        case 8:
+            game.tea = teaTicks;
+            // A full crowd with a few bitten calves
+            for (int i = 1; i <= maxCrowd + 3; ++i)
+                place(i, at(14 + i % 11 * 29, 14 + i / 11 * 38),
+                      i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie);
+            break;
+        case 9:
+            game.tea = teaTicks;
+            // Every shard of both triangles, all choosing a direction at once
+            for (int i = 0; i < 2 * offspring(FoeType::Triangle); ++i)
+                place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard);
+            break;
+        case 10:
+            // Every projectile, with explosions everywhere
+            shots = maxShots;
+            game.tea = teaTicks;
+            game.foes[0].health = fullHealth(game.foes[0].type) / 2;
+            for (int i = 0; i < maxShrapnel; ++i)
+                game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
+            for (int i = 1; i < 3; ++i)
+                game.blasts[i] = {at(80 * i, 60), 4};
+            break;
+        }
+        for (int i = 0; i < shots; ++i)
+            game.shots[i] = {at(50 + i * 14, 50 + i * 5), at(8, 0), true};
+    }
+
+  private:
+    void place(int slot, Point pos, FoeType type) {
+        game.foes[slot] = {pos, {}, type, true};
+        game.foes[slot].health = fullHealth(type);
+    }
+};
+
+template <typename Screen, typename Clock, typename Show>
+void profile(Screen &front, Screen &back, Clock now, Show show) {
+    constexpr int repeats = 100;
+    FILE *file = fopen("TIMES.TXT", "w");
+    if (!file)
+        return;
+    static Workload workloads[] = {{"Split Herd", 2}, {"Grazing Dead", 8},
+                                   {"Three Is a Herd", 9}, {"Final Iteration", 10}};
+    static Game game;
+    const Input input;
+    // Hundredths of a millisecond per repeat. The clock counts 5 ms.
+    auto cost = [&](auto work) {
+        Vsync();
+        uint32_t start = now();
+        for (int i = 0; i < repeats; ++i)
+            work();
+        return int(now() - start) * 500 / repeats;
+    };
+    for (const auto &workload : workloads) {
+        const Game &busy = workload.game;
+        // Present the scene at the game's own pace.
+        int fps;
+        {
+            FalconAudio audio(0);
+            Screen *pages[] = {&front, &back};
+            uint32_t start = now(), next = start;
+            for (int frame = 0; frame < repeats; ++frame) {
+                uint32_t time;
+                while (int32_t((time = now()) - next) < 0)
+                    Vsync();
+                if (time - next > 40)
+                    next = time;
+                do {
+                    game = busy;
+                    game.tick(input);
+                    audio.play(game.sounds);
+                    next += 200 / hz;
+                } while (int32_t(time - next) >= 0);
+                pages[frame % 2]->render(game);
+                Vsync();
+                show(frame % 2);
+            }
+            fps = 2000 * repeats / int(now() - start);
+        }
+        // Then time each part by itself.
+        const int copy = cost([&] { game = busy; });
+        const int rules = cost([&] {
+                              game = busy;
+                              game.tick(input);
+                          }) - copy;
+        const unsigned cues = game.sounds;
+        static int16_t sound[2 * (sampleRate / hz + 1)];
+        const int mixing = cost([&] {
+            static Mixer mixer;
+            mixer.trigger(cues);
+            mixer.render(sound, sampleRate / hz, true);
+        });
+        // Split drawing into restoring the field and painting what is on it.
+        struct Parts {
+            int restore, paint;
+        };
+        auto parts = [&](const Game &scene) -> Parts {
+            const int draw = cost([&] { back.render(scene); });
+            static Screen drawn;
+            drawn = back;
+            const int remember = cost([&] { back = drawn; });
+            const int restore = cost([&] {
+                                    back = drawn;
+                                    back.restore();
+                                }) - remember;
+            return {restore, draw - restore};
+        };
+        const Parts all = parts(game);
+        // The same scene with no foes shows what they cost.
+        for (auto &f : game.foes)
+            f.alive = false;
+        const Parts others = parts(game);
+        fprintf(file, "%-15s %d.%d fps", workload.name, fps / 10, fps % 10);
+        const struct {
+            const char *name;
+            int value;
+        } figures[] = {{"rules", rules},
+                       {"sound", mixing},
+                       {"restore", all.restore},
+                       {"foes", all.paint - others.paint},
+                       {"rest", others.paint},
+                       {"total", rules + mixing + all.restore + all.paint}};
+        for (const auto &figure : figures)
+            fprintf(file, "  %s %d.%02d", figure.name, figure.value / 100, figure.value % 100);
+        fprintf(file, " ms\n");
+    }
+    fclose(file);
+}
+} // namespace cow

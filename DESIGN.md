@@ -67,7 +67,7 @@ A glide lasts 24, 18 or 14 ticks by size plus up to 5 more at random, then a 6-t
 
 The pool holds 24 enemies. Night of the Grazing Dead sets the size, with 16 zombies, 4 bitten calves and a can making 21. Two whole triangles need 18. A compile-time check rejects a level that could need more.
 
-A larger pool is not free, because every loop over the enemies visits the empty slots too. In Hatari, with the same enemies on screen, doubling it to 48 raised setup and update on Final Iteration from 14 to 20 ms and dropped that worst case from 25 to 20 fps. A pool of 32 with a crowd of 24 zombies also ran at 20 fps. A bigger crowd needs a faster update first, such as skipping empty slots.
+Empty slots cost little, because each tick lists the living foes once and the nested loops for shots, shrapnel, calves and contact visit only those. Living ones cost time to move and draw. In Hatari, a pool of 32 with a crowd of 24 zombies still ran at 25 fps in all three colour modes. A pool of 48 with a crowd of 40 ran at 17 fps in true colour and just under 25 fps in 16 colours. See [where the time goes](SPRITES.md#where-the-time-goes).
 
 ### Resolving a frame of play
 

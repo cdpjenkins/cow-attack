@@ -183,6 +183,21 @@ A fourth workload shows Three Is a Herd with all 18 shards, and Final Iteration 
 
 Setup and update took up to 11.30 ms on Three Is a Herd and 14.25 ms on Final Iteration, so the busiest frames use about 33 ms of the 40 ms budget.
 
+#### Where the time goes
+
+The setup and update times above overstate the rules. They include reloading the level before every frame, which restarted the zombies' first wave each time, and mixing the sound. The profiler now times each part alone, averaged over 100 repeats without waiting for the screen. These are milliseconds per frame in Hatari with VGA. RGB is within 0.15 ms on every figure.
+
+| Scene | Program | Rules | Sound | Restore field | Paint foes | Paint the rest | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Grazing Dead | COW.PRG | 6.05 | 2.60 | 7.00 | 6.00 | 2.95 | 24.60 |
+| | COW256.PRG | 6.15 | 2.60 | 3.85 | 7.65 | 5.00 | 25.25 |
+| | COW16.PRG | 6.20 | 2.60 | 2.55 | 5.95 | 4.05 | 21.35 |
+| Final Iteration | COW.PRG | 6.05 | 4.45 | 8.85 | 1.65 | 7.55 | 28.55 |
+| | COW256.PRG | 5.95 | 4.45 | 4.40 | 2.65 | 11.25 | 28.70 |
+| | COW16.PRG | 6.10 | 4.40 | 2.95 | 2.15 | 9.85 | 25.45 |
+
+Listing the living foes once per tick, ruling out distant pairs before multiplying and finding square roots without multiplying cut the rules from 7.20 to 6.05 ms on Grazing Dead and from 7.95 to 6.05 ms on Final Iteration in COW.PRG. Play is unchanged.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification

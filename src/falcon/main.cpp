@@ -1,6 +1,9 @@
 #include "view/view.hpp"
 #include "ikbd.hpp"
 #include "audio.hpp"
+#ifdef COW_PROFILE
+#include "profile.hpp"
+#endif
 #include <mint/osbind.h>
 #include <mint/falcon.h>
 #include <stdio.h>
@@ -43,7 +46,7 @@ void __attribute__((interrupt)) acia() {
 long ticks() { return *reinterpret_cast<volatile unsigned long *>(0x4ba); }
 uint32_t now() { return Supexec(ticks); }
 Screen buffers[2];
-void play(uint16_t *memory, int rows) {
+[[maybe_unused]] void play(uint16_t *memory, int rows) {
     for (int i = 0; i < 2; ++i)
         buffers[i].init(memory + rowWords * (rows * i + (rows - screenHeight) / 2));
     Game game(now());
@@ -53,19 +56,6 @@ void play(uint16_t *memory, int rows) {
     FalconAudio audio(game.sounds);
     uint32_t next = now();
     auto &keys = ikbd.keys;
-#ifdef COW_PROFILE
-    uint32_t start = 0, update = 0, draw = 0, frames = 0;
-    static constexpr struct {
-        const char *name;
-        int level, shots;
-    } workloads[] = {{"Split Herd", 1, maxShots},
-                     {"Grazing Dead", 7, 4}, // As many as one cannon can keep in flight
-                     {"Three Is a Herd", 8, 4},
-                     {"Final Iteration", 9, maxShots}};
-    constexpr int workloadCount = sizeof workloads / sizeof *workloads;
-    uint32_t totals[workloadCount][3]{};
-    int workload = 0;
-#endif
     while (!ikbd.quit) {
         if (ikbd.desynced)
             handoff([] { ikbd.recover(); });
@@ -86,36 +76,6 @@ void play(uint16_t *memory, int rows) {
         ikbd.enter = 0;
         if (time - next > 40)
             next = time;
-#ifdef COW_PROFILE
-        // Repeat one populated frame of Split Herd, a full crowd of zombies,
-        // every shard of two triangles, then the last level with every projectile and explosions everywhere.
-        if (!start)
-            start = time;
-        game.level = workloads[workload].level;
-        game.load();
-        game.phase = Phase::Playing;
-        if (workload)
-            game.tea = teaTicks;
-        if (workload == 1)
-            for (int i = 1; i <= maxCrowd + 3; ++i) {
-                auto &f = game.foes[i];
-                f = {at(20 + i % 5 * 65, 18 + i / 5 * 45), {},
-                     i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie, true};
-                f.health = fullHealth(f.type);
-            }
-        if (workload == 2)
-            for (int i = 0; i < 2 * offspring(FoeType::Triangle); ++i)
-                game.foes[i] = {at(20 + i % 6 * 55, 18 + i / 6 * 65), {}, FoeType::Shard, true};
-        if (workload == 3) {
-            game.foes[0].health = fullHealth(game.foes[0].type) / 2;
-            for (int i = 0; i < maxShrapnel; ++i)
-                game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
-            for (int i = 1; i < 3; ++i)
-                game.blasts[i] = {at(80 * i, 60), 4};
-        }
-        for (int i = 0; i < workloads[workload].shots; ++i)
-            game.shots[i] = {at(50 + i * 14, 50 + i * 5), at(8, 0), true};
-#endif
         do {
             game.tick(input);
             audio.play(game.sounds);
@@ -123,38 +83,12 @@ void play(uint16_t *memory, int rows) {
             input.fire = ikbd.held;
             next += 200 / hz;
         } while (int32_t(time - next) >= 0);
-#ifdef COW_PROFILE
-        auto beginDraw = now();
-#endif
         buffers[page].render(game);
-#ifdef COW_PROFILE
-        if (start) {
-            update += beginDraw - time;
-            draw += now() - beginDraw;
-            if (++frames == 100) {
-                totals[workload][0] = now() - start;
-                totals[workload][1] = update;
-                totals[workload][2] = draw;
-                start = update = draw = frames = 0;
-                if (++workload == workloadCount)
-                    ikbd.quit = 1;
-            }
-        }
-#endif
         Vsync();
         Setscreen(-1L, memory + rowWords * rows * page, -1);
         page ^= 1;
     }
     handoff([&] { Setexc(0x46, old); });
-#ifdef COW_PROFILE
-    if (auto file = fopen("TIMES.TXT", "w")) {
-        for (int i = 0; i < workloadCount; ++i)
-            fprintf(file, "%s: 100 frames %lu elapsed %lu update %lu draw\n",
-                    workloads[i].name, (long)totals[i][0], (long)totals[i][1],
-                    (long)totals[i][2]);
-        fclose(file);
-    }
-#endif
 }
 
 struct DisplayState {
@@ -284,7 +218,15 @@ int main() {
         Supexec(copyPalette<true>);
     setDisplay({screens.pixels, screens.pixels, mode});
     setGamePalette();
+#ifdef COW_PROFILE
+    for (int i = 0; i < 2; ++i)
+        buffers[i].init(screens.pixels + rowWords * (rows * i + (rows - screenHeight) / 2));
+    profile(buffers[0], buffers[1], now, [&](int page) {
+        Setscreen(-1L, screens.pixels + rowWords * rows * page, -1);
+    });
+#else
     play(screens.pixels, screens.rows);
+#endif
     restoreDisplay(original);
     if (colours != 65536)
         Supexec(copyPalette<false>);
