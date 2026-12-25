@@ -53,9 +53,9 @@ A hit from a gun, shrapnel or another can shakes up a rolling can. It rattles on
 
 ### The horde
 
-Night of the Grazing Dead buries 30 zombies. A wave rises every 100 ticks, with 4 in the first, 6 in the second and up to 8 after that, but never more than 16 zombies at once. They come up near all four fences in turn, at least 76 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
+Night of the Grazing Dead buries 50 zombies. A wave rises every 100 ticks, with 4 in the first, then 8, 12 and up to 16 after that, but never more than 24 zombies at once. They come up near all four fences in turn, at least 76 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
 
-Each has one of four speeds, and they push apart when they crowd together. A hit that leaves one alive shoves it back 5 pixels and stops it for 5 ticks. A calf killed by a zombie counts as lost and rises as a zombie calf with 1 health and a contact radius of 4 pixels. The pool of 24 enemies leaves room for a full crowd, the can and every calf.
+Each has one of four speeds, and they push apart when they crowd together. A hit that leaves one alive shoves it back 5 pixels and stops it for 5 ticks. A calf killed by a zombie counts as lost and rises as a zombie calf with 1 health and a contact radius of 4 pixels. The pool of 32 enemies leaves room for a full crowd, the can and every calf.
 
 ### Falling apart
 
@@ -65,9 +65,9 @@ A glide lasts 24, 18 or 14 ticks by size plus up to 5 more at random, then a 6-t
 
 ### The enemy limit
 
-The pool holds 24 enemies. Night of the Grazing Dead sets the size, with 16 zombies, 4 bitten calves and a can making 21. Two whole triangles need 18. A compile-time check rejects a level that could need more.
+The pool holds 32 enemies. Night of the Grazing Dead sets the size, with 24 zombies, 4 bitten calves and a can making 29. Two whole triangles need 18. A compile-time check rejects a level that could need more.
 
-Empty slots cost little, because each tick lists the living foes once and the nested loops for shots, shrapnel, calves and contact visit only those. Living ones cost time to move and draw. In Hatari, a pool of 32 with a crowd of 24 zombies still ran at 25 fps in all three colour modes. A pool of 48 with a crowd of 40 ran at 17 fps in true colour and just under 25 fps in 16 colours. See [where the time goes](SPRITES.md#where-the-time-goes).
+Empty slots cost little, because each tick lists the living foes once and the nested loops for shots, shrapnel, calves and contact visit only those. Living ones cost time to move and draw. In Hatari, a full crowd runs at 25 fps in all three colour modes. The tick when the largest wave rises can be one frame late in 256 colours on VGA. A pool of 48 with a crowd of 40 ran at 17 fps in true colour and just under 25 fps in 16 colours. See [where the time goes](SPRITES.md#where-the-time-goes).
 
 ### Resolving a frame of play
 
@@ -136,7 +136,7 @@ Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 pl
 | 9 · Three Is a Herd | (160,92) | (100,140), (220,44), (50,146), (270,38) | None | None | None | None | None | None | None | (28,24), (292,160) |
 | 10 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) | (200,40) | (300,72), medium |
 
-Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Shaken Not Stirred sends two cans up and down between Mr Cow and the calves, and a third straight at him. Night of the Grazing Dead surrounds him with zombies, so the calves come first and the shooting later. Three Is a Herd puts the calves in the two corners without a triangle, so clearing one corner at a time is safer than running between them. Final Iteration ends the game with the Mandelbrot monster, a medium triangle, and two sheep and a can that can be used against them. A perfect ten-level run scores 28,350 points.
+Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. Baa Baa Boom starts two sheep close enough to set each other off. Shaken Not Stirred sends two cans up and down between Mr Cow and the calves, and a third straight at him. Night of the Grazing Dead surrounds him with zombies, so the calves come first and the shooting later. Three Is a Herd puts the calves in the two corners without a triangle, so clearing one corner at a time is safer than running between them. Final Iteration ends the game with the Mandelbrot monster, a medium triangle, and two sheep and a can that can be used against them. A perfect ten-level run scores 29,350 points.
 
 Start with speeds of 80 logical pixels per second for Mr Cow, 8 for calves, 30 for Stampeders, 26 for sheep, 36 for rolling cans, 11–17 for zombies, 24 for Rustlers, 20, 32 and 48 for triangles, 12 for the Mandelbrot monster and 200 for shots. Fire every 0.2 seconds. Start with contact radii of 6 pixels for Mr Cow and enemies, 12 for the Mandelbrot monster and large triangles, 7 for medium ones, 4 for shards and calves and 1 for shots. Keep these values in a single shared tuning table.
 
@@ -156,7 +156,7 @@ Keep calf movement in a separate shared function so future behaviours can replac
 
 Each platform supplies a movement vector, logical crosshair coordinates, fire state and button edges. Preserve short clicks between ticks. Clamp the crosshair to the field and hide the system pointer during play. On Falcon, accumulate mouse deltas if the input interface supplies relative movement.
 
-Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 8 enemies, 8 calves, 16 shots and 32 pieces of shrapnel. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
+Start with a 25 Hz simulation and render independently. Use a time accumulator and integer subpixel positions. Normalize aim to the target vector independently of the gun sprite’s visual angle. Preallocate storage for 32 enemies, 8 calves, 16 shots and 32 pieces of shrapnel. Validate layouts against these limits. If the shot pool fills, skip the shot and retry next tick.
 
 ### Graphics modes
 

@@ -11,7 +11,7 @@ struct Workload {
     int level;
     Game game{};
 
-    Workload(const char *title, int number) : name(title), level(number - 1) {
+    Workload(const char *title, int number, bool wave = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
         game.phase = Phase::Playing;
@@ -28,6 +28,12 @@ struct Workload {
             for (int i = 1; i <= maxCrowd + 3; ++i)
                 place(i, at(14 + i % 11 * 29, 14 + i / 11 * 38),
                       i > maxCrowd ? FoeType::ZombieCalf : FoeType::Zombie);
+            // Or the tick when the largest wave fills the crowd up
+            if (wave) {
+                game.fieldAge = 3 * waveTicks;
+                for (int i = 9; i < maxFoes; ++i)
+                    game.foes[i].alive = false;
+            }
             break;
         case 9:
             game.tea = teaTicks;
@@ -63,7 +69,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     FILE *file = fopen("TIMES.TXT", "w");
     if (!file)
         return;
-    static Workload workloads[] = {{"Split Herd", 2}, {"Grazing Dead", 8},
+    static Workload workloads[] = {{"Split Herd", 2}, {"Grazing Dead", 8}, {"Wave Rising", 8, true},
                                    {"Three Is a Herd", 9}, {"Final Iteration", 10}};
     static Game game;
     const Input input;

@@ -198,6 +198,21 @@ The setup and update times above overstate the rules. They include reloading the
 
 Listing the living foes once per tick, ruling out distant pairs before multiplying and finding square roots without multiplying cut the rules from 7.20 to 6.05 ms on Grazing Dead and from 7.95 to 6.05 ms on Final Iteration in COW.PRG. Play is unchanged.
 
+#### A crowd of 24
+
+The pool then grew from 24 to 32 enemies and the zombie crowd from 16 to 24. These are milliseconds per frame with VGA. Wave Rising is the single tick, at most once every four seconds, when 16 zombies join 8 others.
+
+| Scene | Program | Rules | Sound | Restore field | Paint foes | Paint the rest | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Grazing Dead | COW.PRG | 7.75 | 3.65 | 7.70 | 8.25 | 2.70 | 30.05 |
+| | COW256.PRG | 7.80 | 3.65 | 4.35 | 10.95 | 3.85 | 30.60 |
+| | COW16.PRG | 7.85 | 3.65 | 2.55 | 8.30 | 3.15 | 25.50 |
+| Wave Rising | COW.PRG | 9.65 | 3.75 | 7.55 | 4.35 | 3.30 | 28.60 |
+| | COW256.PRG | 9.75 | 3.75 | 5.45 | 9.20 | 5.30 | 33.45 |
+| | COW16.PRG | 9.65 | 3.75 | 3.45 | 6.95 | 4.25 | 28.05 |
+
+Every sustained scene presented 24.6–25.1 fps. Repeating the wave tick without a break dropped COW256.PRG to 19.8 fps, so in play that frame may be late. The programs are 1,381,870, 1,456,541 and 1,337,289 bytes.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification

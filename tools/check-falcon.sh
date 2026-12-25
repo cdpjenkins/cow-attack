@@ -26,7 +26,7 @@ run REPLAY vga 2500 &
 run FRAMES vga 3800 &
 for monitor in vga rgb; do
     for app in $profiles; do
-        run "$app" "$monitor" 4500 &
+        run "$app" "$monitor" 5500 &
     done
 done
 (cd "$work" && "$root/build/cow_frames")

@@ -4,7 +4,7 @@
 
 namespace cow {
 constexpr int width = 320, height = 184, hud = 16, scale = 256, hz = 25;
-constexpr int maxFoes = 24, maxCalves = 8, maxShots = 16;
+constexpr int maxFoes = 32, maxCalves = 8, maxShots = 16;
 struct Point {
     int x, y;
     Point operator+(Point b) const { return {x + b.x, y + b.y}; }
@@ -119,7 +119,7 @@ struct Shrapnel {
 };
 // Zombies climb out of the ground in waves. No more than a crowd are about at
 // once, not counting calves that have joined them.
-constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 16;
+constexpr int riseTicks = 30, waveTicks = 4 * hz, maxCrowd = 24;
 constexpr int partTicks = 8; // While the pieces of a triangle fly apart
 constexpr int calfEffectTicks = 15;
 struct Effect {
