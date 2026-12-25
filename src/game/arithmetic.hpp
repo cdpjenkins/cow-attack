@@ -31,19 +31,48 @@ constexpr int over(int n, int divisor) {
 #endif
     return n / divisor;
 }
+// Any number times one that fits in 16 bits. The result must fit in 32.
+constexpr uint32_t product(uint32_t n, uint16_t factor) {
+#if defined(__mc68000__) && !defined(__mc68020__)
+    if (!__builtin_is_constant_evaluated()) {
+        uint32_t low = n, high = n >> 16;
+        asm("mulu.w %1,%0" : "+d"(low) : "dm"(factor) : "cc");
+        asm("mulu.w %1,%0" : "+d"(high) : "dm"(factor) : "cc");
+        return low + (high << 16);
+    }
+#endif
+    return n * factor;
+}
 // The remainder of any number, by a divisor that fits in 16 bits.
 constexpr int remainder(uint32_t n, uint16_t divisor) {
 #ifdef __mc68000__
     if (!__builtin_is_constant_evaluated()) {
         // Long division, 16 bits at a time. Each remainder is left in the high word.
         uint32_t part = n >> 16;
-        asm("divu.w %1,%0" : "+d"(part) : "dm"(divisor) : "cc");
+        if (part)
+            asm("divu.w %1,%0" : "+d"(part) : "dm"(divisor) : "cc");
         part = (part & 0xffff0000) | (n & 0xffff);
         asm("divu.w %1,%0" : "+d"(part) : "dm"(divisor) : "cc");
         return part >> 16;
     }
 #endif
     return n % divisor;
+}
+// Divide any number by one that fits in 16 bits.
+constexpr uint32_t quotient(uint32_t n, uint16_t divisor) {
+#ifdef __mc68000__
+    if (!__builtin_is_constant_evaluated()) {
+        uint32_t high = 0, part = n;
+        if (n >> 16) {
+            high = n >> 16;
+            asm("divu.w %1,%0" : "+d"(high) : "dm"(divisor) : "cc");
+            part = (high & 0xffff0000) | (n & 0xffff);
+        }
+        asm("divu.w %1,%0" : "+d"(part) : "dm"(divisor) : "cc");
+        return high << 16 | (part & 0xffff);
+    }
+#endif
+    return n / divisor;
 }
 
 // Square roots of 64 to 255, in sixteenths.

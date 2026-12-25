@@ -42,9 +42,9 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
     }
     for (auto &row : dirty)
         row = (1u << groups) - 1;
+#ifdef COW_STE
     firstDirty = 0;
     lastDirty = screenHeight;
-#ifdef COW_STE
     blockCount = 0;
 #endif
 }
@@ -52,23 +52,12 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
 // Mark the groups holding pixels from <= x < to.
 template <int Colours> void Surface<Colours>::touch(int from, int to, int top, int bottom) {
     const uint32_t mask = (2u << ((to - 1) >> 4)) - (1u << (from >> 4));
+#ifdef COW_STE
     firstDirty = least(firstDirty, top);
     lastDirty = most(lastDirty, bottom);
+#endif
     for (int y = top; y < bottom; ++y)
         dirty[y] |= mask;
-}
-// The same for a whole sprite.
-template <int Colours>
-void Surface<Colours>::touchBlock(int from, int to, int top, int bottom) {
-#ifdef COW_STE
-    if (blockCount < maxBlocks) {
-        const int left = from >> 4;
-        blocks[blockCount++] = {uint16_t(uint16_t(top) * uint16_t(stride) + left * planes),
-                                uint8_t(((to - 1) >> 4) - left + 1), uint8_t(bottom - top)};
-        return;
-    }
-#endif
-    touch(from, to, top, bottom);
 }
 
 template <int Colours> void Surface<Colours>::restore() {
@@ -76,12 +65,14 @@ template <int Colours> void Surface<Colours>::restore() {
     BlockCopier copier(2 * stride);
     for (const Block *block = blocks, *end = blocks + blockCount; block != end; ++block)
         copier.copy(backdrop<Colours> + block->offset, pixels + block->offset,
-                    block->groups * planes, block->rows);
+                    block->words, block->rows);
     blockCount = 0;
-#endif
     const int first = firstDirty, last = lastDirty;
     firstDirty = screenHeight;
     lastDirty = 0;
+#else
+    constexpr int first = 0, last = screenHeight;
+#endif
     for (int y = first; y < last; ++y) {
         uint32_t mask = dirty[y];
         if (!mask)
@@ -176,29 +167,35 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
 template <int Colours>
 void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
     const int x = pos.x - frame.originX, y = pos.y - frame.originY;
+#ifdef COW_STE
+    // The blitter draws everything except what is cut off at the edge of the field.
+    if (unsigned(x) <= unsigned(width - frame.w) && unsigned(y) <= unsigned(height - frame.h) &&
+        blockCount < maxBlocks) {
+        const uint16_t shift = x & 15, rows = frame.h;
+        const uint16_t offset = times(y + hud, stride) + (uint16_t(x) >> 4) * planes;
+        const uint8_t words = ((shift + frame.w + 15) >> 4) * planes;
+        blocks[blockCount++] = {offset, words, frame.h};
+        StripPainter<planes> painter(2 * stride, shift);
+        auto strip = frame.rows;
+        auto screen = pixels + offset;
+        for (int left = frame.w; left > 0; left -= 16) {
+            painter.paint(strip, screen, least(left, 16), rows);
+            screen += planes;
+            strip += times(rows, planes + 1);
+        }
+        return;
+    }
+#endif
     const int a = most(x, 0), b = least(x + frame.w, width);
     const int top = most(y, 0), bottom = least(y + frame.h, height);
     if (a >= b || top >= bottom)
         return;
-    touchBlock(a, b, top + hud, bottom + hud);
+    touch(a, b, top + hud, bottom + hud);
     // Draw each 16-pixel strip in turn. A shifted strip can straddle two groups, either of which may be off
     // screen. The mask discards bits shifted across from the paired plane.
     const int shift = x & 15;
     int group = x >> 4;
     auto strip = frame.rows + (top - y) * (planes + 1);
-#ifdef COW_STE
-    // The blitter draws anything that is not cut off at the side of the screen.
-    if (x >= 0 && x + frame.w <= width) {
-        StripPainter<planes> painter(2 * stride, shift);
-        auto screen = pixels + (top + hud) * stride + group * planes;
-        for (int left = frame.w; left > 0; left -= 16) {
-            painter.paint(strip, screen, least(left, 16), bottom - top);
-            screen += planes;
-            strip += frame.h * (planes + 1);
-        }
-        return;
-    }
-#endif
     for (int left = frame.w; left > 0; left -= 16, ++group, strip += frame.h * (planes + 1)) {
         const bool near = group >= 0 && group < groups;
         const bool far = shift + least(left, 16) > 16 && group >= -1 && group + 1 < groups;

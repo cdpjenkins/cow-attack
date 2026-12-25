@@ -31,12 +31,12 @@ template <int Colours> struct Surface {
     static const uint32_t *palette(); // 0xRRGGBB for each colour index
     uint16_t *pixels;
     uint32_t dirty[screenHeight]; // One bit per group, leftmost lowest
-    int firstDirty, lastDirty;    // The rows that may have any
 #ifdef COW_STE
+    int firstDirty, lastDirty; // The rows that may have any
     // Whole sprites are quicker to restore as blocks.
     struct Block {
         uint16_t offset; // Words from the top left of the screen
-        uint8_t groups, rows;
+        uint8_t words, rows;
     };
     static constexpr int maxBlocks = 160;
     Block blocks[maxBlocks];
@@ -52,7 +52,6 @@ template <int Colours> struct Surface {
 
   private:
     void touch(int from, int to, int top, int bottom);
-    void touchBlock(int from, int to, int top, int bottom);
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };
 

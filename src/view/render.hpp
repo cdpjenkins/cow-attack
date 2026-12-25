@@ -35,8 +35,9 @@ template <int Colours>
 void Canvas<Colours>::number(int x, int y, int n, int digits, Ink ink) {
     char value[10] = {};
     for (int i = digits - 1; i >= 0; --i) {
-        value[i] = '0' + n % 10;
-        n /= 10;
+        const int tens = quotient(n, 10);
+        value[i] = '0' + n - times(tens, 10);
+        n = tens;
     }
     text(x, y, value, ink);
 }
@@ -45,7 +46,7 @@ template <int Colours>
 void Canvas<Colours>::bar(int x, int y, int w, int value, int full, Ink ink) {
     y = hud + most(1, y);
     box(x - w / 2 - 1, y, w + 2, 4, Ink::Panel);
-    box(x - w / 2, y + 1, w * value / full, 2, ink);
+    box(x - w / 2, y + 1, over(times(w, value), full), 2, ink);
 }
 template <int Colours> void Canvas<Colours>::drawSnake(const Foe &foe) {
     using art = Art<Colours>;
@@ -237,8 +238,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     if (g.beam.ticks)
         drawBeam(g.beam);
+    constexpr unsigned longestBurst =
+        most(most(art::can_burst.duration(), art::splat.duration()),
+             most(art::shatter.duration(), most(art::boom.duration(), art::explosion.duration())));
     for (int i = 0; i < maxFoes; ++i) {
         const auto &burst = g.blasts[i];
+        if (burst.age >= longestBurst)
+            continue;
         const FoeType type = g.foes[i].type;
         const auto &clip = type == FoeType::Can ? art::can_burst
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf

@@ -1,4 +1,5 @@
 #pragma once
+#include "game/arithmetic.hpp"
 #include <stdint.h>
 
 namespace cow {
@@ -28,17 +29,17 @@ template <typename Image> struct Clip {
     const Image *frames;
     uint16_t directions, length, ticks;
     bool loop;
-    unsigned duration() const { return length * ticks; }
+    constexpr unsigned duration() const { return length * ticks; }
     const Image *sample(unsigned direction, uint32_t age) const {
         if (direction >= directions)
             return nullptr;
-        unsigned index = age / ticks;
-        if (index >= length) {
+        if (age >= duration()) {
             if (!loop)
                 return nullptr;
-            index %= length;
+            age = remainder(age, duration());
         }
-        return frames + direction * length + index;
+        const unsigned index = uint16_t(age) / ticks;
+        return frames + times(direction, length) + index;
     }
 };
 } // namespace cow

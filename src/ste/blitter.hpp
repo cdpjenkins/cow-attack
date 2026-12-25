@@ -83,9 +83,11 @@ template <int Planes> class StripPainter {
         chip.targetNext = straddles ? bytesPerRow - 2 * Planes : bytesPerRow;
         const uint16_t start = blitStart | shift | (straddles ? blitSkipLastRead : 0);
         chip.operation = blitClear;
+#pragma GCC unroll 8
         for (int p = 0; p < Planes; ++p)
             pass(strip, to + p, rows, start);
         chip.operation = blitOr;
+#pragma GCC unroll 8
         for (int p = 0; p < Planes; ++p)
             pass(strip + 1 + p, to + p, rows, start);
     }

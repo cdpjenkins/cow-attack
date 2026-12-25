@@ -9,13 +9,13 @@ inline int heading(Point d, int sectors) {
     int y = d.y < 0 ? -d.y : d.y;
     if (!x && !y)
         return 0;
-    int major = x > y ? x : y, minor = x > y ? y : x;
+    uint32_t major = x > y ? x : y, minor = x > y ? y : x;
     int a = 0;
     if (sectors == 8) {
-        a = minor * 4096 >= major * 1697;
+        a = minor * 4096 >= product(major, 1697);
     } else {
         constexpr int slope[] = {403, 1243, 2189, 3362};
-        while (a < 4 && minor * 4096 >= major * slope[a])
+        while (a < 4 && minor * 4096 >= product(major, slope[a]))
             ++a;
     }
     if (x > y)
