@@ -49,7 +49,8 @@ static void checkRestore() {
     }
     std::srand(1);
     for (int n = 0; n < 2000; ++n) {
-        for (int i = std::rand() % 12; i > 0; --i) {
+        // Sometimes draw more than it can remember.
+        for (int i = n % 100 ? std::rand() % 12 : 300; i > 0; --i) {
             Point pos{std::rand() % 380 - 30, std::rand() % 240 - 30};
             switch (std::rand() % 4) {
             case 0:
@@ -68,8 +69,7 @@ static void checkRestore() {
         }
         canvas[0].restore();
         CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
-        for (int y = 0; y < screenHeight; ++y)
-            CHECK(!canvas[0].Surface<65536>::touched(y));
+        CHECK(!canvas[0].areaCount);
     }
     // The lines around the field, its edges and the grass
     auto pixel = [](int x, int y) { return screen[0][y * width + x]; };

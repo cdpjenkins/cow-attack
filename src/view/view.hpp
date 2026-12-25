@@ -31,8 +31,8 @@ template <int Colours> struct Surface {
     static const uint32_t *palette(); // 0xRRGGBB for each colour index
     uint16_t *pixels;
     uint32_t dirty[screenHeight]; // One bit per group, leftmost lowest
-    bool touched(int row) const { return dirty[row]; }
-    void clean(int row) { dirty[row] = 0; }
+    bool hudTouched() const;
+    void keepHud(); // Leave the HUD alone on the next restore
     void init(uint16_t *buffer);
     void sprite(const Frame<Colours> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
@@ -49,12 +49,15 @@ template <> struct Surface<65536> {
     static constexpr int words = width * screenHeight;
     static const uint32_t *palette() { return nullptr; } // Pixels hold their own colour.
     uint16_t *pixels;
-    int left[screenHeight], right[screenHeight];
-    bool touched(int row) const { return left[row] < width; }
-    void clean(int row) {
-        left[row] = width;
-        right[row] = 0;
-    }
+    // Everything drawn since the last restore. Too much means the whole screen.
+    struct Area {
+        int16_t left, right, top, bottom;
+    };
+    static constexpr int maxAreas = 256;
+    Area areas[maxAreas];
+    int areaCount;
+    bool hudTouched() const;
+    void keepHud(); // Leave the HUD alone on the next restore
     void init(uint16_t *buffer);
     void sprite(const Frame<65536> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
@@ -62,12 +65,7 @@ template <> struct Surface<65536> {
     void restore(); // Put back the pasture beneath the last frame.
 
   private:
-    void touch(int row, int from, int to) {
-        if (from < left[row])
-            left[row] = from;
-        if (to > right[row])
-            right[row] = to;
-    }
+    void touch(int from, int to, int top, int bottom);
 };
 
 template <int Colours> struct Canvas : Surface<Colours> {
@@ -77,7 +75,6 @@ template <int Colours> struct Canvas : Surface<Colours> {
     using Surface<Colours>::sprite;
 
   private:
-    using Surface<Colours>::touched, Surface<Colours>::clean;
     using Surface<Colours>::box, Surface<Colours>::text;
     void number(int x, int y, int value, int digits, Ink ink);
     void bar(int x, int y, int w, int value, int full, Ink ink);

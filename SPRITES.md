@@ -38,7 +38,7 @@ The frame sizes are artwork budgets. Support rectangular sprites and keep gamepl
 1. Store original RGBA PNG sheets under `assets/sprites/`. Use columns for animation frames and rows for directions. A companion manifest records frame dimensions, origins, attachment points, direction mappings, clip names and durations in simulation ticks.
 2. Run a host-side converter from CMake and Makefile.falcon. Check sheet dimensions, frame references, origins, durations and alpha values. Accept only fully transparent or opaque pixels initially. Emit the same C++ tables for both targets, with numeric RGB565 values so each compiler handles byte order. Neither executable needs a PNG decoder.
 3. Encode each row as opaque runs with an x offset, length and offset into the colour array. Empty rows contain no runs. Preserve all colours, including black. Leave transparent pixels untouched. Compare speed and storage against colour-key drawing on the smallest frames before settling on the encoding.
-4. Add sprite drawing to the shared `Canvas` in `src/view/`. Position a frame by its origin, clip runs to the playfield below the HUD and copy visible pixels. Update the existing left and right dirty bounds for each written row on the active buffer. Keep the SDL upload and Falcon page flip unchanged.
+4. Add sprite drawing to the shared `Canvas` in `src/view/`. Position a frame by its origin, clip runs to the playfield below the HUD and copy visible pixels. Record the area drawn on the active buffer so that the next frame can restore it. Keep the SDL upload and Falcon page flip unchanged.
 
 ## Direction and animation
 
@@ -212,6 +212,24 @@ The pool then grew from 24 to 32 enemies and the zombie crowd from 16 to 24. The
 | | COW16.PRG | 9.65 | 3.75 | 3.45 | 6.95 | 4.25 | 28.05 |
 
 Every sustained scene presented 24.6–25.1 fps. Repeating the wave tick without a break dropped COW256.PRG to 19.8 fps, so in play that frame may be late. The programs are 1,381,870, 1,456,541 and 1,337,289 bytes.
+
+#### Restoring the true-colour field
+
+COW.PRG used to repaint each row from its leftmost change to its rightmost, one pixel at a time. It now remembers the rectangle of everything it draws and restores only those, with a separate loop for each width. Restore and total times are milliseconds per frame with VGA.
+
+| Scene | Restore before | Restore after | Total before | Total after |
+| --- | ---: | ---: | ---: | ---: |
+| Split Herd | 6.60 | 2.95 | 16.35 | 12.90 |
+| Grazing Dead | 7.70 | 5.20 | 30.05 | 27.65 |
+| Wave Rising | 7.55 | 5.25 | 28.60 | 26.55 |
+| Three Is a Herd | 6.20 | 3.05 | 22.00 | 19.05 |
+| Final Iteration | 8.80 | 5.70 | 28.50 | 25.55 |
+
+Restoring 20 areas of 14 × 14 pixels took 4.65 ms with one general loop and 2.10 ms with a loop per width, because the bookkeeping for each short row cost more than its pixels. These alternatives were slower on the Falcon, though some looked better on paper:
+
+- Marking 16-pixel groups, as the bitplane modes do. A 14-pixel zombie nearly always straddles two, so Grazing Dead took 6.35 ms and Wave Rising 7.90 ms.
+- Unrolling the copies for rows with tufts of grass, which took 6.45 ms on Grazing Dead. The larger loop probably no longer fits the 68030's 256-byte instruction cache.
+- Filling straight over the tufts and drawing them again on top, which took 5.40 ms on Grazing Dead and 7.25 ms on Final Iteration.
 
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 

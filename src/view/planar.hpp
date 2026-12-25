@@ -11,24 +11,6 @@ inline uint32_t both(uint16_t mask) { return uint32_t(mask) << 16 | mask; }
 // The empty field, copied back wherever the last frame drew something.
 template <int Colours> uint16_t backdrop[Surface<Colours>::words];
 
-inline Ink pastureAt(int x, int y) {
-    if (y < hud)
-        return Ink::Panel;
-    if (y == hud || y == screenHeight - 1)
-        return Ink::Mint;
-    if (x == 0 || x == width - 1)
-        return Ink::Blade;
-    int row = (y - 24) % 21;
-    if (y < 24 || row > 3)
-        return Ink::Pasture;
-    // Each tuft is three pixels tall on the right and two on the left.
-    int across = x - 10 - (y - row + 2) % 5 * 6;
-    if (across < 0)
-        return Ink::Pasture;
-    across %= 38;
-    return (row <= 2 && across == 3) || (row >= 2 && across < 2) ? Ink::Blade : Ink::Pasture;
-}
-
 template <int Colours> const uint32_t *Surface<Colours>::palette() {
     return Art<Colours>::palette;
 }
@@ -76,6 +58,17 @@ template <int Colours> void Surface<Colours>::restore() {
                 }
             }
     }
+}
+
+template <int Colours> bool Surface<Colours>::hudTouched() const {
+    for (int y = 0; y < hud; ++y)
+        if (dirty[y])
+            return true;
+    return false;
+}
+template <int Colours> void Surface<Colours>::keepHud() {
+    for (int y = 0; y < hud; ++y)
+        dirty[y] = 0;
 }
 
 // Colour the masked pixels of one 16-pixel group over h rows.

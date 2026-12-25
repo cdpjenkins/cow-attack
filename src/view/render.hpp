@@ -3,6 +3,24 @@
 // instantiates a Canvas should include this, along with its artwork.
 #include "actors.hpp"
 namespace cow {
+inline Ink pastureAt(int x, int y) {
+    if (y < hud)
+        return Ink::Panel;
+    if (y == hud || y == screenHeight - 1)
+        return Ink::Mint;
+    if (x == 0 || x == width - 1)
+        return Ink::Blade;
+    int row = (y - 24) % 21;
+    if (y < 24 || row > 3)
+        return Ink::Pasture;
+    // Each tuft is three pixels tall on the right and two on the left.
+    int across = x - 10 - (y - row + 2) % 5 * 6;
+    if (across < 0)
+        return Ink::Pasture;
+    across %= 38;
+    return (row <= 2 && across == 3) || (row >= 2 && across < 2) ? Ink::Blade : Ink::Pasture;
+}
+
 template <int Colours> void Canvas<Colours>::init(uint16_t *buffer) {
     prevScore = -1;
     Surface<Colours>::init(buffer);
@@ -376,10 +394,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             box(a, b + 5 * k - 2, 1, 5, Ink::White);
         }
     }
-    bool hudDirty = false;
-    for (int i = 0; i < hud; ++i)
-        if (touched(i))
-            hudDirty = true;
+    const bool hudDirty = this->hudTouched();
     if (prevScore == g.score && prevLives == g.lives && prevEnemies == g.enemies() &&
         prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !hudDirty)
         return;
@@ -416,7 +431,6 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         text(247, 5, "IN DANGER", Ink::Gold);
         number(289, 5, exposed, 1, Ink::White);
     }
-    for (int i = 0; i < hud; ++i)
-        clean(i);
+    this->keepHud();
 }
 } // namespace cow
