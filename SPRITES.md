@@ -231,6 +231,16 @@ Restoring 20 areas of 14 × 14 pixels took 4.65 ms with one general loop and 2.1
 - Unrolling the copies for rows with tufts of grass, which took 6.45 ms on Grazing Dead. The larger loop probably no longer fits the 68030's 256-byte instruction cache.
 - Filling straight over the tufts and drawing them again on top, which took 5.40 ms on Grazing Dead and 7.25 ms on Final Iteration.
 
+#### Drawing bitplane sprites
+
+A sprite that straddles two 16-pixel groups used to read its artwork twice, once for each. Reading it once for both cut the frame on Grazing Dead from 30.90 to 29.75 ms in COW256.PRG and from 25.90 to 24.60 ms in COW16.PRG with VGA. About 0.3 ms of the first and 0.4 ms of the second came from faster restoring, probably because the code moved in memory.
+
+These did not help:
+
+- Skipping empty halves or empty rows made no useful difference.
+- Unrolling the loop and skipping empty halves together took COW256.PRG to 33.60 ms, probably by outgrowing the instruction cache.
+- Pre-shifted sprites could save at most 1.5 ms in either mode, measured by leaving the shifts out. The 68030 shifts by any distance in the same time. Zombies alone would need about 320 KB in 256 colours. A plain 68000 would gain far more.
+
 To repeat the measurements and compare the replay and rendered frames with the desktop build, run `HATARI=/path/to/hatari TOS=/path/to/rom.img sh tools/check-falcon.sh`.
 
 ### Verification

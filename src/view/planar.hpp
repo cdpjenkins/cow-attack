@@ -150,6 +150,23 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
         const bool far = shift + least(left, 16) > 16 && group >= -1 && group + 1 < groups;
         auto row = strip;
         auto screen = pixels + (top + hud) * stride + group * planes;
+        if (near && far) {
+            // Nearly every sprite straddles two groups, so read its artwork only
+            // once for both. Unrolling this is slower on the Falcon.
+            for (int n = bottom - top; n; --n, screen += stride) {
+                const uint16_t mask = *row++;
+                const uint32_t here = both(mask >> shift), beyond = both(mask << (16 - shift));
+                const auto from = pairs(row);
+                const auto to = pairs(screen), next = to + planes / 2;
+                for (int i = 0; i < planes / 2; ++i) {
+                    const uint32_t art = from[i];
+                    to[i] = (to[i] & ~here) | (art >> shift & here);
+                    next[i] = (next[i] & ~beyond) | (art << (16 - shift) & beyond);
+                }
+                row += planes;
+            }
+            continue;
+        }
         for (int n = bottom - top; n; --n, screen += stride) {
             const uint16_t mask = *row++;
             const auto first = pairs(row), end = pairs(row += planes);
