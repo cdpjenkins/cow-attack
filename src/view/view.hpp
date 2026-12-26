@@ -57,6 +57,7 @@ template <int Colours> struct Surface {
     static constexpr int planes = Colours == 16 ? 4 : 8, groups = width / 16;
     static constexpr int stride = groups * planes, words = stride * screenHeight;
     static const uint32_t *palette(); // 0xRRGGBB for each colour index
+    static uint16_t backdrop[words]; // The empty field, shared by every surface
     uint16_t *pixels;
     uint32_t dirty[screenHeight]; // One bit per group, leftmost lowest
 #ifdef COW_STE
@@ -78,13 +79,15 @@ template <int Colours> struct Surface {
     void text(int x, int y, const char *str, Ink ink, int size = 1);
     // One pixel wide, or three with the glow
     void beam(Line line, Ink core, Ink halo, bool glowing);
-    void restore(); // Put back the pasture beneath the last frame.
+    void restore(); // Put back the field beneath the last frame.
+
+  protected:
+    void touch(int from, int to, int top, int bottom);
 
   private:
 #ifdef COW_STE
     void spritePart(const Frame<Colours> &frame, int x, int y);
 #endif
-    void touch(int from, int to, int top, int bottom);
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };
 
@@ -92,6 +95,7 @@ template <int Colours> struct Surface {
 template <> struct Surface<65536> {
     static constexpr int words = width * screenHeight;
     static const uint32_t *palette() { return nullptr; } // Pixels hold their own colour.
+    static uint16_t backdrop[words]; // The empty field, shared by every surface
     uint16_t *pixels;
     // Everything drawn since the last restore. Too much means the whole screen.
     struct Area {
@@ -108,21 +112,27 @@ template <> struct Surface<65536> {
     void text(int x, int y, const char *str, Ink ink, int size = 1);
     // One pixel wide, or three with the glow
     void beam(Line line, Ink core, Ink halo, bool glowing);
-    void restore(); // Put back the pasture beneath the last frame.
+    void restore(); // Put back the field beneath the last frame.
 
-  private:
+  protected:
     void touch(int from, int to, int top, int bottom);
 };
 
 template <int Colours> struct Canvas : Surface<Colours> {
     // What the status bar shows on this page
     int prevScore, prevLives, prevEnemies, prevLost, prevSaved, prevLevel, prevExposed;
+    Field shown; // The tiles on this page
     void init(uint16_t *buffer);
     void render(const Game &g);
+    // Change the tiles that differ, before the next restore. Pages that take turns
+    // to be drawn on must be given the same field.
+    void lay(const Field &field);
     using Surface<Colours>::sprite;
 
   private:
     using Surface<Colours>::box, Surface<Colours>::text;
+    void tile(int column, int row, Tile kind);
+    void border(int x, int y, int w, int h);
     void number(int x, int y, int value, int digits, Ink ink);
     void status(const Game &g);
     void counter(int x, int value, int before, int digits, Ink ink);

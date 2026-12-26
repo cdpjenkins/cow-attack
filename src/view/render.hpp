@@ -2,31 +2,8 @@
 // The drawing order shared by every colour depth. Only the file that
 // instantiates a Canvas should include this, along with its artwork.
 #include "actors.hpp"
+#include <string.h>
 namespace cow {
-// Whether this row of the pasture is sure to look the same as the one above.
-inline bool repeatsRow(int y) {
-    if (y < 24)
-        return y > 0 && y != hud && y != hud + 1;
-    return (y - 24) % 21 > 4 && y < screenHeight - 1;
-}
-inline Ink pastureAt(int x, int y) {
-    if (y < hud)
-        return Ink::Panel;
-    if (y == hud || y == screenHeight - 1)
-        return Ink::Mint;
-    if (x == 0 || x == width - 1)
-        return Ink::Blade;
-    int row = (y - 24) % 21;
-    if (y < 24 || row > 3)
-        return Ink::Pasture;
-    // Each tuft is three pixels tall on the right and two on the left.
-    int across = x - 10 - (y - row + 2) % 5 * 6;
-    if (across < 0)
-        return Ink::Pasture;
-    across %= 38;
-    return (row <= 2 && across == 3) || (row >= 2 && across < 2) ? Ink::Blade : Ink::Pasture;
-}
-
 // The items in use, in order. Finding them is a function of its own to keep the
 // loop tight, as there are many places to check and few usually hold anything.
 template <typename Item, int Size> struct InUse {
@@ -47,7 +24,65 @@ template <typename Item, int Size> struct InUse {
 
 template <int Colours> void Canvas<Colours>::init(uint16_t *buffer) {
     prevScore = -1;
+    memset(&shown, 0xff, sizeof shown);
+    static bool painted = false;
+    if (!painted) {
+        painted = true;
+        // Boxes also mark what they cover, but this surface is about to be reset.
+        Surface<Colours>::init(this->backdrop);
+        box(0, 0, width, hud, Ink::Panel);
+        box(0, hud, width, height, Ink::Pasture);
+        border(0, hud, width, height);
+    }
     Surface<Colours>::init(buffer);
+}
+// Draw the part of the line around the field that crosses an area.
+template <int Colours> void Canvas<Colours>::border(int x, int y, int w, int h) {
+    if (x == 0)
+        box(0, y, 1, h, Ink::Blade);
+    if (x + w == width)
+        box(width - 1, y, 1, h, Ink::Blade);
+    if (y == hud)
+        box(x, hud, w, 1, Ink::Mint);
+    if (y + h >= screenHeight)
+        box(x, screenHeight - 1, w, 1, Ink::Mint);
+}
+// Paint a tile on the clean copy, and have the next restore bring it to this page.
+template <int Colours> void Canvas<Colours>::tile(int column, int row, Tile kind) {
+    constexpr int rowWords = Surface<Colours>::words / screenHeight, across = rowWords / tileColumns;
+    const int x = column * tileSize, y = hud + row * tileSize;
+    const int rows = least(tileSize, screenHeight - y);
+    auto from = reinterpret_cast<const Pair *>(Art<Colours>::tiles) +
+                times(int(kind), tileSize * across / 2);
+    auto to = reinterpret_cast<Pair *>(this->backdrop) + times(y, rowWords / 2) + column * (across / 2);
+    for (int n = rows; n; --n, to += rowWords / 2, from += across / 2)
+        for (int i = 0; i < across / 2; ++i)
+            to[i] = from[i];
+    this->touch(x, x + tileSize, y, y + rows);
+    uint16_t *const page = this->pixels;
+    this->pixels = this->backdrop;
+    border(x, y, tileSize, tileSize);
+    this->pixels = page;
+}
+// Hardly any frame changes a tile, so find that out quickly, four at a time.
+inline bool sameField(const Field &a, const Field &b) {
+    static_assert(tileCount % 4 == 0);
+    auto left = reinterpret_cast<const Pair *>(a.tiles), right = reinterpret_cast<const Pair *>(b.tiles);
+    for (uint16_t n = tileCount / 4; n; --n)
+        if (*left++ != *right++)
+            return false;
+    return true;
+}
+template <int Colours> void Canvas<Colours>::lay(const Field &field) {
+    if (sameField(field, shown))
+        return;
+    const Tile *kind = field.tiles;
+    for (int row = 0; row < tileRows; ++row)
+        for (int column = 0; column < tileColumns; ++column, ++kind) {
+            Tile &before = shown.tiles[kind - field.tiles];
+            if (before != *kind)
+                tile(column, row, before = *kind);
+        }
 }
 template <int Colours>
 void Canvas<Colours>::number(int x, int y, int n, int digits, Ink ink) {
@@ -156,6 +191,7 @@ template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
 
 template <int Colours> void Canvas<Colours>::render(const Game &g) {
     using art = Art<Colours>;
+    lay(g.field);
     this->restore();
 
     if (g.pickup.available()) {

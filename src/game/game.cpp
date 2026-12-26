@@ -101,6 +101,18 @@ static_assert([] {
     }
     return true;
 }());
+// Scatter tufts over plain grass. This happens when compiling, and does not touch
+// the game's own random numbers.
+constexpr Field meadow = [] {
+    Field field{};
+    uint32_t seed = 1;
+    for (Tile &tile : field.tiles) {
+        seed = seed * 1664525 + 1013904223;
+        const int pick = (seed >> 16) % 16;
+        tile = pick <= int(Tile::LastTuft) ? Tile(pick) : Tile::Grass;
+    }
+    return field;
+}();
 constexpr int walk = 80, briskWalk = 104, wander = 8;
 constexpr int calfRadius = 4;
 } // namespace
@@ -125,6 +137,7 @@ void Game::load() {
         burst = {};
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
+    field = meadow;
     grass = l.grass;
     cup = l.cup;
     buried = l.horde;

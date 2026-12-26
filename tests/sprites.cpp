@@ -1,4 +1,5 @@
 #include "atlas65536.hpp"
+#include "field.hpp"
 #include "view/actors.hpp"
 #include <cmath>
 #include <cstdio>
@@ -86,6 +87,7 @@ static void checkStatus() {
 static void checkRestore() {
     for (int i = 0; i < 2; ++i) {
         canvas[i].init(screen[i]);
+        canvas[i].lay(patchwork());
         canvas[i].restore();
     }
     std::srand(1);
@@ -116,6 +118,8 @@ static void checkRestore() {
     auto pixel = [](int x, int y) { return screen[0][y * width + x]; };
     CHECK(pixel(9, 16) == 0x67f5 && pixel(319, 199) == 0x67f5 && pixel(0, 15) == 0x08eb);
     CHECK(pixel(0, 17) == 0x1acb && pixel(319, 198) == 0x1acb && pixel(1, 17) == 0x126b);
+    CHECK(!fieldMistakes<65536>(screen[0], patchwork()));
+    CHECK(!tileMistakes<65536>());
 }
 static void checkBuffers() {
     Game game;

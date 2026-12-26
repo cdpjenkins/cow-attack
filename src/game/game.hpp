@@ -17,6 +17,9 @@ constexpr Point at(int x, int y) { return {x * scale, y * scale}; }
 constexpr int tileSize = 16, tileColumns = width / tileSize;
 constexpr int tileRows = (height + tileSize - 1) / tileSize, tileCount = tileColumns * tileRows;
 enum class Tile : uint8_t { Grass, LastTuft = 5, Count }; // Plain, then several kinds of tuft
+struct Field {
+    alignas(4) Tile tiles[tileCount]; // Row by row
+};
 struct Input {
     int dx = 0, dy = 0;
     Point aim = at(220, 92);
@@ -156,6 +159,7 @@ struct Game {
     Arsenal arsenal{};
     Pickup pickup{};
     Beam beam{};
+    Field field{};
     Treat grass{}, cup{};
     int buried = 0; // Zombies still to rise
     int grazing = 0, tea = 0, safe = 0; // Ticks left

@@ -3,6 +3,7 @@
 #include "atlas16.hpp"
 #include "atlas256.hpp"
 #include "beam.hpp"
+#include "field.hpp"
 #include "scenes.hpp"
 #include "view/decode.hpp"
 #include <cstdio>
@@ -78,12 +79,13 @@ template <int Colours> struct Planar {
         }
     }
     static void checkBeam() {
-        static Surface<Colours> quick, slow;
         static uint16_t clean[words];
-        quick.init(screen[0]);
-        quick.restore();
-        slow.init(screen[1]);
-        slow.restore();
+        for (int i = 0; i < 2; ++i) {
+            canvas[i].init(screen[i]);
+            canvas[i].lay(patchwork());
+            canvas[i].restore();
+        }
+        Surface<Colours> &quick = canvas[0], &slow = canvas[1];
         std::memcpy(clean, screen[0], sizeof clean);
         for (int n = 0; n < 5000; ++n) {
             const TestBeam b(n);
@@ -141,6 +143,7 @@ template <int Colours> struct Planar {
         }
         checkBox();
         checkBeam();
+        CHECK(!tileMistakes<Colours>());
         checkBuffers();
     }
 };

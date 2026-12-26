@@ -1,13 +1,15 @@
 // Check the STE's blitter drawing bit by bit, over every edge of the field.
 #include "atlas16.hpp"
 #include "beam.hpp"
+#include "field.hpp"
 #include "ste/blitter.hpp"
 #include <initializer_list>
 #include <stdio.h>
 #include <string.h>
 using namespace cow;
 using Screen = Surface<16>;
-static Screen surface;
+static Canvas<16> canvas;
+static Screen &surface = canvas;
 // The blitter must not touch the words on either side of the screen.
 static constexpr int guard = 16;
 static uint16_t memory[Screen::words + 2 * guard], clean[Screen::words + 2 * guard];
@@ -71,7 +73,8 @@ static void checkAt(const Frame<16> &f, int x, int y, bool full) {
 static void check(const Frame<16> &f) {
     for (int i = 0; i < guard; ++i)
         memory[i] = memory[guard + Screen::words + i] = 0xa5c3;
-    surface.init(memory + guard);
+    canvas.init(memory + guard);
+    canvas.lay(patchwork());
     surface.restore();
     memcpy(clean, memory, sizeof clean);
     for (int y : {-35, -5, 0, 77, height - 3, height + 20})
@@ -109,6 +112,7 @@ int main() {
         check(*art::big_laser.sample(9, 0));
         check(*art::mandelbrot.sample(0, 0));
         checkBeams();
+        expect(!tileMistakes<16>(4, 40));
     }
     FILE *log = fopen("EDGES.TXT", "w");
     if (!log)

@@ -4,7 +4,6 @@
 #ifdef COW_STE
 #include "ste/blitter.hpp"
 #endif
-#include <string.h>
 
 namespace cow {
 // Two neighbouring planes are handled as one Pair.
@@ -12,8 +11,7 @@ inline const Pair *pairs(const uint16_t *words) { return reinterpret_cast<const 
 inline Pair *pairs(uint16_t *words) { return reinterpret_cast<Pair *>(words); }
 inline uint32_t both(uint16_t mask) { return uint32_t(mask) << 16 | mask; }
 
-// The empty field, copied back wherever the last frame drew something.
-template <int Colours> uint16_t backdrop[Surface<Colours>::words];
+template <int Colours> uint16_t Surface<Colours>::backdrop[words];
 
 template <int Colours> const uint32_t *Surface<Colours>::palette() {
     return Art<Colours>::palette;
@@ -21,25 +19,6 @@ template <int Colours> const uint32_t *Surface<Colours>::palette() {
 
 template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
     pixels = buffer;
-    static bool painted = false;
-    if (!painted) {
-        painted = true;
-        uint16_t *out = backdrop<Colours>;
-        for (int y = 0; y < screenHeight; ++y) {
-            // Working out every pixel takes a 68000 several seconds.
-            if (repeatsRow(y)) {
-                memcpy(out, out - stride, stride * sizeof *out);
-                out += stride;
-                continue;
-            }
-            for (int x = 0; x < width; x += 16, out += planes)
-                for (int i = 0; i < 16; ++i) {
-                    unsigned colour = Art<Colours>::inks[int(pastureAt(x + i, y))];
-                    for (int p = 0; p < planes; ++p)
-                        out[p] = out[p] << 1 | (colour >> p & 1);
-                }
-        }
-    }
     for (auto &row : dirty)
         row = (1u << groups) - 1;
 #ifdef COW_STE
@@ -64,7 +43,7 @@ template <int Colours> void Surface<Colours>::restore() {
 #ifdef COW_STE
     BlockCopier copier(2 * stride);
     for (const Block *block = blocks, *end = blocks + blockCount; block != end; ++block)
-        copier.copy(backdrop<Colours> + block->offset, pixels + block->offset,
+        copier.copy(backdrop + block->offset, pixels + block->offset,
                     block->words, block->rows);
     blockCount = 0;
     const int first = firstDirty, last = lastDirty;
@@ -78,7 +57,7 @@ template <int Colours> void Surface<Colours>::restore() {
         if (!mask)
             continue;
         dirty[y] = 0;
-        auto from = pairs(backdrop<Colours> + y * stride);
+        auto from = pairs(backdrop + y * stride);
         auto to = pairs(pixels + y * stride);
         for (; mask; mask >>= 1, from += planes / 2, to += planes / 2)
             if (mask & 1) {

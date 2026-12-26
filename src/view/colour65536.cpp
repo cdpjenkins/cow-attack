@@ -5,19 +5,10 @@
 namespace cow {
 static uint16_t value(Ink ink) { return Art<65536>::inks[int(ink)]; }
 
-// The empty field, copied back wherever the last frame drew something.
-static uint16_t backdrop[Surface<65536>::words];
+uint16_t Surface<65536>::backdrop[words];
 
 void Surface<65536>::init(uint16_t *buffer) {
     pixels = buffer;
-    static bool painted = false;
-    if (!painted) {
-        painted = true;
-        uint16_t *out = backdrop;
-        for (int y = 0; y < screenHeight; ++y)
-            for (int x = 0; x < width; ++x)
-                *out++ = value(pastureAt(x, y));
-    }
     areas[0] = {0, width, 0, screenHeight};
     areaCount = 1;
 }
