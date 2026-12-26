@@ -1,6 +1,6 @@
 # Cow Attack
 
-Rescue the wandering calves and shoot every enemy. A dead calf costs you the perfect rescue bonus, but you can still finish the level. Getting hit costs one of three lives and resets the current field and its points.
+Rescue the wandering calves and shoot every enemy. A hedge surrounds each field. Nobody can get through it, but shots fly over. A dead calf costs you the perfect rescue bonus, but you can still finish the level. Getting hit costs one of three lives and resets the current field and its points.
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
 
@@ -16,7 +16,7 @@ In **The Big Cheese**, four small rats scurry about looking for cheese, and each
 
 In **Baa Baa Boom**, four exploding sheep trot towards Mr Cow. Each takes three plasma shots and is worth 150 points, but a dying sheep throws eight pieces of shrapnel up to 48 pixels. Shrapnel kills Mr Cow, calves and other foes, and it sets off other sheep. Shoot from a distance, away from the calves.
 
-In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the fences. A hit does not destroy a can but shakes it up. Half a second later it takes off in the direction you shot it, and for two seconds it flattens foes, calves and Mr Cow alike. Dots show where it will go. Each can is worth 150 points. Shoot it again in flight to burst it early, once it has had 0.4 seconds to get away.
+In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the hedges. A hit does not destroy a can but shakes it up. Half a second later it takes off in the direction you shot it, and for two seconds it flattens foes, calves and Mr Cow alike. Dots show where it will go. Each can is worth 150 points. Shoot it again in flight to burst it early, once it has had 0.4 seconds to get away.
 
 In **Night of the Grazing Dead**, thirty zombies climb out of the ground in growing waves and shamble towards Mr Cow. Each takes two plasma shots and is worth 50 points. The first shot makes it stagger back. Nothing can touch a zombie until it is out of the ground. A calf caught by a zombie comes back as a smaller, faster one, so rescue the calves early. A launched can bowls over any zombies in its path.
 
@@ -32,7 +32,7 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. Grazing plays three crunches and stops on death, and a rat eating cheese plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the hedges. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. Grazing plays three crunches and stops on death, and a rat eating cheese plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
@@ -108,13 +108,13 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.2 ms | 0.6 ms | 22.2 ms | 31.0 ms | 20.0 | 99% |
-| The Big Cheese | 7.8 ms | 1.1 ms | 21.5 ms | 30.3 ms | 19.4 | 99% |
-| Grazing Dead | 11.5 ms | 2.9 ms | 22.4 ms | 36.8 ms | 17.0 | 99% |
-| Wave Rising | 17.1 ms | 3.0 ms | 17.7 ms | 37.8 ms | 17.5 | 99% |
-| Three Is a Herd | 9.8 ms | 1.2 ms | 23.5 ms | 34.4 ms | 17.2 | 99% |
-| Final Iteration | 8.4 ms | 0.6 ms | 17.3 ms | 26.3 ms | 24.3 | 100% |
-| Stress Test | 13.4 ms | 3.9 ms | 30.8 ms | 48.1 ms | 11.7 | 99% |
+| Split Herd | 8.5 ms | 0.6 ms | 20.2 ms | 29.3 ms | 22.4 | 99% |
+| The Big Cheese | 8.0 ms | 1.1 ms | 21.7 ms | 30.8 ms | 18.7 | 99% |
+| Grazing Dead | 11.5 ms | 3.2 ms | 22.5 ms | 37.2 ms | 16.3 | 99% |
+| Wave Rising | 19.3 ms | 3.0 ms | 18.0 ms | 40.3 ms | 11.8 | 99% |
+| Three Is a Herd | 9.9 ms | 1.1 ms | 21.8 ms | 32.8 ms | 18.8 | 99% |
+| Final Iteration | 8.6 ms | 0.6 ms | 17.4 ms | 26.6 ms | 23.5 | 100% |
+| Stress Test | 13.6 ms | 4.0 ms | 30.9 ms | 48.5 ms | 11.7 | 99% |
 
 Final Iteration is about as busy as level 11 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
@@ -122,7 +122,7 @@ Real play is smoother than these scenes, which the profiler resets before every 
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame. The status bar only redraws the digits that change, as drawing it all takes about 80 ms. The laser beam has its own routine that writes straight to the screen, because drawing it as a box for each pixel took up to 55 ms.
-- **Field:** checking each frame for changed tiles takes 0.55 ms. Changing them all takes about 180 ms on each of the two screen buffers, which only matters if a level has different scenery from the one before.
+- **Field:** checking each frame for changed tiles takes 0.55 ms. Changing them all takes about 180 ms on each of the two screen buffers, so a new level wipes in over several frames. Otherwise the sound would break up.
 - **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 
 ## Packaging every build
@@ -135,7 +135,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all eleven levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 316 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all eleven levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 320 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 
