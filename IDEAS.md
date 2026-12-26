@@ -64,6 +64,22 @@ A big robot that moves up and down one side of the field, producing AI slop. The
 - **Thinking:** the AI's screen shows "THINKING..." before it produces a burst of slop. This warns the player and gives the fight a rhythm.
 - **Winning:** destroying the AI stops the slop. Mr Cow then clears up what is left, as the level ends only when no foes remain.
 
+### What it says
+
+The AI talks in phrases that give it away. Each belongs to an event, so the joke also tells the player what is happening.
+
+| Event | Phrase |
+| --- | --- |
+| About to produce slop | THINKING... |
+| Mr Cow shoots it | YOU'RE ABSOLUTELY RIGHT! |
+| Slop kills a calf | I APOLOGISE FOR THE CONFUSION |
+| Mr Cow exposes a fake calf | GOOD CATCH! |
+| Low on health | LET'S TAKE A STEP BACK |
+| Mr Cow dies | WOULD YOU LIKE ME TO TRY AGAIN? |
+| Destroyed | I HOPE THIS HELPS! |
+
+Show one phrase at a time, and speak on every few hits rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see. Keep the text clear of the action, and change it rarely, as drawing text is slow on the Atari.
+
 ### Things to watch
 
 - **Points:** the slop never runs out, so it should be worth nothing. Otherwise players could farm it.
@@ -82,7 +98,13 @@ Best first.
 
 ### Its level
 
-Put it just before Final Iteration, with three or four calves and no other foes at first. Possible names are Slop Machine, Artificial Intelli-Pants and Generative Dairy.
+Put it just before Final Iteration, with three or four calves and no other foes at first.
+
+It is called **IT'S NOT SLOP — IT'S LOAD BEARING**.
+
+- **Font:** it has only A–Z and 0–9. The title and phrases also need an apostrophe, a full stop, an exclamation mark, a question mark and an em dash. Draw the em dash double width, because letters are only three pixels wide and it would otherwise look like a hyphen.
+- **Length:** at the usual size the title is about 270 pixels wide. That fits the 320-pixel screen, but not with the level number in front, so put the number on its own line above.
+- **Collapsing fence:** the AI props up part of the fence, which falls down when it is destroyed. The slop really was load bearing. This is only for show, and the edge of the field still stops everything.
 
 ## More foes
 
