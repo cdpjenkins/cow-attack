@@ -6,7 +6,8 @@
 namespace cow {
 class FalconAudio {
     // Keep about 67 ms ahead of the DMA reader, including time spent drawing.
-    static constexpr int capacity = 4096, ahead = 1664;
+    // Panels and new fields take longer, but a delay does not matter there.
+    static constexpr int capacity = 8192, ahead = 1664, farAhead = 3584;
     int16_t *buffer = nullptr;
     int write = 0;
     cow::Mixer mixer;
@@ -34,7 +35,7 @@ class FalconAudio {
         }
         buffer = reinterpret_cast<int16_t *>(address);
         mixer.trigger(cues);
-        fill(ahead);
+        fill(farAhead);
         Sndstatus(SND_RESET);
         Setmode(MODE_STEREO16);
         Devconnect(DMAPLAY, DAC, CLK25M, CLK25K, 1);
@@ -50,7 +51,7 @@ class FalconAudio {
             Mfree(buffer);
         }
     }
-    void play(unsigned cues) {
+    void play(unsigned cues, bool prompt = true) {
         if (!buffer)
             return;
         mixer.trigger(cues);
@@ -62,12 +63,12 @@ class FalconAudio {
             return;
         int read = offset / 4;
         int queued = (write - read + capacity) % capacity;
-        if (queued > ahead) {
+        if (queued > farAhead) {
             // Underrun. Resume just beyond the current DMA position.
             write = (read + 64) % capacity;
             queued = 64;
         }
-        fill(ahead - queued);
+        fill((prompt ? ahead : farAhead) - queued);
     }
 };
 } // namespace cow
