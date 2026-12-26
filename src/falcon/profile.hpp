@@ -175,6 +175,15 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
             fprintf(file, "  %s %d.%02d", figure.name, figure.value / 100, figure.value % 100);
         fprintf(file, " ms\n");
     }
+    // Those scenes never change the status bar, but every kill in real play does.
+    game = workloads[0].game;
+    const int same = cost([&] { back.render(game); });
+    const int scored = cost([&] {
+        game.score ^= 10;
+        back.render(game);
+    });
+    fprintf(file, "Changing the score adds %d.%02d ms\n", (scored - same) / 100,
+            (scored - same) % 100);
     fclose(file);
 }
 } // namespace cow

@@ -141,10 +141,15 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
     const unsigned colour = Art<Colours>::inks[int(ink)];
     const int glyphWidth = 3 * size;
     uint32_t wide[8] = {}; // Three glyph bits, scaled and left-aligned
-    for (int bits = 0; bits < 8; ++bits)
+    for (uint32_t bits = 0; bits < 8; ++bits) {
+        if (size == 1) {
+            wide[bits] = bits << 29;
+            continue;
+        }
         for (int i = 0; i < glyphWidth; ++i)
             if (bits & (4 >> (i / size)))
                 wide[bits] |= 0x80000000u >> i;
+    }
     for (; *str; ++str, x += size * 4) {
         int bits = glyph(*str);
         if (!bits)

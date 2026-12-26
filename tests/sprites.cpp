@@ -41,6 +41,47 @@ static void checkBlit() {
                 }
         }
 }
+// The status bar only draws what has changed. It must match one drawn from scratch.
+static void checkStatus() {
+    std::srand(2);
+    static Game game(7);
+    game.phase = Phase::Playing;
+    canvas[0].init(screen[0]);
+    for (int n = 0; n < 5000; ++n) {
+        switch (std::rand() % 6) {
+        case 0:
+            game.score = std::rand() % 2 ? game.score + 50 : std::rand() % 100000;
+            break;
+        case 1:
+            game.lives = std::rand() % 10;
+            break;
+        case 2:
+            game.saved = std::rand() % 9;
+            break;
+        case 3:
+            game.lost = std::rand() % 9;
+            break;
+        case 4: {
+            const int foes = std::rand() % 2 ? std::rand() % 4 : std::rand() % (maxFoes + 1);
+            for (int i = 0; i < maxFoes; ++i)
+                game.foes[i].alive = i < foes;
+            break;
+        }
+        case 5:
+            // The number in danger only changes along with one of the others.
+            game.lost = (game.lost + 1) % 9;
+            for (int i = 0, calves = std::rand() % 4; i < maxCalves; ++i)
+                game.calves[i].alive = i < calves;
+            break;
+        }
+        if (n % 100 == 0)
+            game.level = std::rand() % 10;
+        canvas[0].render(game);
+        canvas[1].init(screen[1]);
+        canvas[1].render(game);
+        CHECK(!std::memcmp(screen[0], screen[1], width * hud * sizeof(uint16_t)));
+    }
+}
 // Whatever is drawn, restoring must leave a clean field.
 static void checkRestore() {
     for (int i = 0; i < 2; ++i) {
@@ -299,6 +340,7 @@ int main() {
     checkHerd();
     checkDirections();
     checkBlit();
+    checkStatus();
     checkRestore();
     checkBuffers();
 }

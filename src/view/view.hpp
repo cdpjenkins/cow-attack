@@ -83,7 +83,8 @@ template <> struct Surface<65536> {
 };
 
 template <int Colours> struct Canvas : Surface<Colours> {
-    int prevScore, prevLives, prevEnemies, prevLost, prevSaved, prevLevel;
+    // What the status bar shows on this page
+    int prevScore, prevLives, prevEnemies, prevLost, prevSaved, prevLevel, prevExposed;
     void init(uint16_t *buffer);
     void render(const Game &g);
     using Surface<Colours>::sprite;
@@ -91,6 +92,8 @@ template <int Colours> struct Canvas : Surface<Colours> {
   private:
     using Surface<Colours>::box, Surface<Colours>::text;
     void number(int x, int y, int value, int digits, Ink ink);
+    void status(const Game &g);
+    void counter(int x, int value, int before, int digits, Ink ink);
     void bar(int x, int y, int w, int value, int full, Ink ink);
     void drawSnake(const Foe &foe);
     void drawCan(const Foe &foe);

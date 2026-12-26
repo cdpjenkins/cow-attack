@@ -102,7 +102,7 @@ make -f Makefile.ste
 hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
 ```
 
-It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete, but an 8 MHz 68000 cannot present all 25 frames per second in the busiest scenes. PROFSTE.PRG gives these times in Hatari. A game speed below 100% means slow motion.
+It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete, but an 8 MHz 68000 cannot present all 25 frames per second in the busiest scenes. PROFSTE.PRG gives these times in Hatari, with a 60 Hz screen. A game speed below 100% means slow motion.
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -115,8 +115,10 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 Final Iteration is about as busy as level 10 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for the first four scenes and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
+Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 22 to 24 fps on every level with a 50 Hz screen.
+
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
-- **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame.
+- **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame. The status bar only redraws the digits that change, as drawing it all takes about 80 ms.
 - **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 
 ## Packaging every build

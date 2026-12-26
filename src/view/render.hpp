@@ -418,43 +418,97 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     if (g.phase == Phase::Playing || g.phase == Phase::Ready)
         sprite(*art::crosshair.sample(0, 0), g.aim.pixels());
-    const bool hudDirty = this->hudTouched();
-    if (prevScore == g.score && prevLives == g.lives && prevEnemies == g.enemies() &&
-        prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !hudDirty)
+    status(g);
+}
+
+// Update a number in the status bar. Drawing text is slow on a 68000, so leave the
+// digits that are the same as before, or draw them all if that is negative.
+template <int Colours>
+void Canvas<Colours>::counter(int x, int value, int before, int digits, Ink ink) {
+    if (value == before)
         return;
+    for (x += 4 * (digits - 1); digits; --digits, x -= 4) {
+        const int tens = quotient(value, 10), digit = value - times(tens, 10);
+        value = tens;
+        if (before >= 0) {
+            const int oldTens = quotient(before, 10), old = before - times(oldTens, 10);
+            before = oldTens;
+            if (digit == old)
+                continue;
+            box(x, 5, 3, 5, Ink::Panel);
+        }
+        const char figure[] = {char('0' + digit), 0};
+        text(x, 5, figure, ink);
+    }
+}
+
+template <int Colours> void Canvas<Colours>::status(const Game &g) {
+    const bool damaged = this->hudTouched();
+    const int enemies = g.enemies();
+    if (prevScore == g.score && prevLives == g.lives && prevEnemies == enemies &&
+        prevLost == g.lost && prevSaved == g.saved && prevLevel == g.level && !damaged)
+        return;
+    const int exposed = g.exposed();
+    const bool all = damaged || prevScore < 0 || prevLevel != g.level;
+    if (all) {
+        prevScore = prevLives = prevEnemies = prevLost = prevSaved = prevExposed = -1;
+        box(0, 0, width, hud, Ink::Panel);
+        text(5, 5, "LV", Ink::Mint);
+        number(16, 5, g.level + 1, g.level < 9 ? 1 : 2, Ink::White);
+        text(30, 5, "LIVES", Ink::Mint);
+        text(69, 5, "SCORE", Ink::Mint);
+        text(128, 5, "FOES", Ink::Coral);
+        text(166, 5, "SAVED", Ink::Mint);
+        text(208, 5, "LOST", Ink::Pink);
+    }
+    counter(54, g.lives, prevLives, 1, Ink::White);
+    counter(93, g.score, prevScore, 5, Ink::Gold);
+    counter(192, g.saved, prevSaved, 1, Ink::White);
+    counter(230, g.lost, prevLost, 1, Ink::White);
+    // A different number of digits moves whatever is next to it.
+    const int digits = enemies > 9 ? 2 : 1;
+    const bool moved = all || digits != (prevEnemies > 9 ? 2 : 1);
+    if (moved && !all)
+        box(150, 5, 7, 5, Ink::Panel);
+    counter(150, enemies, moved ? -1 : prevEnemies, digits, Ink::White);
+
+    // Say what is left to do.
+    enum Goal { Shoot, Save, Both };
+    auto goal = [](int foes, int calves) {
+        return foes > 0 && calves == 0 ? Shoot : foes == 0 && calves > 0 ? Save : Both;
+    };
+    const Goal now = goal(enemies, exposed);
+    // Start the message again if any of its words change.
+    const bool reworded = moved || now != goal(prevEnemies, prevExposed) ||
+                          (now == Shoot && (enemies == 1) != (prevEnemies == 1)) ||
+                          (now == Save && (exposed == 1) != (prevExposed == 1));
+    if (reworded && !all)
+        box(242, 5, 60, 5, Ink::Panel);
+    const int before = reworded ? -1 : now == Shoot ? prevEnemies : prevExposed;
+    if (now == Shoot) {
+        if (reworded) {
+            text(242, 5, "SHOOT", Ink::Gold);
+            text(270 + 4 * digits, 5, enemies == 1 ? "FOE" : "FOES", Ink::Gold);
+        }
+        counter(266, enemies, before, digits, Ink::White);
+    } else if (now == Save) {
+        if (reworded) {
+            text(242, 5, "RESCUE", Ink::Gold);
+            text(278, 5, exposed == 1 ? "CALF" : "CALVES", Ink::Gold);
+        }
+        counter(270, exposed, before, 1, Ink::White);
+    } else {
+        if (reworded)
+            text(247, 5, "IN DANGER", Ink::Gold);
+        counter(289, exposed, before, 1, Ink::White);
+    }
     prevScore = g.score;
     prevLives = g.lives;
-    prevEnemies = g.enemies();
+    prevEnemies = enemies;
     prevLost = g.lost;
     prevSaved = g.saved;
     prevLevel = g.level;
-    box(0, 0, width, hud, Ink::Panel);
-    text(5, 5, "LV", Ink::Mint);
-    number(16, 5, g.level + 1, g.level < 9 ? 1 : 2, Ink::White);
-    text(30, 5, "LIVES", Ink::Mint);
-    number(54, 5, g.lives, 1, Ink::White);
-    text(69, 5, "SCORE", Ink::Mint);
-    number(93, 5, g.score, 5, Ink::Gold);
-    text(128, 5, "FOES", Ink::Coral);
-    const int digits = prevEnemies > 9 ? 2 : 1;
-    number(150, 5, prevEnemies, digits, Ink::White);
-    text(166, 5, "SAVED", Ink::Mint);
-    number(192, 5, g.saved, 1, Ink::White);
-    text(208, 5, "LOST", Ink::Pink);
-    number(230, 5, g.lost, 1, Ink::White);
-    int exposed = g.exposed();
-    if (prevEnemies > 0 && exposed == 0) {
-        text(242, 5, "SHOOT", Ink::Gold);
-        number(266, 5, prevEnemies, digits, Ink::White);
-        text(270 + 4 * digits, 5, prevEnemies == 1 ? "FOE" : "FOES", Ink::Gold);
-    } else if (prevEnemies == 0 && exposed > 0) {
-        text(242, 5, "RESCUE", Ink::Gold);
-        number(270, 5, exposed, 1, Ink::White);
-        text(278, 5, exposed == 1 ? "CALF" : "CALVES", Ink::Gold);
-    } else {
-        text(247, 5, "IN DANGER", Ink::Gold);
-        number(289, 5, exposed, 1, Ink::White);
-    }
+    prevExposed = exposed;
     this->keepHud();
 }
 } // namespace cow
