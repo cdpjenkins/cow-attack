@@ -60,6 +60,7 @@ void __attribute__((interrupt)) acia() {
 }
 long ticks() { return *reinterpret_cast<volatile unsigned long *>(0x4ba); }
 uint32_t now() { return Supexec(ticks); }
+long refreshCount() { return *reinterpret_cast<volatile long *>(0x466); }
 Screen buffers[2];
 [[maybe_unused]] void play(uint16_t *memory, int rows) {
     for (int i = 0; i < 2; ++i)
@@ -70,6 +71,7 @@ Screen buffers[2];
     handoff([&] { old = Setexc(0x46, acia); });
     Audio audio(game.sounds);
     uint32_t next = now();
+    const bool evenPace = Supexec(Display::evenPace);
     auto &keys = ikbd.keys;
     while (!ikbd.quit) {
         if (ikbd.desynced)
@@ -79,6 +81,7 @@ Screen buffers[2];
             Vsync();
             continue;
         }
+        const long started = Supexec(refreshCount);
         Input input;
         input.dx = (keys[0x20] || keys[0x4d]) - (keys[0x1e] || keys[0x4b]);
         input.dy = (keys[0x1f] || keys[0x50]) - (keys[0x11] || keys[0x48]);
@@ -104,6 +107,11 @@ Screen buffers[2];
         }
         if constexpr (Audio::refillAfterDrawing)
             audio.play(0);
+        // Quick frames are ready a refresh before busy ones. Showing them early would
+        // make movement uneven, unless the next tick is due by then anyway.
+        constexpr int refreshTicks = 200 / 50;
+        if (evenPace && int32_t(next - time) > refreshTicks && Supexec(refreshCount) == started)
+            Vsync();
         // The switch happens at the next refresh. Wait for it before drawing on
         // the other page, which is still on show until then.
         Setscreen(-1L, memory + rowWords * rows * page, -1);

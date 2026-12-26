@@ -34,6 +34,8 @@ template <int Colours> class FalconDisplay {
     }
 
   public:
+    static long evenPace() { return 0; } // Show every frame as soon as it is ready.
+
     // How many rows the screen has, or 0 if the game cannot run here.
     int rows(long bytesPerRow) {
         const int monitor = VgetMonitor();

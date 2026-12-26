@@ -29,6 +29,10 @@ template <int Colours> class SteDisplay {
     }
 
   public:
+    // Should quick frames wait to be shown? At 50 Hz each tick lasts two refreshes,
+    // so every frame can stay on show for the same time. Call this as supervisor.
+    static long evenPace() { return *reinterpret_cast<volatile uint8_t *>(0xffff820a) & 2; }
+
     // How many rows the screen has, or 0 if the game cannot run here.
     int rows(long) {
         long machine = 0;
