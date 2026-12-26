@@ -66,6 +66,11 @@ Screen buffers[2];
     for (int i = 0; i < 2; ++i)
         buffers[i].init(memory + rowWords * (rows * i + (rows - screenHeight) / 2));
     Game game(now());
+    // Painting the whole field for the first time would interrupt the opening moo.
+    for (auto &buffer : buffers) {
+        [[maybe_unused]] DrawingMode mode;
+        buffer.render(game);
+    }
     int page = 1;
     decltype(Setexc(0x46, acia)) old{};
     handoff([&] { old = Setexc(0x46, acia); });
@@ -96,7 +101,7 @@ Screen buffers[2];
             next = time;
         do {
             game.tick(input);
-            audio.play(game.sounds);
+            audio.play(game.sounds, game.phase == Phase::Playing);
             input.enter = input.cycle = false;
             input.fire = ikbd.held;
             next += 200 / hz;
@@ -106,7 +111,7 @@ Screen buffers[2];
             buffers[page].render(game);
         }
         if constexpr (Audio::refillAfterDrawing)
-            audio.play(0);
+            audio.play(0, game.phase == Phase::Playing);
         // Quick frames are ready a refresh before busy ones. Showing them early would
         // make movement uneven, unless the next tick is due by then anyway.
         constexpr int refreshTicks = 200 / 50;

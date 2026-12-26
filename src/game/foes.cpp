@@ -63,19 +63,17 @@ void moveSnake(Foe &f, Game &game) {
         Point offset = motion(s.lock - s.start, strikeRange * hz);
         Point p = s.start + Point{over(times(offset.x, distance), range),
                                   over(times(offset.y, distance), range)};
-        if (p.x < body * scale || p.x > (width - body) * scale || p.y < body * scale ||
-            p.y > (height - body) * scale)
+        if (blockedAcross(p.x, body) || blockedDown(p.y, body))
             s.finished = true;
-        p.x = clamp(p.x, body * scale, (width - body) * scale);
-        p.y = clamp(p.y, body * scale, (height - body) * scale);
+        p = clear(p, body);
         f.velocity = p - f.pos;
         f.pos = p;
         return;
     }
     }
 }
-// At a fence choose the tangent that increases separation. On a tie,
-// head towards the middle of the fence.
+// At a hedge choose the tangent that increases separation. On a tie,
+// head towards the middle of the hedge.
 int alongFence(int delta, int position, int extent) {
     if (delta)
         return delta > 0 ? 1 : -1;
@@ -96,9 +94,9 @@ void moveDog(Foe &dog, Game &game) {
         }
         dog.velocity = motion(away, escape);
         Point p = dog.pos + dog.velocity;
-        if (p.x < body * scale || p.x > (width - body) * scale)
+        if (blockedAcross(p.x, body))
             dog.velocity = motion(at(0, alongFence(away.y, p.y, height)), escape);
-        else if (p.y < body * scale || p.y > (height - body) * scale)
+        else if (blockedDown(p.y, body))
             dog.velocity = motion(at(alongFence(away.x, p.x, width), 0), escape);
     } else if (const Calf *target = game.targetCalf(dog)) {
         dog.velocity = motion(target->pos - dog.pos, approach);
@@ -106,10 +104,9 @@ void moveDog(Foe &dog, Game &game) {
         roam(dog.pos, dog.velocity, dog.wanderTicks, approach, body, game.random);
         return;
     }
-    dog.pos.x = clamp(dog.pos.x + dog.velocity.x, body * scale, (width - body) * scale);
-    dog.pos.y = clamp(dog.pos.y + dog.velocity.y, body * scale, (height - body) * scale);
+    dog.pos = clear(dog.pos + dog.velocity, body);
 }
-// Bounce off the fences at the angle of arrival.
+// Bounce off the hedges at the angle of arrival.
 void moveCan(Foe &f, Game &game) {
     ++f.gait;
     ++f.can.age;
@@ -121,17 +118,15 @@ void moveCan(Foe &f, Game &game) {
     }
     Point p = f.pos + f.velocity;
     bool bounced = false;
-    auto bounce = [&](int &x, int &speed, int extent) {
-        int inside = clamp(x, body * scale, (extent - body) * scale);
-        if (x == inside)
-            return;
-        x = inside;
-        speed = -speed;
+    f.pos = clear(p, body);
+    if (f.pos.x != p.x) {
+        f.velocity.x = -f.velocity.x;
         bounced = true;
-    };
-    bounce(p.x, f.velocity.x, width);
-    bounce(p.y, f.velocity.y, height);
-    f.pos = p;
+    }
+    if (f.pos.y != p.y) {
+        f.velocity.y = -f.velocity.y;
+        bounced = true;
+    }
     if (bounced && f.can.state == CanState::Launched)
         game.sounds |= Clank;
 }
@@ -159,8 +154,7 @@ void moveZombie(Foe &f, Game &game) {
             apart = at(index % 2 ? 1 : -1, 1);
         f.pos = f.pos + motion(apart, 2 * hz);
     }
-    f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
-    f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
+    f.pos = clear(f.pos, body);
 }
 // It wanders until it smells cheese, runs over and eats. Each piece makes it a
 // size bigger, and a giant wants Mr Cow instead.
@@ -172,7 +166,7 @@ void moveRat(Foe &f, Game &game) {
     ++f.gait;
     if (f.type == FoeType::GiantRat) {
         f.velocity = motion(game.player - f.pos, giantPace);
-        f.pos = f.pos + f.velocity;
+        f.pos = clear(f.pos + f.velocity, radius(f.type));
         return;
     }
     Rat &rat = f.rat;
@@ -248,21 +242,17 @@ void moveTriangle(Foe &f, Game &game) {
                          : f.type == FoeType::Shard  ? shardGlide
                                                      : fragmentGlide;
     const int size = radius(f.type);
-    auto inside = [&](Point p) {
-        return Point{clamp(p.x, size * scale, (width - size) * scale),
-                     clamp(p.y, size * scale, (height - size) * scale)};
-    };
     ++f.gait;
     if (f.rising) {
         --f.rising;
-        f.pos = inside(f.pos + f.velocity);
+        f.pos = clear(f.pos + f.velocity, size);
         return;
     }
     if (!f.wanderTicks) {
         f.wanderTicks = pause + glide.ticks + remainder(next(game.random), 6);
         int best = 0x7fffffff;
         for (int i = 0; i < 3; ++i) {
-            int distance = square(inside(f.pos + glide.reach[i]) - game.player);
+            int distance = square(clear(f.pos + glide.reach[i], size) - game.player);
             if (distance < best) {
                 best = distance;
                 f.velocity = glide.step[i];
@@ -270,7 +260,7 @@ void moveTriangle(Foe &f, Game &game) {
         }
     }
     if (--f.wanderTicks >= pause)
-        f.pos = inside(f.pos + f.velocity);
+        f.pos = clear(f.pos + f.velocity, size);
 }
 
 } // namespace
@@ -311,6 +301,6 @@ void moveFoe(Foe &f, Game &game) {
     Point target = calf ? calf->pos : game.player;
     f.velocity = motion(target - f.pos, speed);
     ++f.gait;
-    f.pos = f.pos + f.velocity;
+    f.pos = clear(f.pos + f.velocity, radius(f.type));
 }
 } // namespace cow

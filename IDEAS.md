@@ -1,6 +1,6 @@
 # Ideas
 
-The tile map, the cheese, the rat and their level are built. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
+The tile map, the cheese, the rat and their level are built, and so are the hedges and each level's scenery. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
 
 - [Background tiles](#background-tiles)
 - [Ideas that tiles make possible](#ideas-that-tiles-make-possible)
@@ -10,21 +10,21 @@ The tile map, the cheese, the rat and their level are built. The rest is not. Nu
 
 ## Background tiles
 
-The field is a map of tiles, for now the same grass on every level. It can let each level look different. It also suits cheese well, which stays still, sits beneath everything and changes only when eaten.
+The field is a map of tiles, which lets each level look different. It also suits cheese well, which stays still, sits beneath everything and changes only when eaten.
 
 The grass that Mr Cow eats and the cup of tea stay as animated sprites for now, to keep this change simple. They could become tiles later.
 
 ### How it works
 
-- **Tile size:** 16 × 16 pixels, which is quick to draw in the bitplane modes and makes each cheese one tile. The field is 320 × 184, so it is 20 tiles across and 11½ down. Only the top half of the last row shows. Keep cheese out of the outermost tiles, so that a rat has room to grow.
+- **Tile size:** 16 × 16 pixels, which is quick to draw in the bitplane modes and makes each cheese one tile. The field is 320 × 184, so it is 20 tiles across and 11½ down. Only the top half of the last row shows. The outermost tiles are hedge. Keep cheese off the tiles next to it, so that a rat has room to grow.
 - **Drawing:** the whole map is painted once on a clean copy of the field. Every mode restores from that, so scenery of any complexity costs nothing extra per frame.
 - **Changing a tile:** just change the map. Each screen buffer notices, updates the clean copy and repaints that square.
 - **Rules:** the game keeps the map, and the drawing code only reads it. Finding the tile beneath a foe will be a quick table lookup.
-- **Level data:** list the special tiles by hand and scatter plain scenery from a fixed seed, as the grass is now. That avoids typing in 240 tiles for each level.
+- **Level data:** list the cheeses by hand and scatter the scenery from a fixed seed. That avoids typing in 240 tiles for each level.
 
 ### Things to watch
 
-- **Loading time:** painting a completely new field takes an 8 MHz STE about 0.36 seconds, over two frames. A Falcon takes up to 0.18 seconds.
+- **Loading time:** painting a completely new field takes an 8 MHz STE about 0.36 seconds. It is spread over several frames, so that the sound does not break up.
 - **Visibility:** shots, tiny rats, markers, grass and tea must stand out. Keep scenery low in contrast, and save bright colours for things that matter.
 - **Colours:** the STE and the Falcon's 16-colour mode share one palette between the scenery and all the sprites.
 
@@ -32,22 +32,17 @@ The flashing laser pickup should stay as it is, because it needs to catch the ey
 
 ### Scenery
 
-| Theme | Tiles |
-| --- | --- |
-| Meadow | Grass in several shades, daisies, buttercups, clover, molehills |
-| Farmyard | Cobbles, straw, mud, wheel ruts, puddles |
-| Graveyard | Dead grass, headstones, bare earth. For Night of the Grazing Dead |
-| Picnic | Checked blanket, crumbs, plates. For the rats and the fizzy pop |
-| Fractal | Tiles that repeat at different scales. For Final Iteration |
+Each level has a [theme](SPRITES.md#background-tiles): meadow, picnic, farmyard, graveyard or fractal. Not drawn yet are molehills, cobbles, puddles and plates. Anything that looks solid, such as an upright headstone, should also block the way.
 
 ## Ideas that tiles make possible
 
-These can wait. The first tiles are only for scenery and cheese.
+These can wait. So far, tiles are only for scenery, cheese and the hedge around each level.
 
+- **Hedges inside the field:** cover to dodge around and corners to trap foes in. Foes need to find a way round first.
 - **Mud:** slows everything that walks through it. Lure foes in, but keep out yourself.
 - **Long grass:** calves hidden in it cannot be seen by foes until they come close.
 - **Ice:** Mr Cow slides, and cans roll faster.
-- **Pond:** nothing can walk through it, but shots fly over. This needs foes that can find a way round, so it is much more work than the others.
+- **Pond:** nothing can walk through it, but shots fly over. This also needs foes that can find a way round. Both are much more work than the others.
 - **Cowpats:** any foe that treads in one slips and is stunned for a moment. Mr Cow could leave them on purpose.
 - **Mousetrap:** stuns the first thing to step on it, including Mr Cow. Put one beside a cheese.
 - **Clover:** a rarer relative of grass that scares off nearby foes when eaten.
@@ -71,12 +66,12 @@ The first seven came from an earlier discussion.
 1. A rat is dangerous to touch at every size.
 2. Only giants hurt calves, and only if a calf gets in the way.
 3. Rats come in three sizes, so two pieces of cheese make a giant.
-4. Tiles start out as scenery and cheese only. None of them affect movement yet.
+4. Hedges stop everyone, but only stand around the edge for now. No other tile affects movement yet.
 5. Grass and tea stay as sprites for now, animation included.
 6. The rat level comes after Lunch Break, before the exploding sheep. It is called The Big Cheese.
 7. A giant keeps a steady pace.
 
 ## Suggested order
 
-1. Give each level its own scenery.
-2. Try one tile that affects movement, probably mud.
+1. Try one tile that affects movement, probably mud.
+2. Teach foes to find a way round, then put hedges inside the field.

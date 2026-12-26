@@ -73,15 +73,18 @@ inline bool sameField(const Field &a, const Field &b) {
             return false;
     return true;
 }
-template <int Colours> void Canvas<Colours>::lay(const Field &field) {
+template <int Colours> void Canvas<Colours>::lay(const Field &field, int limit) {
     if (sameField(field, shown))
         return;
     const Tile *kind = field.tiles;
-    for (int row = 0; row < tileRows; ++row)
+    for (int row = 0; row < tileRows && limit > 0; ++row)
         for (int column = 0; column < tileColumns; ++column, ++kind) {
             Tile &before = shown.tiles[kind - field.tiles];
-            if (before != *kind)
-                tile(column, row, before = *kind);
+            if (before == *kind)
+                continue;
+            tile(column, row, before = *kind);
+            if (!--limit)
+                break;
         }
     // So many changes can restore the whole screen, which wipes the status bar.
     if (this->hudTouched())
@@ -206,7 +209,10 @@ template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
 
 template <int Colours> void Canvas<Colours>::render(const Game &g) {
     using art = Art<Colours>;
-    lay(g.field);
+    // A new page needs every tile at once. After that a new level wipes in from the
+    // top, as painting it all in one frame would interrupt the sound.
+    const bool fresh = shown.tiles[0] >= Tile::Count;
+    lay(g.field, fresh ? tileCount : g.phase == Phase::Playing ? tilesPerFrame : 2 * tilesPerFrame);
     this->restore();
 
     if (g.pickup.available()) {

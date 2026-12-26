@@ -201,15 +201,24 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     game.beam = {game.player, game.player + at(60, 60), beamTicks};
     const int fired = cost([&] { back.render(game); }) - same;
     fprintf(file, "Firing the laser adds %d.%02d ms\n", fired / 100, fired % 100);
-    // Every tile, as a level with different scenery would. Usually none change.
+    // A new level draws the status bar again and starts to wipe in a new field.
     game.beam = {};
     const int changed = cost([&] {
         for (Tile &tile : game.field.tiles)
             tile = tile == Tile::Grass ? Tile::LastTuft : Tile::Grass;
         back.render(game);
     });
-    fprintf(file, "Changing every tile adds %d.%02d ms\n", (changed - same) / 100,
+    fprintf(file, "Repainting two rows of tiles adds %d.%02d ms\n", (changed - same) / 100,
             (changed - same) % 100);
+    game.phase = Phase::Ready;
+    const int opened = cost([&] {
+        game.level ^= 1;
+        for (Tile &tile : game.field.tiles)
+            tile = tile == Tile::Grass ? Tile::LastTuft : Tile::Grass;
+        back.render(game);
+    });
+    fprintf(file, "The first frame of a new level takes %d.%02d ms\n", opened / 100, opened % 100);
+    back.lay(game.field);
     const int compared = cost([&] { back.lay(game.field); });
     fprintf(file, "Finding that no tile has changed takes %d.%02d ms\n", compared / 100,
             compared % 100);

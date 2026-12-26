@@ -23,7 +23,7 @@ Mr Cow stays inside the field. Plasma shots travel in a straight line from the g
 
 ### Rescue and threats
 
-Calves wander slowly and independently while play is active. Each calf picks a random direction at the start and a new one every 1–3 seconds. It turns back into the field at an edge. For the MVP, calves neither seek Mr Cow nor flee enemies.
+Calves wander slowly and independently while play is active. Each calf picks a random direction at the start and a new one every 1–3 seconds. It turns back into the field at a hedge. For the MVP, calves neither seek Mr Cow nor flee enemies.
 
 Touching one removes it from danger and awards points. An enemy touching a calf kills it and continues moving. Any live enemy touching Mr Cow costs one life. Most enemies die in one hit. Zombies and medium triangles have 2 health, exploding sheep, medium rats and large triangles 3, giant rats 6 and the Mandelbrot monster 24. They all flash when hit. All but the zombies show a health bar once damaged.
 
@@ -36,7 +36,7 @@ Touching one removes it from danger and awards points. An enemy touching a calf 
 | Exploding sheep | Trots towards Mr Cow at 26 pixels/s, trampling calves in its path. Explodes when killed. | White fleece with a burning fuse. Shoot it from at least 55 pixels away. |
 | Rat | Wanders until it is within 60 pixels of some cheese, then runs over and eats. It moves at 44 pixels/s when small and 34 when medium. A giant heads straight for Mr Cow at 24. | Fat, with a pink tail. It gets bigger with every piece, and bites show in the cheese. Shoot it while it eats. |
 | Zombie | Climbs out of the ground, then shambles towards Mr Cow at 11–17 pixels/s. A bitten calf returns as a zombie calf, which moves at 24 pixels/s. | Green with outstretched arms. Disturbed earth shows where one is about to appear. Keep moving and thin them out. |
-| Can of fizzy pop | Rolls in a straight line at 36 pixels/s and bounces off the fences. A hit shakes it up, then it takes off. | Red and silver can. Line it up with other enemies before shooting, then get out of the way. |
+| Can of fizzy pop | Rolls in a straight line at 36 pixels/s and bounces off the hedges. A hit shakes it up, then it takes off. | Red and silver can. Line it up with other enemies before shooting, then get out of the way. |
 | Sierpinski triangle | Glides towards whichever of its three corners leads closest to Mr Cow, pauses, then chooses again. The three sizes move at 20, 32 and 48 pixels/s. Falls apart into three of the next size down. | Glass triangle made of smaller ones, all the way down. It always travels corner first. |
 | Mandelbrot monster | Creeps towards Mr Cow at 12 pixels/s, crushing calves in its path. Its contact radius is 12 pixels, twice that of other enemies. | A black Mandelbrot set with colour bands flowing outwards. Keep moving and keep firing. |
 
@@ -44,11 +44,17 @@ A snake stops to eat for two seconds when it kills a calf during a strike. After
 
 The [arcade sprite system](SPRITES.md) draws Mr Cow as a reddish-brown South Devon cow with small horns and a separately rotating plasma cannon. Calves are smaller with a bright outline. Use a hollow crosshair, high-contrast shots, a rising star on rescue and a fading X on loss. Keep the playfield quiet enough to see a shot passing beside a calf. Use the shared bitmap artwork on both targets.
 
+### Hedges and scenery
+
+A hedge surrounds every level, on all the outermost tiles. It leaves 18 × 10 tiles of field, or 288 × 160 pixels. Nobody can walk through it, foes included, but shots, the laser and shrapnel pass over. A body's whole contact radius stays clear of the hedge. A compile-time check rejects a level where anyone starts too close.
+
+The rest of the ground is only for show and changes nothing in the rules. Each level has its own mix of tiles. They all lie flat, so nothing looks as if it might block the way.
+
 ### Rats and cheese
 
 A piece of cheese is a background tile, so everything walks over it and shots pass above. A rat looks for some every fourth tick and stops beside it to eat. It takes a bite every 8 ticks, and three bites finish a piece. The bites stay if the rat dies. Two rats at one piece eat it twice as fast, but only the one that takes the last bite grows.
 
-Small, medium and giant rats have 1, 3 and 6 health and contact radii of 4, 7 and 10 pixels. Growing restores full health, and the rat flickers between the two sizes for 12 ticks. A rat of any size is deadly to Mr Cow. Small and medium ones step over calves. Five pieces among four rats allow one or two giants. In 500 simulated games without any shooting, 81% ended up with one and 19% with two. The first appeared after about 11 seconds. The cheese comes back on a retry.
+Small, medium and giant rats have 1, 3 and 6 health and contact radii of 4, 7 and 10 pixels. Growing restores full health, and the rat flickers between the two sizes for 12 ticks. A rat of any size is deadly to Mr Cow. Small and medium ones step over calves. Five pieces among four rats allow one or two giants. In 500 simulated games without any shooting, 94% ended up with one and 6% with two. The first appeared after about 12 seconds. The cheese comes back on a retry.
 
 ### Shrapnel
 
@@ -56,11 +62,11 @@ A dying sheep throws eight pieces outwards at fixed 45° angles. They travel at 
 
 ### Fizzy pop
 
-A hit from a gun, shrapnel or another can shakes up a rolling can. It rattles on the spot for 12 ticks, with dots marking its course, and ignores further hits. Then it flies in the direction of the first hit at 160 pixels/s for 50 ticks, bouncing off the fences. It does 8 damage to each enemy it touches, which kills anything but the Mandelbrot monster, and bursts against an enemy that survives. It passes other cans and shakes up any that are rolling. Shots cannot burst it for the first 10 ticks of flight, so holding the trigger does not waste the launch. Shrapnel counts as a shot. A can is worth 150 points when it bursts or runs out of fizz, and enemies it kills score as usual. It is deadly to Mr Cow and calves in every state.
+A hit from a gun, shrapnel or another can shakes up a rolling can. It rattles on the spot for 12 ticks, with dots marking its course, and ignores further hits. Then it flies in the direction of the first hit at 160 pixels/s for 50 ticks, bouncing off the hedges. It does 8 damage to each enemy it touches, which kills anything but the Mandelbrot monster, and bursts against an enemy that survives. It passes other cans and shakes up any that are rolling. Shots cannot burst it for the first 10 ticks of flight, so holding the trigger does not waste the launch. Shrapnel counts as a shot. A can is worth 150 points when it bursts or runs out of fizz, and enemies it kills score as usual. It is deadly to Mr Cow and calves in every state.
 
 ### The horde
 
-Night of the Grazing Dead buries 30 zombies. A wave rises every 100 ticks, with 4 in the first, 6 in the second and up to 8 after that, but never more than 12 zombies at once. They come up near all four fences in turn, at least 76 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
+Night of the Grazing Dead buries 30 zombies. A wave rises every 100 ticks, with 4 in the first, 6 in the second and up to 8 after that, but never more than 12 zombies at once. They come up near all four hedges in turn, at least 70 pixels from Mr Cow and 44 from any calf. Rising takes 30 ticks. Until then nothing can touch a zombie or be touched by it. Zombies still in the ground count as enemies on the HUD and keep the field from clearing.
 
 Each has one of four speeds, and they push apart when they crowd together. A hit that leaves one alive shoves it back 5 pixels and stops it for 5 ticks. A calf killed by a zombie counts as lost and rises as a zombie calf with 1 health and a contact radius of 4 pixels. The pool of 32 enemies leaves room for a full crowd, the can and every calf.
 
@@ -107,7 +113,7 @@ The first hit while he is big costs him the tea instead of a life. He shrinks, a
 
 ### Sound cues
 
-Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill, and a longer, deeper one marks a sheep or the Mandelbrot monster. A hit that an enemy survives makes a dull thud. Drinking tea makes a slurp and a rising wobble as Mr Cow grows. A falling wobble marks him shrinking, with a thud if a hit caused it. A shaken can rattles, fizzes as it takes off and clanks at each fence and when it is spent. Each wave of zombies brings a groan and falling earth. A zombie dies with a squelch. A rat munches its cheese and squeaks as it grows, more deeply for a giant. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
+Play the full moo on the first Ready screen of a run and on Clear or Victory. Raise the pitch for a rescued calf. A dog killing a calf triggers a bark. Start the hiss when a snake locks its target so the sound and marker give the same warning. The plasma gun has a 160 ms zap and the laser a 270 ms electronic pulse. A short explosion confirms a kill, and a longer, deeper one marks a sheep or the Mandelbrot monster. A hit that an enemy survives makes a dull thud. Drinking tea makes a slurp and a rising wobble as Mr Cow grows. A falling wobble marks him shrinking, with a thud if a hit caused it. A shaken can rattles, fizzes as it takes off and clanks at each hedge and when it is spent. Each wave of zombies brings a groan and falling earth. A zombie dies with a squelch. A rat munches its cheese and squeaks as it grows, more deeply for a giant. Three crunches accompany grazing and stop if Mr Cow dies. A bleat marks each calf loss. Snap when the snake lunges. Play one gallop every 12 ticks while any Stampeder is within 64 pixels. Award a three-note chime with an extra life and a cowbell fanfare with the perfect rescue bonus. A descending moo interrupts action sounds on death. The last life gets a slower game-over moo instead. Different cues can overlap. Simultaneous events of one kind play a single cue.
 
 ### Grazing
 
@@ -132,19 +138,19 @@ Use a proposed 320 × 200 logical screen with a 16-pixel HUD and a 320 × 184 pl
 
 | Level | Mr Cow | Calves | Stampeders | Rustlers | Dogs | Snakes | Sheep | Mandelbrot | Cans | Triangles |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (20,20), (300,20), (20,164) | None | None | None | None | None | None | None |
-| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,8), (160,176) | (16,152), (304,152) | None | None | None | None | None | None |
-| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,13) | None | None | (14,25), (306,25), (160,172) | None | None | None | None | None |
-| 4 · Snake in the Grass | (160,92) | (160,155), (72,86), (72,20), (248,20), (248,86) | None | None | None | (108,136), (18,48), (302,48), (44,155), (276,155) | None | None | None | None |
-| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (302,24), (26,160) | None | None | None | None | None | None | None |
-| 6 · The Big Cheese | (160,92) | (108,76), (212,76), (108,144), (212,144) | None | (210,8), (40,172) | None | None | None | None | None | None |
-| 7 · Baa Baa Boom | (160,92) | (56,96), (112,150), (160,30), (264,48), (262,112) | None | None | None | None | (20,14), (48,14), (302,168), (18,168) | None | None | None |
-| 8 · Shaken Not Stirred | (160,92) | (36,40), (284,144), (284,40), (36,144) | None | (160,8), (160,176) | None | None | None | None | (100,20), (220,164), (290,92) | None |
+| 1 · Home Field | (160,92) | (90,80), (230,80), (160,148) | (26,26), (294,26), (26,166) | None | None | None | None | None | None | None |
+| 2 · Split Herd | (160,92) | (68,60), (252,60), (104,146), (216,146) | (160,24), (160,168) | (24,152), (296,152) | None | None | None | None | None | None |
+| 3 · Off the Lead | (160,92) | (96,76), (224,76), (105,143), (215,143), (160,28) | None | None | (24,26), (296,26), (160,168) | None | None | None | None | None |
+| 4 · Snake in the Grass | (160,92) | (166,144), (81,86), (79,31), (232,33), (245,92) | None | None | None | (90,143), (30,64), (296,52), (40,156), (272,163) | None | None | None | None |
+| 5 · Lunch Break | (160,92) | (68,92), (245,92) | (296,26), (26,160) | None | None | None | None | None | None | None |
+| 6 · The Big Cheese | (160,92) | (108,76), (212,76), (108,144), (212,144) | None | (250,24), (40,168) | None | None | None | None | None | None |
+| 7 · Baa Baa Boom | (160,92) | (54,100), (118,151), (151,38), (267,41), (268,95) | None | None | None | None | (26,26), (47,24), (290,168), (24,168) | None | None | None |
+| 8 · Shaken Not Stirred | (160,92) | (36,40), (284,144), (284,40), (36,144) | None | (160,24), (160,168) | None | None | None | None | (100,26), (220,164), (290,92) | None |
 | 9 · Night of the Grazing Dead | (160,92) | (64,48), (256,48), (64,140), (256,140) | None | None | None | None | None | None | (110,22) | None |
-| 10 · Three Is a Herd | (160,92) | (100,140), (220,44), (50,146), (270,38) | None | None | None | None | None | None | None | (28,24), (292,160) |
-| 11 · Final Iteration | (160,92) | (60,92), (104,12), (264,40), (264,158) | None | None | None | None | (20,20), (20,164) | (292,104) | (200,40) | (300,72), medium |
+| 10 · Three Is a Herd | (160,92) | (100,140), (207,33), (46,149), (286,24) | None | None | None | None | None | None | None | (34,33), (276,162) |
+| 11 · Final Iteration | (160,92) | (60,92), (104,24), (264,40), (264,158) | None | None | None | None | (26,26), (26,166) | (292,104) | (200,40) | (294,72), medium |
 
-The Big Cheese also has rats at (16,92), (304,92), (110,12) and (210,172), and cheese centred on (56,40), (264,40), (56,136), (264,136) and (168,152).
+The Big Cheese also has rats at (24,92), (296,92), (110,26) and (210,168), and cheese centred on (56,40), (264,40), (56,136), (264,136) and (168,152).
 
 Home Field teaches players to steer threats away from calves. Split Herd starts with two simultaneous rescue races. Move towards the lower calves to bring the Rustlers into range. Off the Lead isolates the dogs so players can practise scaring them away from calves. Snake in the Grass starts every snake out of striking range, so players can get their bearings before the first dodge. Lunch Break gives players a choice between grazing and racing to the western calf. The Big Cheese makes players choose between the Rustlers and the rats, which only get worse if left alone. Baa Baa Boom starts two sheep close enough to set each other off. Shaken Not Stirred sends two cans up and down between Mr Cow and the calves, and a third straight at him. Night of the Grazing Dead surrounds him with zombies, so the calves come first and the shooting later. Three Is a Herd puts the calves in the two corners without a triangle, so clearing one corner at a time is safer than running between them. Final Iteration ends the game with the Mandelbrot monster, a medium triangle, and two sheep and a can that can be used against them. A perfect eleven-level run scores up to 32,350 points, if every rat is shot while small.
 
