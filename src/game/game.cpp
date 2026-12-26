@@ -1,153 +1,24 @@
+#include "level.hpp"
 #include "movement.hpp"
 namespace cow {
 namespace {
-struct Spawn {
-    FoeType type;
-    Point pos, heading{}; // Only cans start with a heading
-};
-struct Layout {
-    int calves, enemies;
-    Point herd[maxCalves];
-    Spawn threats[maxFoes];
-    Treat grass{};
-    Pickup pickup{};
-    Treat cup{};
-    int horde = 0; // Zombies in the ground
-    int cheeses = 0;
-    Point cheese[maxCheeses]{}; // Column and row
-};
-constexpr Layout levels[] = {
-    {3,
-     3,
-     {at(90, 80), at(230, 80), at(160, 148)},
-     {{FoeType::Stampeder, at(20, 20)},
-      {FoeType::Stampeder, at(300, 20)},
-      {FoeType::Stampeder, at(20, 164)}}},
-    {4,
-     4,
-     {at(68, 60), at(252, 60), at(104, 146), at(216, 146)},
-     {{FoeType::Stampeder, at(160, 8)},
-      {FoeType::Stampeder, at(160, 176)},
-      {FoeType::Rustler, at(16, 152)},
-      {FoeType::Rustler, at(304, 152)}},
-     {}, {at(196, 92), Weapon::Laser}},
-    {5,
-     3,
-     {at(96, 76), at(224, 76), at(105, 143), at(215, 143), at(160, 13)},
-     {{FoeType::Dog, at(14, 25)}, {FoeType::Dog, at(306, 25)}, {FoeType::Dog, at(160, 172)}},
-     {}, {at(116, 92), Weapon::Laser}},
-    {5,
-     5,
-     {at(160, 155), at(72, 86), at(72, 20), at(248, 20), at(248, 86)},
-     {{FoeType::Snake, at(108, 136)},
-      {FoeType::Snake, at(18, 48)},
-      {FoeType::Snake, at(302, 48)},
-      {FoeType::Snake, at(44, 155)},
-      {FoeType::Snake, at(276, 155)}}},
-    {2,
-     2,
-     {at(68, 92), at(245, 92)},
-     {{FoeType::Stampeder, at(302, 24)}, {FoeType::Stampeder, at(26, 160)}},
-     {at(124, 92), true}, {at(200, 92), Weapon::Laser}},
-    {4,
-     6,
-     {at(108, 76), at(212, 76), at(108, 144), at(212, 144)},
-     {{FoeType::Rat, at(16, 92)},
-      {FoeType::Rat, at(304, 92)},
-      {FoeType::Rat, at(110, 12)},
-      {FoeType::Rat, at(210, 172)},
-      {FoeType::Rustler, at(210, 8)},
-      {FoeType::Rustler, at(40, 172)}},
-     {}, {}, {}, 0,
-     5,
-     {{3, 2}, {16, 2}, {3, 8}, {16, 8}, {10, 9}}},
-    {5,
-     4,
-     {at(56, 96), at(112, 150), at(160, 30), at(264, 48), at(262, 112)},
-     {{FoeType::Sheep, at(20, 14)},
-      {FoeType::Sheep, at(48, 14)},
-      {FoeType::Sheep, at(302, 168)},
-      {FoeType::Sheep, at(18, 168)}},
-     {}, {}, {at(124, 92), true}},
-    {4,
-     5,
-     {at(36, 40), at(284, 144), at(284, 40), at(36, 144)},
-     {{FoeType::Can, at(100, 20), {0, 1}},
-      {FoeType::Can, at(220, 164), {0, -1}},
-      {FoeType::Can, at(290, 92), {-1, 0}},
-      {FoeType::Rustler, at(160, 8)},
-      {FoeType::Rustler, at(160, 176)}}},
-    {4,
-     1,
-     {at(64, 48), at(256, 48), at(64, 140), at(256, 140)},
-     {{FoeType::Can, at(110, 22), {1, 0}}},
-     {}, {}, {at(160, 140), true}, 30},
-    {4,
-     2,
-     {at(100, 140), at(220, 44), at(50, 146), at(270, 38)},
-     {{FoeType::Triangle, at(28, 24)}, {FoeType::Triangle, at(292, 160)}},
-     {}, {at(196, 92), Weapon::Laser}},
-    {4,
-     5,
-     {at(60, 92), at(104, 12), at(264, 40), at(264, 158)},
-     {{FoeType::Mandelbrot, at(292, 104)},
-      {FoeType::Sheep, at(20, 20)},
-      {FoeType::Sheep, at(20, 164)},
-      {FoeType::Can, at(200, 40), {0, -1}},
-      {FoeType::Fragment, at(300, 72)}},
-     {}, {}, {at(200, 92), true}}};
-static_assert([] {
-    for (const auto &level : levels) {
-        int sheep = 0, most = 0;
-        for (int i = 0; i < level.enemies; ++i) {
-            sheep += level.threats[i].type == FoeType::Sheep;
-            most += offspring(level.threats[i].type);
-        }
-        // Leave room for every shard, and for the blast of the last one to split.
-        if (most >= maxFoes)
-            return false;
-        // Leave a slot for every zombie, bitten calf and recent burst.
-        if (level.horde && level.enemies + maxCrowd + level.calves > maxFoes)
-            return false;
-        if (level.calves > maxCalves || level.enemies > maxFoes ||
-            sheep * shrapnelPieces > maxShrapnel)
-            return false;
-        // Leave room to grow all round each cheese, whichever side a rat eats from.
-        for (int i = 0; i < level.cheeses; ++i)
-            if (level.cheese[i].x < 1 || level.cheese[i].x > tileColumns - 2 ||
-                level.cheese[i].y < 1 || level.cheese[i].y > tileRows - 3)
-                return false;
-    }
-    return true;
-}());
-// Scatter tufts over plain grass. This happens when compiling, and does not touch
-// the game's own random numbers.
-constexpr Field meadow = [] {
-    Field field{};
-    uint32_t seed = 1;
-    for (Tile &tile : field.tiles) {
-        seed = seed * 1664525 + 1013904223;
-        const int pick = (seed >> 16) % 16;
-        tile = pick <= int(Tile::LastTuft) ? Tile(pick) : Tile::Grass;
-    }
-    return field;
-}();
 constexpr int walk = 80, briskWalk = 104, wander = 8;
-constexpr int calfRadius = 4;
 } // namespace
-int Game::levelCount() { return sizeof(levels) / sizeof(levels[0]); }
+int Game::levelCount() { return levels().count; }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
-void Game::serve(Point tile) {
-    const int index = tile.y * tileColumns + tile.x;
-    cheeses[cheeseCount++] = {at(tile.x * tileSize + tileSize / 2, tile.y * tileSize + tileSize / 2),
-                              uint8_t(index)};
-    field.tiles[index] = Tile::Cheese;
+void Game::serve(Point tile) { serve(tile.y * tileColumns + tile.x); }
+void Game::serve(int tile) {
+    const int row = tile / tileColumns, column = tile % tileColumns;
+    cheeses[cheeseCount++] = {at(column * tileSize + tileSize / 2, row * tileSize + tileSize / 2),
+                              uint8_t(tile)};
+    field.tiles[tile] = Tile::Cheese;
 }
-void Game::load() {
+void Game::load() { begin(levels().levels[level]); }
+void Game::begin(const Level &l) {
     phase = Phase::Ready;
     random = seed;
     score = checkpoint;
-    player = at(160, 92);
+    player = l.cow;
     direction = {8 * scale, 0};
     facing = {0, 1};
     walking = false;
@@ -161,24 +32,23 @@ void Game::load() {
     for (auto &burst : blasts)
         burst = {};
     saved = lost = cooldown = 0;
-    const Layout &l = levels[level];
-    field = meadow;
+    field = l.field;
     cheeseCount = 0;
     for (int i = 0; i < l.cheeses; ++i)
         serve(l.cheese[i]);
-    grass = l.grass;
-    cup = l.cup;
-    buried = l.horde;
+    grass = {l.grass, bool(l.grass)};
+    cup = {l.tea, bool(l.tea)};
+    buried = l.buried;
     beam = {};
-    pickup = l.pickup;
-    if (pickup.available() && arsenal.owned[int(pickup.weapon)])
-        pickup = {};
+    pickup = {};
+    if (l.laser && !arsenal.owned[int(Weapon::Laser)])
+        pickup = {l.laser, Weapon::Laser};
     for (int i = 0; i < maxCalves; ++i)
         calves[i] = {l.herd[i], {}, 0, i < l.calves};
     for (int i = 0; i < maxFoes; ++i) {
         const auto &s = l.threats[i];
-        foes[i] = {s.pos, motion(at(32 * s.heading.x, 32 * s.heading.y), rollSpeed), s.type,
-                   i < l.enemies};
+        foes[i] = {s.pos, motion(at(32 * s.dx, 32 * s.dy), rollSpeed), s.type,
+                   i < l.foes};
     }
     for (auto &f : foes)
         f.health = fullHealth(f.type);
@@ -242,9 +112,9 @@ void Game::split(const Foe &foe) {
         piece->gait = gait;
     }
 }
-// Come up near all four fences in turn, clear of Mr Cow and the calves.
+// Come up near all four hedges in turn, clear of Mr Cow and the calves.
 void Game::raiseWave() {
-    constexpr int gap = 76, margin = 10, depth = 24;
+    constexpr int gap = 70, margin = 8, depth = 12;
     // Waves of 4, 6, then 8.
     const int wave = fieldAge / waveTicks, size = wave < 2 ? 4 + 2 * wave : 8;
     int crowd = 0;
@@ -255,10 +125,10 @@ void Game::raiseWave() {
         bool clear = false;
         for (int tries = 0; tries < 12 && !clear; ++tries) {
             int side = (i + tries) % 4, in = margin + remainder(next(random), depth);
-            pos = side % 2 ? at(margin + remainder(next(random), width - 2 * margin),
-                                side == 1 ? in : height - in)
-                           : at(side ? in : width - in,
-                                margin + remainder(next(random), height - 2 * margin));
+            pos = side % 2 ? at(west + margin + remainder(next(random), east - west - 2 * margin),
+                                side == 1 ? north + in : south - in)
+                           : at(side ? west + in : east - in,
+                                north + margin + remainder(next(random), south - north - 2 * margin));
             clear = !touches(pos, player, gap);
             for (auto &c : calves)
                 clear &= !c.alive || !touches(pos, c.pos, 44);
@@ -352,9 +222,7 @@ void Game::tick(Input in) {
     walking = moving;
     if (walking)
         facing = {in.dx, in.dy};
-    player = player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk);
-    player.x = clamp(player.x, girth() * scale, (width - girth()) * scale);
-    player.y = clamp(player.y, girth() * scale, (height - girth()) * scale);
+    player = clear(player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk), girth());
     if (in.cycle) {
         arsenal.cycle();
         flashAge = UINT32_MAX;

@@ -30,6 +30,16 @@ template <int Colours> void Surface<Colours>::init(uint16_t *buffer) {
 
 // Mark the groups holding pixels from <= x < to.
 template <int Colours> void Surface<Colours>::touch(int from, int to, int top, int bottom) {
+#ifdef COW_STE
+    // The blitter is quicker for anything big. The status bar needs its own marks.
+    if (bottom - top >= 8 && top >= hud && blockCount < maxBlocks) {
+        const int first = from >> 4;
+        blocks[blockCount++] = {uint16_t(times(top, stride) + first * planes),
+                                uint8_t((((to - 1) >> 4) - first + 1) * planes),
+                                uint8_t(bottom - top)};
+        return;
+    }
+#endif
     const uint32_t mask = (2u << ((to - 1) >> 4)) - (1u << (from >> 4));
 #ifdef COW_STE
     firstDirty = least(firstDirty, top);
@@ -90,6 +100,15 @@ void Surface<Colours>::fill(int group, int y, int h, uint16_t mask, unsigned col
         bits[p] = colour >> p & 1 ? mask : 0;
     auto row = pixels + y * stride + group * planes;
     const uint32_t keep = ~both(mask);
+    if (!keep) {
+        // Nothing of what is there will show, so there is no need to read it.
+        for (; h > 0; --h, row += stride) {
+            auto to = pairs(row);
+            for (int i = 0; i < planes / 2; ++i)
+                to[i] = pairs(bits)[i];
+        }
+        return;
+    }
     for (; h > 0; --h, row += stride) {
         auto to = pairs(row);
         for (int i = 0; i < planes / 2; ++i)
@@ -114,7 +133,7 @@ template <int Colours> void Surface<Colours>::box(int x, int y, int w, int h, In
     }
 }
 
-// Draw whole glyph rows at once. Text must lie entirely on the screen.
+// Text must lie entirely on the screen.
 template <int Colours>
 void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
     const unsigned colour = Art<Colours>::inks[int(ink)];
@@ -129,23 +148,32 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
             if (bits & (4 >> (i / size)))
                 wide[bits] |= 0x80000000u >> i;
     }
+    // Gather each row of the whole text first, as several letters share a group.
+    uint16_t line[5][groups + 1];
+    const int start = x, first = x >> 4;
+    int end = x;
+    for (const char *c = str; *c; ++c)
+        end += size * 4;
+    if (end == start)
+        return;
+    const int last = (end - size - 1) >> 4;
+    for (auto &row : line)
+        for (int group = first; group <= last + 1; ++group)
+            row[group] = 0;
     for (; *str; ++str, x += size * 4) {
         int bits = glyph(*str);
-        if (!bits)
-            continue;
-        const int group = x >> 4;
-        for (int row = 0; row < 5; ++row) {
-            uint32_t mask = wide[bits >> (12 - 3 * row) & 7] >> (x & 15);
-            if (!mask)
-                continue;
-            int top = y + row * size;
-            touch(x, x + glyphWidth, top, top + size);
-            if (mask >> 16)
-                fill(group, top, size, mask >> 16, colour);
-            if (mask & 0xffff)
-                fill(group + 1, top, size, mask & 0xffff, colour);
+        uint16_t *row = line[4] + (x >> 4);
+        for (; bits; bits >>= 3, row -= groups + 1) {
+            const uint32_t mask = wide[bits & 7] >> (x & 15);
+            row[0] |= mask >> 16;
+            row[1] |= mask;
         }
     }
+    touch(start, end - size, y, y + 5 * size);
+    for (int row = 0; row < 5; ++row, y += size)
+        for (int group = first; group <= last; ++group)
+            if (const uint16_t mask = line[row][group])
+                fill(group, y, size, mask, colour);
 }
 
 // Calling box for every pixel would take a 68000 most of a frame.

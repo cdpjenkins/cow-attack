@@ -11,6 +11,11 @@ using namespace cow;
             std::exit(1);                                                                          \
         }                                                                                          \
     } while (0)
+// Whether something of this radius is clear of the hedges.
+static bool within(Point p, int radius) {
+    return p.x >= (16 + radius) * scale && p.x <= (304 - radius) * scale &&
+           p.y >= (16 + radius) * scale && p.y <= (176 - radius) * scale;
+}
 static Game playing() {
     Game g;
     g.tick({.enter = true});
@@ -161,13 +166,12 @@ static void checkDogs() {
     CHECK(g.lost == 1 && !g.calves[2].alive && dog.alive);
     for (auto &calf : g.calves)
         calf.alive = false;
-    dog.pos = at(10, 10);
+    dog.pos = at(24, 24);
     g.tick({});
     CHECK(dog.wanderTicks > 0 && !dog.fleeing);
     for (int i = 0; i < 600; ++i) {
         g.tick({});
-        CHECK(dog.pos.x >= 6 * scale && dog.pos.x <= (width - 6) * scale);
-        CHECK(dog.pos.y >= 6 * scale && dog.pos.y <= (height - 6) * scale);
+        CHECK(within(dog.pos, 6));
     }
     dog.pos = at(200, 92);
     g.tick({});
@@ -328,7 +332,7 @@ static void checkTea() {
         g.tick({.dx = -1});
         CHECK(g.girth() == 8 && !(g.sounds & Shrink));
     }
-    CHECK(g.player.x == 8 * scale);
+    CHECK(g.player.x == 24 * scale);
     g.tick({.dx = -1});
     CHECK(g.girth() == 6 && !g.resized && g.sounds == Shrink && !g.safe && g.lives == 3);
 
@@ -470,16 +474,16 @@ static Game canAt(Point offset, bool hit = true) {
     return g;
 }
 static void checkCan() {
-    // It rolls in a straight line and turns back at the fence.
+    // It rolls in a straight line and turns back at the hedge.
     Game g = canAt(at(60, 40), false);
     auto &can = g.foes[0];
     can.velocity = at(1, 0);
     int turns = 0;
-    for (int i = 0; i < 400; ++i) {
+    for (int i = 0; i < 240; ++i) {
         int before = can.velocity.x;
         g.tick({});
         turns += before != can.velocity.x;
-        CHECK(can.pos.y == (92 + 40) * scale && can.pos.x >= 6 * scale && can.pos.x <= 314 * scale);
+        CHECK(can.pos.y == (92 + 40) * scale && within(can.pos, 6));
         CHECK(!(g.sounds & Clank));
     }
     CHECK(turns == 1 && can.alive && can.can.state == CanState::Rolling);
@@ -498,7 +502,7 @@ static void checkCan() {
     g.tick({});
     CHECK(can.can.state == CanState::Launched && (g.sounds & Fizz));
     CHECK(can.pos.x - start.x == 160 * scale / hz && can.pos.y == start.y);
-    // It clanks off the fence and comes back, then runs out of fizz.
+    // It clanks off the hedge and comes back, then runs out of fizz.
     int clanks = 0;
     for (unsigned i = 1; i < launchTicks; ++i) {
         g.tick({});
@@ -654,10 +658,9 @@ static void checkZombies() {
                 if (!f.alive || f.type != FoeType::Zombie)
                     continue;
                 ++zombies;
-                CHECK(f.pos.x >= 6 * scale && f.pos.x <= 314 * scale);
-                CHECK(f.pos.y >= 6 * scale && f.pos.y <= 178 * scale);
+                CHECK(within(f.pos, 6));
                 if (f.rising >= riseTicks - 1)
-                    CHECK(!touches(f.pos, g.player, 75));
+                    CHECK(!touches(f.pos, g.player, 69));
             }
             crowd = zombies > crowd ? zombies : crowd;
             CHECK(zombies <= maxCrowd);
@@ -751,13 +754,13 @@ static void checkRats() {
     CHECK(ticks == 3 * biteTicks - 1 && last == Tile::Crumbs);
     CHECK(rat.type == FoeType::BigRat && rat.health == 3 && !rat.grown && (g.sounds & Squeak));
     // Another meal makes a giant. Growing heals it, wherever it eats.
-    g.serve({1, 1});
-    rat.pos = at(8, 24);
+    g.serve({2, 2});
+    rat.pos = at(24, 40);
     rat.health = 1;
     for (ticks = 0; rat.type == FoeType::BigRat && ticks < 2 * hz; ++ticks)
         g.tick({});
     CHECK(rat.type == FoeType::GiantRat && rat.health == 6 && (g.sounds & Squeal));
-    CHECK(rat.pos.x >= 10 * scale && rat.pos.y >= 10 * scale);
+    CHECK(within(rat.pos, 10));
     // It leaves cheese alone and heads for Mr Cow at a steady pace.
     g.serve({3, 2});
     g.calves[1].pos = g.calves[2].pos = at(300, 20);
@@ -809,9 +812,7 @@ static void checkRats() {
         for (int i = 0; i < 30 * hz && rat.alive && g.lives == 3; ++i) {
             g.player = at(300, 160);
             g.tick({});
-            const int r = radius(rat.type) * scale;
-            CHECK(rat.pos.x >= r && rat.pos.x <= width * scale - r && rat.pos.y >= r &&
-                  rat.pos.y <= height * scale - r);
+            CHECK(within(rat.pos, radius(rat.type)));
         }
     }
     // Shrapnel hurts them too, and losing a life clears the field of leftovers.
@@ -852,10 +853,49 @@ static void checkRats() {
             CHECK(tileOf(g, i) == Tile::Cheese);
     }
 }
+// Hedges go all the way round every level. However anyone moves, they stay inside.
+static void checkHedges() {
+    for (int level = 0; level < Game::levelCount(); ++level) {
+        for (uint32_t seed = 1; seed <= 6; ++seed) {
+            Game g(seed);
+            g.level = level;
+            g.load();
+            for (int i = 0; i < tileCount; ++i) {
+                const int x = i % tileColumns, y = i / tileColumns;
+                const bool edge = !x || x == tileColumns - 1 || !y || y == tileRows - 1;
+                CHECK(solid(g.field.tiles[i]) == edge);
+            }
+            g.tick({.enter = true});
+            uint32_t rng = seed;
+            Input in;
+            for (int i = 0; i < 40 * hz; ++i) {
+                if (i % 20 == 0) {
+                    in.dx = int(next(rng) % 3) - 1;
+                    in.dy = int(next(rng) % 3) - 1;
+                    in.aim = at(next(rng) % width, next(rng) % height);
+                }
+                in.fire = i % 60 < 20;
+                g.safe = 9; // Bump into everything
+                g.tick(in);
+                CHECK(within(g.player, g.girth()));
+                for (auto &c : g.calves)
+                    CHECK(!c.alive || within(c.pos, 4));
+                for (auto &f : g.foes)
+                    CHECK(!f.solid() || within(f.pos, radius(f.type)));
+            }
+        }
+    }
+    // Shots fly over.
+    Game g = zombieAt(at(100, 0));
+    g.shots[0] = {at(290, 92), at(8, 0), true};
+    g.tick({});
+    g.tick({});
+    CHECK(g.shots[0].active && g.shots[0].pos.x == 306 * scale);
+}
 static void checkTriangles() {
     // It only ever goes towards one of its corners, and gets to Mr Cow in the end.
     for (auto type : {FoeType::Triangle, FoeType::Fragment, FoeType::Shard})
-        for (Point offset : {at(100, 0), at(-90, 50), at(0, -80), at(5, 80)}) {
+        for (Point offset : {at(100, 0), at(-90, 50), at(0, -60), at(5, 60)}) {
             Game g = zombieAt(offset, type);
             auto &f = g.foes[0];
             for (auto &c : g.calves)
@@ -950,13 +990,10 @@ static void checkTriangles() {
                 g.shots[0] = {target->pos, at(1, 0), true};
             g.tick({});
             most = g.enemies() > most ? g.enemies() : most;
-            // A piece that breaks off at a fence comes back over it on the next tick.
+            // A piece that breaks off at a hedge comes back over it on the next tick.
             for (auto &f : g.foes)
-                if (f.alive && f.rising != partTicks) {
-                    int r = radius(f.type);
-                    CHECK(f.pos.x >= r * scale && f.pos.x <= (width - r) * scale);
-                    CHECK(f.pos.y >= r * scale && f.pos.y <= (height - r) * scale);
-                }
+                if (f.alive && f.rising != partTicks)
+                    CHECK(within(f.pos, radius(f.type)));
         }
         CHECK(g.phase == Phase::Clear && g.score == 1900 && most >= 15 && most <= 18);
     }
@@ -1051,6 +1088,7 @@ int main() {
     checkZombies();
     checkTriangles();
     checkRats();
+    checkHedges();
     checkHerdOfThree();
     checkMandelbrot();
     checkSheep();
@@ -1184,8 +1222,7 @@ int main() {
         CHECK(g.saved + g.lost + g.exposed() == 3);
         for (auto &c : g.calves)
             if (c.alive)
-                CHECK(c.pos.x >= 4 * scale && c.pos.x <= 316 * scale && c.pos.y >= 4 * scale &&
-                      c.pos.y <= 180 * scale);
+                CHECK(within(c.pos, 4));
         if (!(i % 25))
             canvas.render(g);
     }

@@ -74,6 +74,7 @@ template <int Colours> int tileMistakes(int fields = 12, int frames = 300) {
     game = Game(7);
     game.tick({.enter = true});
     uint32_t seed = 1;
+    int unsettled = 0, compared = 0;
     for (int i = 0; i < frames; ++i) {
         game.tick({.dx = i % 60 < 30 ? 1 : -1, .dy = i % 80 < 40 ? -1 : 1,
                    .aim = at(i * 7 % width, i * 5 % height), .fire = true, .enter = i % 40 == 5});
@@ -86,10 +87,18 @@ template <int Colours> int tileMistakes(int fields = 12, int frames = 300) {
         if (i % 50 == 30)
             game.field = patchwork(i / 50);
         pages[i % 2].render(game);
+        // A whole new field takes a few frames to appear.
+        const bool settled = !memcmp(&pages[i % 2].shown, &game.field, sizeof game.field);
+        unsettled = settled ? 0 : unsettled + 1;
+        mistakes += unsettled > 2 * (tileCount / pages[0].tilesPerFrame);
+        if (unsettled)
+            continue;
         fresh.init(expected);
         fresh.render(game);
         mistakes += memcmp(screens[i % 2], expected, sizeof expected) != 0;
+        ++compared;
     }
+    mistakes += compared < frames / 2;
     return mistakes;
 }
 } // namespace cow

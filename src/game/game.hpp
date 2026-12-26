@@ -18,9 +18,21 @@ constexpr int tileSize = 16, tileColumns = width / tileSize;
 constexpr int tileRows = (height + tileSize - 1) / tileSize, tileCount = tileColumns * tileRows;
 enum class Tile : uint8_t {
     Grass, LastTuft = 5, // Plain, then several kinds of tuft
-    Cheese, BittenCheese, LastBite, Crumbs, Count
+    Cheese, BittenCheese, LastBite, Crumbs,
+    Hedge, ThickHedge, // Two pictures of the same thing
+    Daisies, Buttercups, Clover,
+    Blanket, PicnicCrumbs,
+    Straw, Mud, Ruts,
+    DeadGrass, Slab, Leaves,
+    Triangles, Spiral, Dust,
+    Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
+// Hedges surround every level, and only shots can cross them. Within lies a plain
+// rectangle, so anything that walks straight at its target can always get there.
+constexpr bool solid(Tile tile) { return tile == Tile::Hedge || tile == Tile::ThickHedge; }
+constexpr int west = tileSize, east = width - tileSize;
+constexpr int north = tileSize, south = (tileRows - 1) * tileSize;
 struct Field {
     alignas(4) Tile tiles[tileCount]; // Row by row
 };
@@ -174,6 +186,7 @@ struct Treat {
 // and then nothing can touch him for a moment.
 constexpr int teaTicks = 8 * hz, safeTicks = hz;
 constexpr unsigned resizeTicks = hz / 2; // Flicker between sizes
+struct Level;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
     Arsenal arsenal{};
@@ -215,8 +228,10 @@ struct Game {
         return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
                uint16_t(sizeof(Foe));
     }
-    void load();
+    void load(); // Start the level again
+    void begin(const Level &level);
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
+    void serve(int tile);
 
   private:
     void resize(unsigned cues);

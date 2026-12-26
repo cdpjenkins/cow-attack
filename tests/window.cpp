@@ -1,0 +1,118 @@
+// The level editor's window, worked by simulated clicks and keys.
+#include "desktop/editor.hpp"
+#include <cstdio>
+#include <filesystem>
+#include <initializer_list>
+#include <random>
+#include <string>
+using namespace cow;
+static bool ok = true;
+#define CHECK(x)                                                                                   \
+    if (!(x)) {                                                                                    \
+        std::fprintf(stderr, "Failed line %d: %s\n", __LINE__, #x);                                \
+        ok = false;                                                                                \
+    }
+static void key(SDL_Keycode code, SDL_Keymod mod = SDL_KMOD_NONE) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_KEY_DOWN;
+    event.key.key = code;
+    event.key.mod = mod;
+    event.key.down = true;
+    SDL_PushEvent(&event);
+}
+static void words(const char *text) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_TEXT_INPUT;
+    event.text.text = text;
+    SDL_PushEvent(&event);
+}
+// The window shows each pixel of the editor as 3 by 3.
+static void button(bool down, int x, int y, Uint8 which = SDL_BUTTON_LEFT) {
+    SDL_Event event{};
+    event.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+    event.button.button = which;
+    event.button.down = down;
+    event.button.x = 3.f * x + 1;
+    event.button.y = 3.f * (y + hud) + 1;
+    SDL_PushEvent(&event);
+}
+static void moveTo(int x, int y) {
+    SDL_Event event{};
+    event.type = SDL_EVENT_MOUSE_MOTION;
+    event.motion.x = 3.f * x + 1;
+    event.motion.y = 3.f * (y + hud) + 1;
+    SDL_PushEvent(&event);
+}
+static void click(int x, int y, Uint8 which = SDL_BUTTON_LEFT) {
+    button(true, x, y, which);
+    button(false, x, y, which);
+}
+int main() {
+    const auto folder = std::filesystem::temp_directory_path() / ("cow-window-" + std::to_string(std::random_device{}()));
+    std::filesystem::create_directory(folder);
+    const std::string path = (folder / "levels.txt").string();
+    SDL_Window *window = nullptr;
+    SDL_Renderer *renderer = nullptr;
+    if (!SDL_Init(SDL_INIT_VIDEO) ||
+        !SDL_CreateWindowAndRenderer("Test", 3 * editorWidth, 3 * screenHeight, 0, &window, &renderer)) {
+        std::fprintf(stderr, "%s\n", SDL_GetError());
+        return 1;
+    }
+    {
+        Editor editor;
+        CHECK(editor.open(path));
+        // Paint some mud, pick a calf and a dog and place them, then play for a moment.
+        click(width + 24, 40);
+        button(true, 100, 40);
+        moveTo(150, 40);
+        button(false, 150, 40);
+        click(width + 36, thingsTop + 12);
+        click(60, 60);
+        click(width + 84, thingsTop + 36);
+        click(250, 60);
+        key(SDLK_P);
+        key(SDLK_RETURN);
+        key(SDLK_ESCAPE); // Back from playing
+        // A letter typed in a name is not a command.
+        key(SDLK_N);
+        key(SDLK_P);
+        for (int i = 0; i < 9; ++i)
+            key(SDLK_BACKSPACE);
+        words("Pond");
+        key(SDLK_RETURN);
+        key(SDLK_C);
+        key(SDLK_F1);
+        key(SDLK_P); // Only closes the help
+        key(SDLK_ESCAPE); // Not saved
+        key(SDLK_S, SDL_KMOD_LGUI);
+        click(250, 60, SDL_BUTTON_RIGHT);
+        key(SDLK_P); // There are no foes left to play against.
+        key(SDLK_Z, SDL_KMOD_LCTRL);
+        key(SDLK_ESCAPE);
+        CHECK(EditorWindow(window, renderer, editor, 65536).run(false));
+        CHECK(!editor.unsaved() && editor.level().foes == 1 && editor.level().calves == 1);
+        CHECK(editor.level().field.tiles[2 * tileColumns + 6] == Tile::Mud);
+        CHECK(editor.level().field.tiles[2 * tileColumns + 9] == Tile::Mud);
+        SDL_Event left;
+        CHECK(!SDL_PollEvent(&left) || left.type < SDL_EVENT_KEY_DOWN || left.type > SDL_EVENT_MOUSE_WHEEL);
+    }
+    {
+        // Closing the window while playing warns about unsaved changes too.
+        Editor editor;
+        CHECK(editor.open(path) && std::string(editor.level().name) == "Pond");
+        CHECK(editor.level().threats[0].type == FoeType::Dog);
+        click(100, 40);
+        key(SDLK_P);
+        SDL_Event close{};
+        close.type = SDL_EVENT_QUIT;
+        SDL_PushEvent(&close);
+        SDL_PushEvent(&close);
+        CHECK(EditorWindow(window, renderer, editor, 16).run(false));
+        CHECK(editor.unsaved());
+    }
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    std::filesystem::remove_all(folder);
+    return ok ? 0 : 1;
+}

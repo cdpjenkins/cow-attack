@@ -3,16 +3,13 @@
 #include <SDL3/SDL.h>
 
 namespace cow {
-// Draw in an Atari screen layout, then show it the way the video chip would.
-template <int Colours> class DesktopScreen {
+// Memory in an Atari screen layout, shown the way the video chip would.
+template <int Colours> struct Picture {
     static constexpr bool direct = Colours == 65536;
     Canvas<Colours> canvas;
     uint16_t memory[Surface<Colours>::words]{};
-    uint8_t indices[direct ? 1 : width * screenHeight];
-    uint32_t rgb[direct ? 1 : width * screenHeight];
     SDL_Texture *texture = nullptr;
 
-  public:
     bool init(SDL_Renderer *renderer) {
         canvas.init(memory);
         texture = SDL_CreateTexture(renderer,
@@ -20,20 +17,32 @@ template <int Colours> class DesktopScreen {
                                     SDL_TEXTUREACCESS_STREAMING, width, screenHeight);
         return texture && SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
     }
-    bool show(SDL_Renderer *renderer, const Game &game) {
-        canvas.render(game);
-        bool updated;
+    // Send what is in memory to the texture.
+    bool update() {
         if constexpr (direct) {
-            updated = SDL_UpdateTexture(texture, nullptr, memory, width * sizeof *memory);
+            return SDL_UpdateTexture(texture, nullptr, memory, width * sizeof *memory);
         } else {
             decode<Colours>(memory, indices);
             auto palette = Surface<Colours>::palette();
             for (int i = 0; i < width * screenHeight; ++i)
                 rgb[i] = palette[indices[i]];
-            updated = SDL_UpdateTexture(texture, nullptr, rgb, width * sizeof *rgb);
+            return SDL_UpdateTexture(texture, nullptr, rgb, width * sizeof *rgb);
         }
-        return updated && SDL_RenderClear(renderer) &&
-               SDL_RenderTexture(renderer, texture, nullptr, nullptr) &&
+    }
+
+  private:
+    uint8_t indices[direct ? 1 : width * screenHeight];
+    uint32_t rgb[direct ? 1 : width * screenHeight];
+};
+template <int Colours> class DesktopScreen {
+    Picture<Colours> picture;
+
+  public:
+    bool init(SDL_Renderer *renderer) { return picture.init(renderer); }
+    bool show(SDL_Renderer *renderer, const Game &game) {
+        picture.canvas.render(game);
+        return picture.update() && SDL_RenderClear(renderer) &&
+               SDL_RenderTexture(renderer, picture.texture, nullptr, nullptr) &&
                SDL_RenderPresent(renderer);
     }
 };

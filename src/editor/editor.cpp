@@ -1,0 +1,429 @@
+#include "editor.hpp"
+#include "game/movement.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <utility>
+
+namespace cow {
+namespace {
+constexpr const char *tileTitles[] = {
+    "Grass",       "Tufts 1",   "Tufts 2",    "Tufts 3", "Tufts 4",       "Tufts 5", "Cheese",
+    "",            "",          "",           "Hedge",   "Thick hedge",   "Daisies", "Buttercups",
+    "Clover",      "Blanket",   "Crumbs",     "Straw",   "Mud",           "Ruts",    "Dead grass",
+    "Grave",       "Leaves",    "Triangles",  "Spiral",  "Large triangle"};
+static_assert(std::size(tileTitles) == size_t(Tile::Count));
+constexpr const char *foeTitles[] = {
+    "Stampeder", "Rustler", "Dog",     "Snake",     "Sheep",    "Mandelbrot", "Can",  "Zombie",
+    "Zombie calf", "Rat",   "Big rat", "Giant rat", "Triangle", "Fragment",   "Shard"};
+static_assert(std::size(foeTitles) == size_t(FoeType::Shard) + 1);
+constexpr const char *kindTitles[] = {"", "Mr Cow", "Calf", "Grass to eat", "Tea", "Laser"};
+
+int reach(Kind kind, FoeType foe) {
+    return kind == Kind::Cow    ? bigBody
+           : kind == Kind::Calf ? calfRadius
+           : kind == Kind::Foe  ? radius(foe)
+                                : treatRadius;
+}
+bool onField(int x, int y) { return x >= 0 && x < width && y >= 0 && y < height; }
+bool contents(const std::string &path, std::string &text) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+        return false;
+    text.assign(std::istreambuf_iterator<char>(file), {});
+    return !file.bad();
+}
+} // namespace
+
+const char *nameOf(const Tool &tool) {
+    return tool.kind == Kind::Tile  ? tileTitles[int(tool.tile)]
+           : tool.kind == Kind::Foe ? foeTitles[int(tool.foe)]
+                                    : kindTitles[int(tool.kind)];
+}
+
+bool Editor::open(const std::string &name) {
+    path = name;
+    now = {};
+    std::error_code error;
+    if (!std::filesystem::exists(path, error) && !error) {
+        now.document = blank();
+        changed = true;
+        message = "This is a new file";
+        return true;
+    }
+    if (!std::filesystem::is_regular_file(path, error) || !contents(path, saved)) {
+        message = "The file cannot be read";
+        return false;
+    }
+    if (const Fault fault = parse(saved, now.document)) {
+        message = "line " + std::to_string(fault.line) + ": " + fault.message;
+        return false;
+    }
+    return true;
+}
+bool Editor::save() {
+    if (pressed)
+        return false;
+    std::error_code error;
+    std::string there;
+    const bool exists = std::filesystem::exists(path, error);
+    // Another program may have changed it. Ask before losing that.
+    if (exists && (!contents(path, there) || there != saved) && !std::exchange(warned, true)) {
+        message = "The file has changed elsewhere   Save again to replace it";
+        return false;
+    }
+    const std::string text = this->text();
+    Document check;
+    if (parse(text, check)) {
+        message = "Not saved   The editor made a file that it cannot read";
+        return false;
+    }
+    // Write a new file first, so that a full disk cannot destroy the old one.
+    std::filesystem::path target = path;
+    if (exists)
+        target = std::filesystem::canonical(path, error);
+    std::filesystem::path part = target;
+    part += ".part";
+    bool done = !error;
+    if (done) {
+        std::ofstream file(part, std::ios::binary);
+        file << text;
+        file.close();
+        done = bool(file);
+    }
+    if (done) {
+        std::filesystem::rename(part, target, error);
+        done = !error;
+    }
+    if (!done) {
+        std::filesystem::remove(part, error);
+        message = "The file cannot be saved";
+        return false;
+    }
+    saved = text;
+    changed = warned = false;
+    message = "Saved";
+    return true;
+}
+std::string Editor::alone() const { return "cow-attack-levels 1\n" + write(level()); }
+
+void Editor::commit() {
+    const std::string text = this->text();
+    if (text != before.document.text()) {
+        constexpr size_t longest = 200;
+        past.push_back(std::move(before));
+        if (past.size() > longest)
+            past.erase(past.begin());
+        future.clear();
+    }
+    changed = text != saved;
+}
+void Editor::undo() {
+    if (pressed)
+        return;
+    message = past.empty() ? "Nothing to undo" : "";
+    if (past.empty())
+        return;
+    future.push_back(std::move(now));
+    now = std::move(past.back());
+    past.pop_back();
+    changed = text() != saved;
+}
+void Editor::redo() {
+    if (pressed)
+        return;
+    message = future.empty() ? "Nothing to redo" : "";
+    if (future.empty())
+        return;
+    past.push_back(std::move(now));
+    now = std::move(future.back());
+    future.pop_back();
+    changed = text() != saved;
+}
+void Editor::go(int step) {
+    if (pressed)
+        return;
+    message.clear();
+    now.page = std::clamp(now.page + step, 0, pages() - 1);
+}
+
+Spot Editor::where(Thing thing) const {
+    const Level &l = level();
+    switch (thing.kind) {
+    case Kind::Cow:
+        return l.cow;
+    case Kind::Calf:
+        return l.herd[thing.index];
+    case Kind::Grass:
+        return l.grass;
+    case Kind::Tea:
+        return l.tea;
+    case Kind::Laser:
+        return l.laser;
+    case Kind::Foe:
+        return l.threats[thing.index].pos;
+    default:
+        return {};
+    }
+}
+Editor::Thing Editor::under(int x, int y) const {
+    Thing nearest;
+    int best = width * width;
+    const auto consider = [&](Thing thing) {
+        const Spot spot = where(thing);
+        const int size = 2 + reach(thing.kind, level().threats[thing.index].type);
+        const int across = x - spot.x, down = y - spot.y, distance = across * across + down * down;
+        if (spot && distance <= size * size && distance <= best) {
+            best = distance;
+            nearest = thing;
+        }
+    };
+    for (Kind kind : {Kind::Cow, Kind::Grass, Kind::Tea, Kind::Laser})
+        consider({kind, 0});
+    for (int i = 0; i < level().calves; ++i)
+        consider({Kind::Calf, i});
+    for (int i = 0; i < level().foes; ++i)
+        consider({Kind::Foe, i});
+    return nearest;
+}
+// Put it as near as the hedges allow.
+void Editor::move(Thing thing, int x, int y) {
+    Level &l = edited();
+    const Point p = clear(at(x, y), reach(thing.kind, l.threats[thing.index].type)).pixels();
+    const Spot spot{int16_t(p.x), int16_t(p.y)};
+    switch (thing.kind) {
+    case Kind::Cow:
+        l.cow = spot;
+        break;
+    case Kind::Calf:
+        l.herd[thing.index] = spot;
+        break;
+    case Kind::Grass:
+        l.grass = spot;
+        break;
+    case Kind::Tea:
+        l.tea = spot;
+        break;
+    case Kind::Laser:
+        l.laser = spot;
+        break;
+    case Kind::Foe:
+        l.threats[thing.index].pos = spot;
+        break;
+    default:
+        break;
+    }
+}
+// There is only one Mr Cow and one of each treat, so using that tool again moves it.
+Editor::Thing Editor::add() {
+    Level &l = edited();
+    if (tool.kind == Kind::Calf) {
+        if (l.calves == maxCalves) {
+            message = "A level can have at most 8 calves";
+            return {};
+        }
+        return {Kind::Calf, l.calves++};
+    }
+    if (tool.kind == Kind::Foe) {
+        if (l.foes == maxFoes) {
+            message = "A level can have at most 32 foes";
+            return {};
+        }
+        const bool can = tool.foe == FoeType::Can;
+        l.threats[l.foes] = {tool.foe, {}, can ? dx : int8_t(0), can ? dy : int8_t(0)};
+        return {Kind::Foe, l.foes++};
+    }
+    return {tool.kind, 0};
+}
+void Editor::remove(Thing thing) {
+    Level &l = edited();
+    switch (thing.kind) {
+    case Kind::Cow:
+        message = "Every level needs Mr Cow";
+        break;
+    case Kind::Grass:
+        l.grass = {};
+        break;
+    case Kind::Tea:
+        l.tea = {};
+        break;
+    case Kind::Laser:
+        l.laser = {};
+        break;
+    case Kind::Calf:
+        std::copy(l.herd + thing.index + 1, l.herd + l.calves, l.herd + thing.index);
+        l.herd[--l.calves] = {};
+        break;
+    case Kind::Foe:
+        std::copy(l.threats + thing.index + 1, l.threats + l.foes, l.threats + thing.index);
+        l.threats[--l.foes] = {};
+        break;
+    default:
+        break;
+    }
+}
+void Editor::paint(int x, int y) {
+    if (!onField(x, y))
+        return;
+    Level &l = edited();
+    const int column = x / tileSize, row = y / tileSize;
+    Tile &tile = l.field.tiles[row * tileColumns + column];
+    const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
+    if (tile == tool.tile)
+        return;
+    if (edge != solid(tool.tile)) {
+        message = edge ? "Only hedges can go round the edge" : "Hedges can only go round the edge";
+        return;
+    }
+    if (tool.tile == Tile::Cheese) {
+        if (l.cheeses == maxCheeses) {
+            message = "A level can have at most 6 pieces of cheese";
+            return;
+        }
+        if (row < 2 || row > tileRows - 3 || column < 2 || column > tileColumns - 3) {
+            message = "Cheese cannot go beside a hedge";
+            return;
+        }
+    }
+    tile = tool.tile;
+    l.cheeses = 0;
+    for (int i = 0; i < tileCount; ++i)
+        if (l.field.tiles[i] == Tile::Cheese)
+            l.cheese[l.cheeses++] = uint8_t(i);
+}
+void Editor::press(int x, int y, bool right) {
+    if (pressed)
+        return;
+    message.clear();
+    if (!onField(x, y))
+        return;
+    start();
+    if (right) {
+        if (tool.kind == Kind::Tile) {
+            tool.tile = level().field.tiles[y / tileSize * tileColumns + x / tileSize];
+        } else {
+            remove(under(x, y));
+            commit();
+        }
+        return;
+    }
+    pressed = true;
+    lastX = x;
+    lastY = y;
+    if (tool.kind == Kind::Tile) {
+        paint(x, y);
+        return;
+    }
+    offsetX = offsetY = 0;
+    held = under(x, y);
+    if (held) {
+        const Spot spot = where(held);
+        offsetX = spot.x - x;
+        offsetY = spot.y - y;
+    } else {
+        held = add();
+        if (held)
+            move(held, x, y);
+    }
+}
+void Editor::drag(int x, int y) {
+    if (!pressed || (x == lastX && y == lastY))
+        return;
+    if (held) {
+        move(held, x + offsetX, y + offsetY);
+    } else if (tool.kind == Kind::Tile) {
+        // The mouse can jump over several tiles at a time.
+        const int steps = std::max(std::abs(x - lastX), std::abs(y - lastY));
+        for (int i = 1; i <= steps; ++i)
+            paint(lastX + (x - lastX) * i / steps, lastY + (y - lastY) * i / steps);
+    }
+    lastX = x;
+    lastY = y;
+}
+void Editor::release() {
+    if (!pressed)
+        return;
+    pressed = false;
+    held = {};
+    commit();
+}
+void Editor::turn(int x, int y) {
+    if (pressed)
+        return;
+    message.clear();
+    const auto quarter = [](int8_t &across, int8_t &down) {
+        const int8_t old = across;
+        across = int8_t(-down);
+        down = old;
+    };
+    const Thing thing = under(x, y);
+    if (thing.kind == Kind::Foe && level().threats[thing.index].type == FoeType::Can) {
+        start();
+        auto &can = edited().threats[thing.index];
+        quarter(can.dx, can.dy);
+        commit();
+        return;
+    }
+    quarter(dx, dy);
+    message = std::string("New cans will roll ") +
+              (dx ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down"));
+}
+void Editor::bury(int more) {
+    if (pressed)
+        return;
+    message.clear();
+    start();
+    edited().buried = std::clamp(level().buried + more, 0, mostBuried);
+    commit();
+}
+void Editor::recolourHint() {
+    if (pressed)
+        return;
+    start();
+    HintColour &colour = edited().hintColour;
+    colour = colour == HintColour::Violet ? HintColour::Gold : HintColour(int(colour) + 1);
+    message = std::string("The hint is ") + nameOf(colour);
+    commit();
+}
+
+void Editor::enter(Entry what) {
+    if (pressed)
+        return;
+    message.clear();
+    entry = what;
+    typed = what == Entry::Name ? level().name : what == Entry::Hint ? level().hint : "";
+}
+void Editor::type(const char *letters) {
+    const size_t longest = entry == Entry::Name ? Level::longestName : Level::longestHint;
+    for (; *letters; ++letters) {
+        const char c = *letters;
+        const bool fine = c == ' ' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
+                          (c >= 'A' && c <= 'Z');
+        if (entry != Entry::None && fine && typed.size() < longest)
+            typed += c;
+    }
+}
+void Editor::rubOut() {
+    if (!typed.empty())
+        typed.pop_back();
+}
+void Editor::finish(bool keep) {
+    const Entry what = std::exchange(entry, Entry::None);
+    if (what == Entry::None || !keep)
+        return;
+    // The reader ignores spaces at either end.
+    const auto first = typed.find_first_not_of(' ');
+    typed = first == typed.npos ? "" : typed.substr(first, typed.find_last_not_of(' ') - first + 1);
+    if (typed.empty() && what == Entry::Name) {
+        message = "A level needs a name";
+        return;
+    }
+    start();
+    char *to = what == Entry::Name ? edited().name : edited().hint;
+    typed.copy(to, typed.size());
+    to[typed.size()] = 0;
+    commit();
+}
+} // namespace cow

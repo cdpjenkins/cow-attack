@@ -1,0 +1,45 @@
+cow-attack-levels 1
+# Two short levels to test loading from a file.
+
+level First of Two
+hint This level came from a file
+hint-colour violet
+map
+#%#%#%#%#%#%#%#%#%#%
+#..................%
+#..C............C..%
+#..................%
+#..................%
+#..................%
+#...ddd....bbb.....%
+#..................%
+#..................%
+#..................%
+#..................%
+#%#%#%#%#%#%#%#%#%#%
+cow 100 100
+calf 60 60
+rat 250 60
+tea 200 140
+end
+
+level Second of Two
+hint So did this one
+map
+#%#%#%#%#%#%#%#%#%#%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#ttoottoottoottoouu%
+#%#%#%#%#%#%#%#%#%#%
+cow 50 90
+calf 260 60
+stampeder 280 140
+can 200 60 down
+end

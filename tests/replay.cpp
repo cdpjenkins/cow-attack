@@ -1,6 +1,6 @@
 // Generate identical inputs from a fixed seed on desktop and Falcon.
 // The trace includes actor positions so comparing it checks more than scores.
-#include "game/game.hpp"
+#include "game/movement.hpp"
 #include <cstdio>
 #include <initializer_list>
 using namespace cow;
@@ -8,15 +8,16 @@ static int squared(Point d) {
     d = d.pixels();
     return d.x * d.x + d.y * d.y;
 }
-// Where a launched can will be, bouncing off the fences.
+// Where a launched can will be, bouncing off the hedges.
 static Point fly(Point from, Point velocity, int ticks) {
-    auto fold = [](int x, int extent) {
-        int low = 6 * scale, span = extent * scale - 2 * low;
+    auto fold = [](int x, int from, int to) {
+        int low = (from + 6) * scale, span = (to - from - 12) * scale;
         x = (x - low) % (2 * span);
         x = x < 0 ? x + 2 * span : x;
         return low + (x > span ? 2 * span - x : x);
     };
-    return {fold(from.x + velocity.x * ticks, width), fold(from.y + velocity.y * ticks, height)};
+    return {fold(from.x + velocity.x * ticks, west, east),
+            fold(from.y + velocity.y * ticks, north, south)};
 }
 // Only shoot a can if it will miss every calf.
 static bool worthLaunching(const Game &game, const Foe &can) {
@@ -40,9 +41,7 @@ static void keepClear(const Game &game, Input &in) {
     constexpr int steps = 12, stride = 3 * scale;
     auto after = [&](int dx, int dy) {
         Point p = game.player + Point{dx * steps * stride, dy * steps * stride};
-        p.x = p.x < 6 * scale ? 6 * scale : p.x > (width - 6) * scale ? (width - 6) * scale : p.x;
-        p.y = p.y < 6 * scale ? 6 * scale : p.y > (height - 6) * scale ? (height - 6) * scale : p.y;
-        return p;
+        return clear(p, 6);
     };
     const Point goal = after(in.dx, in.dy);
     int best = 0x7fffffff;
@@ -152,7 +151,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 26000)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 27200)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.
