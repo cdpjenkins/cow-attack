@@ -175,7 +175,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
             fprintf(file, "  %s %d.%02d", figure.name, figure.value / 100, figure.value % 100);
         fprintf(file, " ms\n");
     }
-    // Those scenes never change the status bar, but every kill in real play does.
+    // Those scenes leave out two things that happen all the time in real play.
     game = workloads[0].game;
     const int same = cost([&] { back.render(game); });
     const int scored = cost([&] {
@@ -184,6 +184,9 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     });
     fprintf(file, "Changing the score adds %d.%02d ms\n", (scored - same) / 100,
             (scored - same) % 100);
+    game.beam = {game.player, game.player + at(60, 60), beamTicks};
+    const int fired = cost([&] { back.render(game); }) - same;
+    fprintf(file, "Firing the laser adds %d.%02d ms\n", fired / 100, fired % 100);
     fclose(file);
 }
 } // namespace cow

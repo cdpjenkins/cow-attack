@@ -2,6 +2,7 @@
 // against the true-colour renderer.
 #include "atlas16.hpp"
 #include "atlas256.hpp"
+#include "beam.hpp"
 #include "scenes.hpp"
 #include "view/decode.hpp"
 #include <cstdio>
@@ -76,6 +77,24 @@ template <int Colours> struct Planar {
                 }
         }
     }
+    static void checkBeam() {
+        static Surface<Colours> quick, slow;
+        static uint16_t clean[words];
+        quick.init(screen[0]);
+        quick.restore();
+        slow.init(screen[1]);
+        slow.restore();
+        std::memcpy(clean, screen[0], sizeof clean);
+        for (int n = 0; n < 5000; ++n) {
+            const TestBeam b(n);
+            quick.beam(Line(b.from, b.to), Ink::White, Ink::Pink, b.glowing);
+            boxBeam(slow, b.from, b.to, Ink::White, Ink::Pink, b.glowing);
+            CHECK(!std::memcmp(screen[0], screen[1], sizeof clean));
+            quick.restore();
+            slow.restore();
+            CHECK(!std::memcmp(screen[0], clean, sizeof clean));
+        }
+    }
     // Two alternating buffers must match one that is always redrawn in full.
     static void checkBuffers() {
         for (int level = 0; level < Game::levelCount(); ++level) {
@@ -121,6 +140,7 @@ template <int Colours> struct Planar {
             checkSprite({{13, 10, 0, 0, uint8_t(w), 21}, noise});
         }
         checkBox();
+        checkBeam();
         checkBuffers();
     }
 };

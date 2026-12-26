@@ -18,6 +18,34 @@ constexpr int most(int a, int b) { return a > b ? a : b; }
 // Five rows of three bits for A-Z and 0-9, top left first. Zero for a blank.
 int glyph(char c);
 
+// The pixels from one point of the playfield to another, or to its edge.
+// This is Bresenham's line algorithm, which needs no multiplication or division.
+struct Line {
+    int16_t x, y, sx, sy, dx, dy, error, left;
+    Line(Point from, Point to)
+        : x(from.x), y(from.y), sx(to.x > x ? 1 : -1), sy(to.y > y ? 1 : -1), dx((to.x - x) * sx),
+          dy((to.y - y) * sy), error(dx - dy), left(most(dx, dy)) {}
+    // Each step moves one pixel along the longer side.
+    bool flat() const { return dx >= dy; }
+    bool inside() const { return unsigned(x) < unsigned(width) && unsigned(y) < unsigned(height); }
+    // Is there room for a pixel on every side?
+    bool roomy() const { return x > 0 && y > 0 && x < width - 1 && y < height - 1; }
+    bool step() {
+        if (!left--)
+            return false;
+        const int16_t twice = 2 * error;
+        if (twice > -dy) {
+            error -= dy;
+            x += sx;
+        }
+        if (twice < dx) {
+            error += dx;
+            y += sy;
+        }
+        return inside();
+    }
+};
+
 // A surface knows how to draw in one screen format. Coordinates passed to
 // sprite are relative to the playfield. All others include the HUD. Each back
 // buffer remembers which parts to restore on its next use.
@@ -48,6 +76,8 @@ template <int Colours> struct Surface {
     void sprite(const Frame<Colours> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
+    // One pixel wide, or three with the glow
+    void beam(Line line, Ink core, Ink halo, bool glowing);
     void restore(); // Put back the pasture beneath the last frame.
 
   private:
@@ -76,6 +106,8 @@ template <> struct Surface<65536> {
     void sprite(const Frame<65536> &frame, Point pos);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
+    // One pixel wide, or three with the glow
+    void beam(Line line, Ink core, Ink halo, bool glowing);
     void restore(); // Put back the pasture beneath the last frame.
 
   private:

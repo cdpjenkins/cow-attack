@@ -1,5 +1,6 @@
 // Check the STE's blitter drawing bit by bit, over every edge of the field.
 #include "atlas16.hpp"
+#include "beam.hpp"
 #include "ste/blitter.hpp"
 #include <initializer_list>
 #include <stdio.h>
@@ -80,6 +81,22 @@ static void check(const Frame<16> &f) {
     expect(same(clean, memory, sizeof clean / 2));
 }
 
+static void checkBeams() {
+    static uint16_t expected[Screen::words + 2 * guard];
+    constexpr int size = Screen::words + 2 * guard;
+    for (int n = 0; n < 160; ++n) {
+        const TestBeam b(n);
+        boxBeam(surface, b.from, b.to, Ink::White, Ink::Pink, b.glowing);
+        memcpy(expected, memory, sizeof expected);
+        surface.restore();
+        surface.beam(Line(b.from, b.to), Ink::White, Ink::Pink, b.glowing);
+        expect(same(expected, memory, size));
+        expect(surface.firstDirty >= 0 && surface.lastDirty <= screenHeight);
+        surface.restore();
+        expect(same(clean, memory, size));
+    }
+}
+
 int main() {
     using art = Art<16>;
     {
@@ -91,6 +108,7 @@ int main() {
         check(*art::walk.sample(2, 1));
         check(*art::big_laser.sample(9, 0));
         check(*art::mandelbrot.sample(0, 0));
+        checkBeams();
     }
     FILE *log = fopen("EDGES.TXT", "w");
     if (!log)

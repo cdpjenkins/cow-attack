@@ -149,34 +149,9 @@ template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, b
 }
 
 template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
-    auto [x, y] = beam.start.pixels();
-    auto [endX, endY] = beam.end.pixels();
-    int sx = endX > x ? 1 : -1, sy = endY > y ? 1 : -1;
-    int dx = (endX - x) * sx, dy = (endY - y) * sy;
-    int error = dx - dy;
-    const Ink glow = beam.strong ? Ink::Gold : Ink::Pink;
+    const Ink core = beam.ticks > 1 ? Ink::White : beam.strong ? Ink::Gold : Ink::Pink;
     const Ink halo = beam.strong ? Ink::Gold : Ink::Glow;
-    while (x >= 0 && x < width && y >= 0 && y < height) {
-        if (beam.ticks == beamTicks && x && y && x < width - 1 && y < height - 1) {
-            // Draw the glow perpendicular to the beam.
-            if (dx >= dy)
-                box(x, y + hud - 1, 1, 3, halo);
-            else
-                box(x - 1, y + hud, 3, 1, halo);
-        }
-        box(x, y + hud, 1, 1, beam.ticks == 1 ? glow : Ink::White);
-        if (x == endX && y == endY)
-            break;
-        int twice = 2 * error;
-        if (twice > -dy) {
-            error -= dy;
-            x += sx;
-        }
-        if (twice < dx) {
-            error += dx;
-            y += sy;
-        }
-    }
+    this->beam(Line(beam.start.pixels(), beam.end.pixels()), core, halo, beam.ticks == beamTicks);
 }
 
 template <int Colours> void Canvas<Colours>::render(const Game &g) {

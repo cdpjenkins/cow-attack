@@ -169,6 +169,79 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
     }
 }
 
+// Calling box for every pixel would take a 68000 most of a frame.
+template <int Colours>
+void Surface<Colours>::beam(Line line, Ink core, Ink halo, bool glowing) {
+    if (!line.inside())
+        return;
+    struct Paint {
+        uint16_t bits[planes];
+        Paint(Ink ink) {
+            for (int p = 0; p < planes; ++p)
+                bits[p] = Art<Colours>::inks[int(ink)] >> p & 1 ? 0xffff : 0;
+        }
+        void operator()(uint16_t *group, uint16_t mask) const {
+            const uint32_t draw = both(mask);
+            auto to = pairs(group);
+            for (int i = 0; i < planes / 2; ++i)
+                to[i] = (to[i] & ~draw) | (pairs(bits)[i] & draw);
+        }
+    };
+    const Paint middle(core), edge(halo);
+    const bool flat = line.flat();
+    const int down = line.sy * stride;
+    const int start = line.y + hud;
+    uint16_t *row = pixels + times(start, stride);
+    uint32_t *marks = dirty + start;
+    bool more;
+    do {
+        const int16_t x = line.x, y = line.y;
+        const bool glow = glowing && line.roomy();
+        const int16_t group = x >> 4;
+        uint16_t *const here = row + group * planes;
+        uint16_t mask = 0x8000 >> (x & 15);
+        uint32_t mark = 1u << group;
+        if (flat) {
+            // Draw neighbours in the same row and group together.
+            while ((more = line.step()) && line.y == y && line.x >> 4 == group &&
+                   (glowing && line.roomy()) == glow)
+                mask |= 0x8000 >> (line.x & 15);
+            if (glow) {
+                edge(here - stride, mask);
+                edge(here + stride, mask);
+                marks[-1] |= mark;
+                marks[1] |= mark;
+            }
+        } else {
+            if (glow) {
+                // A pixel on each side, either of which may be in the next group
+                uint16_t sides = mask << 1 | mask >> 1;
+                if (mask & 0x8000) {
+                    edge(here - planes, 1);
+                    mark |= mark >> 1;
+                } else if (mask & 1) {
+                    edge(here + planes, 0x8000);
+                    mark |= mark << 1;
+                }
+                edge(here, sides);
+            }
+            more = line.step();
+        }
+        middle(here, mask);
+        *marks |= mark;
+        if (line.y != y) {
+            row += down;
+            marks += line.sy;
+        }
+    } while (more);
+#ifdef COW_STE
+    // Include the glow. The line may have stopped just off the field.
+    const int end = marks - dirty;
+    firstDirty = least(firstDirty, most(least(start, end) - 1, 0));
+    lastDirty = most(lastDirty, least(most(start, end) + 2, screenHeight));
+#endif
+}
+
 #ifdef COW_STE
 template <int Colours>
 void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {

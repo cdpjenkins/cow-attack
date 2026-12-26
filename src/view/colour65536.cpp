@@ -90,6 +90,21 @@ void Surface<65536>::text(int x, int y, const char *str, Ink ink, int size) {
         touch(start, x - size, y, y + 5 * size);
 }
 
+void Surface<65536>::beam(Line line, Ink core, Ink halo, bool glowing) {
+    if (!line.inside())
+        return;
+    do {
+        const int x = line.x, y = line.y + hud;
+        if (glowing && line.roomy()) {
+            if (line.flat())
+                box(x, y - 1, 1, 3, halo);
+            else
+                box(x - 1, y, 3, 1, halo);
+        }
+        box(x, y, 1, 1, core);
+    } while (line.step());
+}
+
 // Fill a column of the given number of pixel pairs across. Most areas are only
 // a few pairs wide, so the Falcon spends longer on each row's bookkeeping than on
 // its pixels. A loop for each width leaves almost none.
