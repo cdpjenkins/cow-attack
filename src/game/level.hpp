@@ -27,7 +27,8 @@ struct Level {
     Field field{};
     int line = 0; // Where it starts in its file
 };
-constexpr int maxLevels = 32;
+constexpr int maxLevels = 32, mostBuried = 60;
+constexpr int calfRadius = 4, treatRadius = 8;
 struct LevelSet {
     int count = 0;
     Level levels[maxLevels];
@@ -43,6 +44,11 @@ struct Fault {
 Fault read(const char *text, long length, LevelSet &set);
 // Say why a level cannot be played, if so.
 const char *flaw(const Level &level);
+
+// The words and letters used in a file
+const char *nameOf(FoeType type);
+const char *nameOf(HintColour colour);
+char letterOf(Tile tile);
 
 // The levels to play. These are the standard ones until others are chosen, and again if
 // the others turn out to be faulty.

@@ -70,7 +70,7 @@ Pass `--colours N` to choose a graphics mode. The default is 65536.
 
 The desktop game draws into the same screen layout as the Atari version, then converts it for display. Combine the options to start a level in a chosen mode, for example `./build/cow_attack --colours 16 --level 4`.
 
-To play your own levels, pass `--levels my-levels.txt`. [LEVELS.md](LEVELS.md) explains how to write them. The Falcon and STE versions look for `LEVELS.TXT` in the same folder as the program.
+To play your own levels, pass `--levels my-levels.txt`. To make them, run `./build/cow_attack --edit my-levels.txt`, which opens the level editor. [LEVELS.md](LEVELS.md) explains both the editor and the file format. The Falcon and STE versions look for `LEVELS.TXT` in the same folder as the program.
 
 ## Atari Falcon030
 

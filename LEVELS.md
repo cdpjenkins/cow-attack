@@ -1,6 +1,6 @@
 # Making levels
 
-Levels are plain text, so any text editor will do. One file holds a whole set of levels, in playing order. The standard ones are in [assets/levels/standard.txt](assets/levels/standard.txt). Copy that file to get started.
+Use the [level editor](#the-level-editor), or write levels by hand. They are plain text, so any text editor will do. One file holds a whole set of levels, in playing order. The standard ones are in [assets/levels/standard.txt](assets/levels/standard.txt). Copy that file to get started.
 
 ## Playing your own levels
 
@@ -8,6 +8,34 @@ Levels are plain text, so any text editor will do. One file holds a whole set of
 - **Falcon and STE:** name the file `LEVELS.TXT` and put it in the same folder as the program. It can be up to 64 KB.
 
 Your levels replace the standard ones. If something is wrong, the game says what and on which line. The desktop version then stops, while the Atari versions wait for a key and play the standard levels.
+
+## The level editor
+
+Run `./build/cow_attack --edit my-levels.txt`. If there is no such file, you start with an empty field. Add `--level 3` to open the third level.
+
+Pick a tile or a thing on the right, then use it on the field.
+
+| Mouse or key | What it does |
+| --- | --- |
+| Left button | Paint tiles, or place something. Click on a thing that is already there to drag it, whichever thing you have picked. |
+| Right button, or Control and click | Pick up the tile under the mouse if you are painting. Otherwise remove the thing there. |
+| P | Play this level. Escape comes back to the editor. |
+| N, H | Type the name or the hint. Enter keeps it and Escape does not. |
+| K | Change the colour of the hint |
+| R | Turn the can under the mouse, or else the next one you place |
+| - and + | Fewer or more buried zombies |
+| Page Up and Page Down | Go to another level in the file |
+| C | Switch between 16 and 65536 colours, to see how the level looks on an STE |
+| Command or Control with Z | Undo. Add Shift to redo. |
+| Command or Control with S | Save |
+| Escape | Quit. If there are unsaved changes, press it twice. |
+| / or F1 | Show the keys |
+
+The top of the window says what is wrong with the level, or that it is ready to play. You can save a level before it is finished, but the game refuses a file with an unfinished level in it.
+
+Saving only rewrites the levels you have changed. The others keep their text exactly, with your comments and spacing.
+
+The editor cannot yet add, copy, delete or reorder levels. For now, do that in a text editor.
 
 ## Example
 

@@ -1,6 +1,6 @@
 # Plan: level files and a level editor
 
-Stages 1 to 3 are built. The editor is not. The aim is to design, play and tune a level without touching the code, then play it on every version of the game.
+Stages 1 to 4 are built. Stage 5 is not. The aim is to design, play and tune a level without touching the code, then play it on every version of the game.
 
 - [Loading from files](#loading-from-files)
 - [Level editor](#level-editor)
@@ -36,9 +36,11 @@ This part is built. [LEVELS.md](LEVELS.md) describes the file format and how to 
 
 Make it a mode of the desktop game, started with `--edit my-levels.txt`. It can use the real drawing code, rules and checks, so a level looks and plays the same as in the game. The Falcon and STE play the results but do not get an editor.
 
-The field and status bar already fill the 320 × 200 screen, so the window gets an extra strip below for the tools.
+The field and status bar already fill the 320 × 200 screen, so the window has an extra strip on the right for the tools. The editing itself is in `src/editor`, apart from the window in `src/desktop/editor.hpp`, so that the tests can work it directly.
 
 ### Basics
+
+These are built, apart from scattering scenery and managing levels. [LEVELS.md](LEVELS.md#the-level-editor) lists the keys.
 
 - Paint scenery tiles with the mouse, and pick one up from the field.
 - Place, drag and delete Mr Cow, calves, foes, cheese, food and pickups. Set a can's direction and the number of buried zombies.
@@ -63,10 +65,10 @@ Each stage works on its own. Stages 1 and 2 were built together, as the first wo
 1. **Done: gather each level in one place.** Put the start position, map, name and hint with the rest of the level. Move the checks into a shared function. Centring the text may move a few start-screen lines by a pixel or two. Nothing else changes for the player.
 2. **Done: read levels from text.** Write the reader, convert the 11 levels and embed them. The replay and every picture must match exactly, which shows that nothing was lost. Feed the reader thousands of damaged files with the memory checks on.
 3. **Done: load a file.** Add `--levels` and `LEVELS.TXT`, with clear messages when something is wrong. Check it on the emulated Falcon and STE, and measure the loading time and memory.
-4. **Basic editor.** Paint, place, check, save, undo and play. Loading and saving a file without changes must give back the same file.
+4. **Done: basic editor.** Paint, place, check, save, undo and play. Loading and saving a file without changes must give back the same file.
 5. **Finish the editor.** Manage a set of levels, then add scattering, danger circles and the difficulty estimate.
 
-After stage 3, levels can already be made in a text editor. That is a good point to stop and see how the format feels before building the editor.
+After stage 3, levels can already be made in a text editor. The basic editor came straight after, before anyone had written a level by hand, so expect to adjust it.
 
 Look at loading sounds from files only if memory runs short.
 

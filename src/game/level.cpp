@@ -8,7 +8,6 @@ namespace {
 const char standard[] =
 #include "levels.inc"
     ;
-constexpr int calfRadius = 4, treatRadius = 8;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
 constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
@@ -215,7 +214,7 @@ class Reader {
                 level.laser = spot();
             } else if (same(key, "buried")) {
                 once(level.buried);
-                level.buried = number(60);
+                level.buried = number(mostBuried);
             } else if (same(key, "calf")) {
                 if (level.calves == maxCalves)
                     fail("A level can have at most 8 calves");
@@ -267,6 +266,9 @@ bool blocked(Point p, int radius) { return blockedAcross(p.x, radius) || blocked
 LevelSet chosen;
 } // namespace
 
+const char *nameOf(FoeType type) { return foeNames[int(type)]; }
+const char *nameOf(HintColour colour) { return colourNames[int(colour)]; }
+char letterOf(Tile tile) { return tileLetters[int(tile)]; }
 Fault read(const char *text, long length, LevelSet &set) { return Reader(text, length).read(set); }
 
 const char *flaw(const Level &level) {

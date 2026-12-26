@@ -1,7 +1,6 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include "desktop/audio.hpp"
-#include "desktop/screen.hpp"
+#include "desktop/editor.hpp"
 #include "game/level.hpp"
 #include <algorithm>
 #include <charconv>
@@ -13,74 +12,21 @@ static int error() {
     std::fprintf(stderr, "Cow Attack: %s\n", SDL_GetError());
     return 1;
 }
-template <int Colours> static int play(SDL_Renderer *renderer, bool smoke, int startLevel) {
-    if (!SDL_SetRenderLogicalPresentation(renderer, 320, 200, SDL_LOGICAL_PRESENTATION_LETTERBOX))
-        return error();
-    static DesktopScreen<Colours> screen;
-    if (!screen.init(renderer))
-        return error();
-    SDL_HideCursor();
+template <int Colours> static int start(SDL_Renderer *renderer, bool smoke, int startLevel) {
     Game game(SDL_GetTicksNS());
     if (startLevel != 1) {
         game.level = startLevel - 1;
         game.load();
     }
-    const int start = game.player.x;
-    DesktopAudio audio;
-    if (smoke && !audio.ready())
+    const int from = game.player.x;
+    SDL_HideCursor();
+    switch (play<Colours>(renderer, game, smoke)) {
+    case Ending::Error:
         return error();
-    audio.play(game.sounds);
-    Input in;
-    Uint64 next = SDL_GetTicks();
-    int frames = 0;
-    for (;;) {
-        SDL_Event event;
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT)
-                return 0;
-            if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
-                if (event.key.key == SDLK_ESCAPE)
-                    return 0;
-                if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
-                    in.enter = true;
-                if (event.key.key == SDLK_SPACE)
-                    in.cycle = true;
-            }
-            if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT)
-                in.fire = true;
-        }
-        Uint64 now = SDL_GetTicks();
-        if (now < next) {
-            SDL_Delay(1);
-            continue;
-        }
-        auto key = SDL_GetKeyboardState(nullptr);
-        in.dx = (key[SDL_SCANCODE_D] || key[SDL_SCANCODE_RIGHT]) -
-                (key[SDL_SCANCODE_A] || key[SDL_SCANCODE_LEFT]);
-        in.dy = (key[SDL_SCANCODE_S] || key[SDL_SCANCODE_DOWN]) -
-                (key[SDL_SCANCODE_W] || key[SDL_SCANCODE_UP]);
-        float x, y;
-        auto buttons = SDL_GetMouseState(&x, &y);
-        SDL_RenderCoordinatesFromWindow(renderer, x, y, &x, &y);
-        in.aim = at(std::clamp(int(x), 0, 319), std::clamp(int(y) - hud, 0, height - 1));
-        if (smoke) {
-            in.enter = frames == 0;
-            in.fire = true;
-            in.dx = 1;
-        }
-        if (now - next > 200)
-            next = now;
-        do {
-            in.fire |= (buttons & SDL_BUTTON_LMASK) != 0;
-            game.tick(in);
-            audio.play(game.sounds);
-            in.enter = in.fire = in.cycle = false;
-            next += 1000 / hz;
-        } while (next <= now);
-        if (!screen.show(renderer, game))
-            return error();
-        if (smoke && ++frames == 5)
-            return game.level + 1 == startLevel && game.player.x > start ? 0 : 1;
+    case Ending::Tested:
+        return game.level + 1 == startLevel && game.player.x > from ? 0 : 1;
+    default:
+        return 0;
     }
 }
 // Parse the number after argv[i] and step past it. Reject trailing characters.
@@ -108,6 +54,7 @@ static bool open(const char *path) {
 int main(int argc, char **argv) {
     bool smoke = false;
     int startLevel = 1, colours = 65536;
+    const char *edit = nullptr;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--smoke")) {
             smoke = true;
@@ -122,6 +69,12 @@ int main(int argc, char **argv) {
             }
             if (!open(argv[i]))
                 return 2;
+        } else if (!std::strcmp(argv[i], "--edit")) {
+            if (++i == argc) {
+                std::fprintf(stderr, "--edit requires the name of a file\n");
+                return 2;
+            }
+            edit = argv[i];
         } else if (!std::strcmp(argv[i], "--colours")) {
             if (!number(argc, argv, i, colours) || 
                 (colours != 16 && colours != 256 && colours != 65536)) {
@@ -130,19 +83,30 @@ int main(int argc, char **argv) {
             }
         }
     }
-    if (startLevel < 1 || startLevel > Game::levelCount()) {
+    if (startLevel < 1 || (!edit && startLevel > Game::levelCount())) {
         std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
+        return 2;
+    }
+    Editor editor;
+    if (edit && !editor.open(edit)) {
+        std::fprintf(stderr, "%s, %s\n", edit, editor.message.c_str());
         return 2;
     }
     if (!SDL_Init(SDL_INIT_VIDEO))
         return error();
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
-    if (!SDL_CreateWindowAndRenderer("Cow Attack", 960, 600, SDL_WINDOW_RESIZABLE, &window,
+    if (!SDL_CreateWindowAndRenderer("Cow Attack", edit ? 3 * editorWidth : 960, 600, SDL_WINDOW_RESIZABLE, &window,
                                      &renderer))
         return error();
-    auto start = colours == 16 ? play<16> : colours == 256 ? play<256> : play<65536>;
-    int result = start(renderer, smoke, startLevel);
+    int result;
+    if (edit) {
+        editor.go(startLevel - 1);
+        result = EditorWindow(window, renderer, editor, colours).run(smoke) ? 0 : error();
+    } else {
+        auto run = colours == 16 ? start<16> : colours == 256 ? start<256> : start<65536>;
+        result = run(renderer, smoke, startLevel);
+    }
     SDL_ShowCursor();
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

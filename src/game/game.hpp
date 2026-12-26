@@ -186,6 +186,7 @@ struct Treat {
 // and then nothing can touch him for a moment.
 constexpr int teaTicks = 8 * hz, safeTicks = hz;
 constexpr unsigned resizeTicks = hz / 2; // Flicker between sizes
+struct Level;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
     Arsenal arsenal{};
@@ -227,7 +228,8 @@ struct Game {
         return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
                uint16_t(sizeof(Foe));
     }
-    void load();
+    void load(); // Start the level again
+    void begin(const Level &level);
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
     void serve(int tile);
 

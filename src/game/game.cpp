@@ -2,7 +2,6 @@
 #include "movement.hpp"
 namespace cow {
 namespace {
-constexpr int calfRadius = 4;
 constexpr int walk = 80, briskWalk = 104, wander = 8;
 } // namespace
 int Game::levelCount() { return levels().count; }
@@ -14,11 +13,11 @@ void Game::serve(int tile) {
                               uint8_t(tile)};
     field.tiles[tile] = Tile::Cheese;
 }
-void Game::load() {
+void Game::load() { begin(levels().levels[level]); }
+void Game::begin(const Level &l) {
     phase = Phase::Ready;
     random = seed;
     score = checkpoint;
-    const Level &l = levels().levels[level];
     player = l.cow;
     direction = {8 * scale, 0};
     facing = {0, 1};
