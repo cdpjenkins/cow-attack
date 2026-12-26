@@ -1,55 +1,12 @@
 # Ideas
 
-The tile map is built, with nothing but grass on it so far. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
+The tile map, the cheese, the rat and their level are built. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
 
-- [Rat](#rat)
-- [Cheese](#cheese)
 - [Background tiles](#background-tiles)
 - [Ideas that tiles make possible](#ideas-that-tiles-make-possible)
 - [More foes](#more-foes)
 - [Decisions](#decisions)
-- [Open questions](#open-questions)
 - [Suggested order](#suggested-order)
-
-## Rat
-
-A rat starts tiny and wanders about in search of cheese. Each cheese makes it bigger and harder to kill. At full size it turns on Mr Cow.
-
-No other foe gets worse if you leave it alone, so the rat asks a new question: which one do I deal with first? A tiny rat dies to one shot but is hard to hit. A giant is easy to hit but takes many shots and comes after you.
-
-| Size | Pixels | Plasma shots | Speed | Behaviour |
-| --- | --- | ---: | --- | --- |
-| Tiny | 6 × 6 | 1 | Fast | Scurries about, turning often |
-| Small | 12 × 12 | 2 | Fast | The same |
-| Large | 18 × 18 | 4 | Medium | The same, but turns less often |
-| Giant | 24 × 24 | 6 | Slow at first | Ignores cheese and heads for Mr Cow |
-
-- **Finding cheese:** a rat wanders until it is within about 60 pixels of some cheese, then runs straight to it. The player can see where it is going and cut it off.
-- **Eating:** this takes about a second, and the rat stays still. That is the best time to shoot it. If it dies first, the cheese is left for the next rat.
-- **Touching Mr Cow:** a rat of any size costs him a life, or his tea if he is big.
-- **Calves:** only a giant hurts them, and only if one gets in its way. It never chases them.
-- **Growing:** each cheese is one step up in size, so three make a giant. Flicker between the old and new sizes, as Mr Cow does with tea. Growing restores full health.
-- **No cheese left:** rats that are not yet giants keep wandering, so the level can still be finished.
-- **Other dangers:** shrapnel and launched cans hurt rats like any other foe.
-- **Score:** pay more for a tiny rat than a giant, to reward acting early.
-- **Sound:** a squeak that gets deeper with each size.
-- **Level:** a new level 6, between Lunch Break and Baa Baa Boom, which moves the later levels up by one. Call it Say Cheese, or The Big Cheese.
-
-A level needs enough cheese to make one or two giants, but not to feed every rat. With three meals to a giant, five cheeses among four rats might be about right.
-
-### What it needs
-
-- Four sets of artwork. Eight directions with two frames each, as for other foes, makes 64 frames.
-- A collision radius that depends on the size of each rat, not only on its type.
-- A check that a 6 × 6 rat is fair to shoot at. It may need a slightly generous radius.
-
-## Cheese
-
-Cheese is part of the field, not a sprite. Only rats notice it. Everything else walks over it, and shots pass over it.
-
-- It is 16 × 16 pixels, drawn as a yellow wedge with holes.
-- It could lose a bite or two while a rat eats, by swapping the tile.
-- It leaves crumbs, so the player can see where rats have fed.
 
 ## Background tiles
 
@@ -59,7 +16,7 @@ The grass that Mr Cow eats and the cup of tea stay as animated sprites for now, 
 
 ### How it works
 
-- **Tile size:** 16 × 16 pixels, which is quick to draw in the bitplane modes and makes each cheese one tile. The field is 320 × 184, so it is 20 tiles across and 11½ down. Only the top half of the last row shows, so keep cheese out of it.
+- **Tile size:** 16 × 16 pixels, which is quick to draw in the bitplane modes and makes each cheese one tile. The field is 320 × 184, so it is 20 tiles across and 11½ down. Only the top half of the last row shows. Keep cheese out of the outermost tiles, so that a rat has room to grow.
 - **Drawing:** the whole map is painted once on a clean copy of the field. Every mode restores from that, so scenery of any complexity costs nothing extra per frame.
 - **Changing a tile:** just change the map. Each screen buffer notices, updates the clean copy and repaints that square.
 - **Rules:** the game keeps the map, and the drawing code only reads it. Finding the tile beneath a foe will be a quick table lookup.
@@ -113,18 +70,13 @@ The first seven came from an earlier discussion.
 
 1. A rat is dangerous to touch at every size.
 2. Only giants hurt calves, and only if a calf gets in the way.
-3. Three pieces of cheese make a giant, one for each step up in size.
+3. Rats come in three sizes, so two pieces of cheese make a giant.
 4. Tiles start out as scenery and cheese only. None of them affect movement yet.
 5. Grass and tea stay as sprites for now, animation included.
-6. The rat level comes after Lunch Break, before the exploding sheep.
-
-## Open questions
-
-1. Should a giant keep a steady pace, or speed up the longer it lives?
-2. Is the level called Say Cheese or The Big Cheese?
+6. The rat level comes after Lunch Break, before the exploding sheep. It is called The Big Cheese.
+7. A giant keeps a steady pace.
 
 ## Suggested order
 
-1. Add cheese, the rat and a level for them.
-2. Give each level its own scenery.
-3. Try one tile that affects movement, probably mud.
+1. Give each level its own scenery.
+2. Try one tile that affects movement, probably mud.

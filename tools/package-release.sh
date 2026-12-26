@@ -21,6 +21,8 @@ Walk over a laser to equip it. Space cycles through your guns.
 Plasma reaches 112 pixels. The laser pierces foes up to 96 pixels away.
 Touch calves to rescue them. Purple marks show Rustler targets.
 Shoot all enemies and rescue all survivors to finish a level.
+Rats grow each time they finish some cheese. Shoot them while they
+are small.
 Shot sheep explode: keep your distance.
 Shot cans of fizzy pop take off the way you shot them and flatten
 anything in their path, including you.

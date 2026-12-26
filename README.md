@@ -4,13 +4,15 @@ Rescue the wandering calves and shoot every enemy. A dead calf costs you the per
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
 
-Walk over the pink laser in a flashing frame on levels 2, 3, 5 or 9 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
+Walk over the pink laser in a flashing frame on levels 2, 3, 5 or 10 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
 
 In **Off the Lead**, three dogs chase five calves. A gold marker identifies a targeted calf. Get close to scare a dog away, but touching it costs a life. Each dog is worth 150 points. Dogs keep wandering after the last calf is gone, so finish the fight to advance.
 
 In **Snake in the Grass**, watch for a coiled snake and a flashing marker. Step sideways as soon as it coils. The snake strikes through the marked spot even if you move. Shoot it at any time for 200 points. Even a snake eating a calf is deadly to touch.
 
 In **Lunch Break**, touch the bright green tuft for an extra life. Mr Cow spends one second eating and cannot move or fire. If he dies during that second, the grass is gone and he gets no reward. At nine lives he walks straight through. You can finish the level without eating.
+
+In **The Big Cheese**, four small rats scurry about looking for cheese, and each piece they finish makes them a size bigger. The second one makes a giant, which gives up on cheese and heads for Mr Cow. The rats take one, three or six plasma shots and are worth 200, 100 or 50 points, so shoot them early. A rat stands still for about a second to eat, which is the best time. If you shoot it halfway through, the next rat finishes the piece. Every size is deadly to Mr Cow, but only giants hurt calves. Meanwhile, two Rustlers are after the herd.
 
 In **Baa Baa Boom**, four exploding sheep trot towards Mr Cow. Each takes three plasma shots and is worth 150 points, but a dying sheep throws eight pieces of shrapnel up to 48 pixels. Shrapnel kills Mr Cow, calves and other foes, and it sets off other sheep. Shoot from a distance, away from the calves.
 
@@ -30,7 +32,7 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. Grazing plays three crunches and stops on death. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the fences. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. Grazing plays three crunches and stops on death, and a rat eating cheese plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
@@ -107,13 +109,14 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Split Herd | 8.2 ms | 0.6 ms | 22.2 ms | 31.0 ms | 20.0 | 99% |
+| The Big Cheese | 7.8 ms | 1.1 ms | 21.5 ms | 30.3 ms | 19.4 | 99% |
 | Grazing Dead | 11.5 ms | 2.9 ms | 22.4 ms | 36.8 ms | 17.0 | 99% |
 | Wave Rising | 17.1 ms | 3.0 ms | 17.7 ms | 37.8 ms | 17.5 | 99% |
 | Three Is a Herd | 9.8 ms | 1.2 ms | 23.5 ms | 34.4 ms | 17.2 | 99% |
 | Final Iteration | 8.4 ms | 0.6 ms | 17.3 ms | 26.3 ms | 24.3 | 100% |
 | Stress Test | 13.4 ms | 3.9 ms | 30.8 ms | 48.1 ms | 11.7 | 99% |
 
-Final Iteration is about as busy as level 10 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for the first four scenes and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
+Final Iteration is about as busy as level 11 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
 Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 23 to 25 fps on every level with a 50 Hz screen. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
 
@@ -132,7 +135,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all ten levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 293 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all eleven levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 316 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 
