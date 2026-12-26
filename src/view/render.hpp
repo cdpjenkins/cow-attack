@@ -178,6 +178,18 @@ template <int Colours> void Canvas<Colours>::drawZombie(const Foe &foe) {
            foe.pos.pixels());
 }
 
+template <int Colours> void Canvas<Colours>::drawRat(const Foe &foe) {
+    using art = Art<Colours>;
+    // Flicker between the old and new sizes, ending on the new one.
+    const bool before = foe.grown < resizeTicks && foe.grown / 2 % 2 == 0;
+    const bool hurt = foe.hurt < 3;
+    const auto &big = hurt ? art::big_rat_hurt : art::big_rat;
+    const auto &clip = foe.type == FoeType::GiantRat ? (before ? big : hurt ? art::giant_rat_hurt : art::giant_rat)
+                       : foe.type == FoeType::BigRat ? (before ? art::rat : big)
+                                                     : art::rat;
+    sprite(*clip.sample(heading(foe.velocity, 8), foe.gait), foe.pos.pixels());
+}
+
 template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
     using art = Art<Colours>;
     static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
@@ -243,8 +255,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         }
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
-            bool large = f.type == FoeType::Mandelbrot || f.type == FoeType::Triangle;
+            bool large = f.type == FoeType::Mandelbrot || f.type == FoeType::Triangle ||
+                         f.type == FoeType::GiantRat;
             bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
+        }
+        if (isRat(f.type)) {
+            drawRat(f);
+            continue;
         }
         if (f.type == FoeType::Mandelbrot) {
             sprite(*(f.hurt < 2 ? art::mandelbrot_hurt : art::mandelbrot).sample(0, f.gait), p);
@@ -282,8 +299,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
-                           : fullHealth(type) > 1 ? art::boom
-                                                  : art::explosion;
+                           : fullHealth(type) > 1 && !isRat(type) ? art::boom
+                                                                  : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
             sprite(*frame, burst->pos.pixels());
     }
@@ -371,17 +388,19 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                   {72, 67, "LEVEL 3   OFF THE LEAD", Ink::White},
                                   {44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White},
                                   {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
-                                  {72, 68, "LEVEL 6   BAA BAA BOOM", Ink::White},
-                                  {44, 68, "LEVEL 7   SHAKEN NOT STIRRED", Ink::White},
-                                  {16, 68, "LEVEL 8   NIGHT OF THE GRAZING DEAD", Ink::White},
-                                  {60, 68, "LEVEL 9   THREE IS A HERD", Ink::White},
-                                  {56, 68, "LEVEL 10   FINAL ITERATION", Ink::White}};
+                                  {64, 68, "LEVEL 6   THE BIG CHEESE", Ink::White},
+                                  {72, 68, "LEVEL 7   BAA BAA BOOM", Ink::White},
+                                  {44, 68, "LEVEL 8   SHAKEN NOT STIRRED", Ink::White},
+                                  {16, 68, "LEVEL 9   NIGHT OF THE GRAZING DEAD", Ink::White},
+                                  {60, 68, "LEVEL 10   THREE IS A HERD", Ink::White},
+                                  {56, 68, "LEVEL 11   FINAL ITERATION", Ink::White}};
         constexpr Line hints[] = {
             {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
             {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
             {82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold},
             {78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold},
             {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
+            {72, 124, "SHOOT RATS EARLY   CHEESE MAKES THEM GROW", Ink::Gold},
             {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
             {74, 124, "SHOOT A CAN TO LAUNCH IT   THEN STAND CLEAR", Ink::Gold},
             {74, 124, "ZOMBIES TAKE TWO SHOTS   SAVE CALVES EARLY", Ink::Gold},

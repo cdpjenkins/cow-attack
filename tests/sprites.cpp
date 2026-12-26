@@ -76,7 +76,7 @@ static void checkStatus() {
             break;
         }
         if (n % 100 == 0)
-            game.level = std::rand() % 10;
+            game.level = std::rand() % Game::levelCount();
         canvas[0].render(game);
         canvas[1].init(screen[1]);
         canvas[1].render(game);

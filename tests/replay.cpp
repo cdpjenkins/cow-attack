@@ -35,8 +35,8 @@ static bool worthLaunching(const Game &game, const Foe &can) {
 // Against the slow foes of the later levels, compare where each move leads and
 // stay out of reach. Hold fire until shrapnel cannot reach Mr Cow.
 static void keepClear(const Game &game, Input &in) {
-    // Zombies do not explode, so slip between them.
-    const int reach = game.level == 7 ? 40 : 76;
+    // Rats and zombies do not explode, so slip between them.
+    const int reach = game.level == 5 || game.level == 8 ? 40 : 76;
     constexpr int steps = 12, stride = 3 * scale;
     auto after = [&](int dx, int dy) {
         Point p = game.player + Point{dx * steps * stride, dy * steps * stride};
@@ -112,7 +112,7 @@ static Input steer(const Game &game) {
                     p.y += f.velocity.y * 8 / scale;
                 }
                 // Lead the Rustlers crossing the field among the cans.
-                if (game.level == 6 && f.type == FoeType::Rustler) {
+                if (game.level == 7 && f.type == FoeType::Rustler) {
                     int ticks = 0;
                     while (ticks * ticks * 64 < distance)
                         ++ticks;
@@ -152,7 +152,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 28350)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 26000)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

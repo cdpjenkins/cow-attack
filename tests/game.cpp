@@ -636,7 +636,7 @@ static void checkZombies() {
     // Waves come up clear of Mr Cow and the calves until the ground is empty.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         g = Game(seed);
-        g.level = 7;
+        g.level = 8;
         g.load();
         CHECK(g.buried == 30 && g.enemies() == 31);
         g.tick({.enter = true});
@@ -681,7 +681,7 @@ static void checkZombies() {
     CHECK(g.phase == Phase::Playing && g.enemies() == 1);
     // Dying puts them all back.
     g = Game(3);
-    g.level = 7;
+    g.level = 8;
     g.load();
     g.tick({.enter = true});
     g.tick({});
@@ -825,6 +825,32 @@ static void checkRats() {
     CHECK(g.lives == 2 && !g.cheeseCount);
     for (Tile tile : g.field.tiles)
         CHECK(!edible(tile));
+
+    // The Big Cheese: left alone, the rats always eat everything and at least one
+    // becomes a giant. Losing a life brings back the cheese.
+    for (uint32_t seed = 1; seed <= 40; ++seed) {
+        g = Game(seed);
+        g.level = 5;
+        g.load();
+        CHECK(count(g, FoeType::Rat) == 4 && count(g, FoeType::Rustler) == 2);
+        CHECK(g.cheeseCount == 5 && g.exposed() == 4 && g.enemies() == 6);
+        g.tick({.enter = true});
+        for (int i = 0; i < 90 * hz; ++i) {
+            g.safe = safeTicks;
+            g.tick({});
+        }
+        int left = 0;
+        for (int i = 0; i < 5; ++i)
+            left += edible(tileOf(g, i));
+        const int giants = count(g, FoeType::GiantRat);
+        CHECK(!left && (giants == 1 || giants == 2));
+        g.safe = 0;
+        g.foes[0] = {g.player, {}, FoeType::Rat, true};
+        g.tick({});
+        CHECK(g.phase == Phase::Ready && count(g, FoeType::Rat) == 4);
+        for (int i = 0; i < 5; ++i)
+            CHECK(tileOf(g, i) == Tile::Cheese);
+    }
 }
 static void checkTriangles() {
     // It only ever goes towards one of its corners, and gets to Mr Cow in the end.
@@ -949,7 +975,7 @@ static void checkTriangles() {
 
 static void checkHerdOfThree() {
     Game g;
-    g.level = 8;
+    g.level = 9;
     g.load();
     CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
     CHECK(g.pickup.weapon == Weapon::Laser);
@@ -1135,7 +1161,7 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 6 && g.level != 8));
+        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

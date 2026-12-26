@@ -11,7 +11,7 @@ struct Workload {
     int level;
     Game game{};
 
-    // The variant is a rarer moment in levels 8 and 10.
+    // The variant is a rarer moment in levels 9 and 11.
     Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
@@ -23,7 +23,17 @@ struct Workload {
         case 2:
             shots = maxShots;
             break;
-        case 8:
+        case 6:
+            // Two giants on the loose, with the other rats eating
+            for (int i = 0; i < 4; ++i) {
+                const Cheese &cheese = game.cheeses[i];
+                game.foes[i].pos = cheese.pos + at(0, i < 2 ? 30 : 9);
+                game.foes[i].type = i < 2 ? FoeType::GiantRat : FoeType::BigRat;
+                game.foes[i].health = 2;
+                game.foes[i].rat.cheese = i < 2 ? -1 : i;
+            }
+            break;
+        case 9:
             game.tea = teaTicks;
             // A full crowd with a few bitten calves
             for (int i = 1; i <= maxCrowd + 3; ++i) {
@@ -38,7 +48,7 @@ struct Workload {
                     game.foes[i].alive = false;
             }
             break;
-        case 9:
+        case 10:
             game.tea = teaTicks;
             // Every shard of both triangles, with a few choosing a direction. In real
             // play more than three hardly ever choose at once.
@@ -46,7 +56,7 @@ struct Workload {
                 place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard, at(1, 0),
                       i % 6 ? 7 + i : 0);
             break;
-        case 10:
+        case 11:
             // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             shots = 3;
@@ -79,9 +89,9 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     FILE *file = fopen("TIMES.TXT", "w");
     if (!file)
         return;
-    static Workload workloads[] = {{"Split Herd", 2}, {"Grazing Dead", 8}, {"Wave Rising", 8, true},
-                                   {"Three Is a Herd", 9}, {"Final Iteration", 10},
-                                   {"Stress Test", 10, true}};
+    static Workload workloads[] = {{"Split Herd", 2}, {"The Big Cheese", 6}, {"Grazing Dead", 9},
+                                   {"Wave Rising", 9, true}, {"Three Is a Herd", 10},
+                                   {"Final Iteration", 11}, {"Stress Test", 11, true}};
     static Game game;
     const Input input;
     // Painting the field for the first time is slow, so get it out of the way.

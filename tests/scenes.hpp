@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 54 scenes covering every level, effect and weapon.
+// Show 60 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -68,7 +68,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.cycle = true});
     record(g);
     // Tea, strong shots, a wounded sheep and two explosions
-    g.level = 5;
+    g.level = 6;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 9;
+    g.level = 10;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 9;
+    g.level = 10;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -128,7 +128,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({.dx = -1});
     record(g);
     // A can rolls, rattles, takes off through a Rustler and is left crushed
-    g.level = 6;
+    g.level = 7;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -140,7 +140,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Zombies rise, close in, stagger, splatter and turn a calf
-    g.level = 7;
+    g.level = 8;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -163,7 +163,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Two triangles glide in, flash when hit and fall apart down to shards
-    g.level = 8;
+    g.level = 9;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -193,5 +193,32 @@ template <typename Record> void showScenes(Record record) {
         if (i == 30 || i == 63)
             record(g);
     }
+    // Rats of every size, one of them eating, then a giant hurt and blown up
+    g.level = 5;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    g.foes[0].pos = g.cheeses[0].pos + at(-9, 0);
+    g.foes[1].type = FoeType::BigRat;
+    g.foes[1].health = 3;
+    g.foes[1].pos = g.cheeses[3].pos + at(10, 0);
+    for (int i = 1; i <= 34; ++i) {
+        g.tick({});
+        if (i == 14 || i == 27 || i == 34)
+            record(g);
+    }
+    for (auto &f : g.foes)
+        if (f.alive && f.type == FoeType::GiantRat) {
+            g.shots[0] = {f.pos, at(1, 0), true};
+            g.tick({});
+            record(g);
+            f.health = 1;
+            g.shots[0] = {f.pos, at(1, 0), true};
+            for (int i = 0; i < 4; ++i)
+                g.tick({});
+            record(g);
+            break;
+        }
 }
 } // namespace cow
