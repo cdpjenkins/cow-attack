@@ -84,6 +84,10 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                                    {"Stress Test", 10, true}};
     static Game game;
     const Input input;
+    // Painting the field for the first time is slow, so get it out of the way.
+    game = workloads[0].game;
+    front.render(game);
+    back.render(game);
     // Hundredths of a millisecond per repeat. The clock counts 5 ms.
     auto cost = [&](auto work) {
         Vsync();
@@ -187,6 +191,18 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     game.beam = {game.player, game.player + at(60, 60), beamTicks};
     const int fired = cost([&] { back.render(game); }) - same;
     fprintf(file, "Firing the laser adds %d.%02d ms\n", fired / 100, fired % 100);
+    // Every tile, as a level with different scenery would. Usually none change.
+    game.beam = {};
+    const int changed = cost([&] {
+        for (Tile &tile : game.field.tiles)
+            tile = tile == Tile::Grass ? Tile::LastTuft : Tile::Grass;
+        back.render(game);
+    });
+    fprintf(file, "Changing every tile adds %d.%02d ms\n", (changed - same) / 100,
+            (changed - same) % 100);
+    const int compared = cost([&] { back.lay(game.field); });
+    fprintf(file, "Finding that no tile has changed takes %d.%02d ms\n", compared / 100,
+            compared % 100);
     fclose(file);
 }
 } // namespace cow

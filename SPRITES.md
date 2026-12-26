@@ -13,6 +13,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
+| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
@@ -72,11 +73,15 @@ Use Hatari as the Falcon reference environment. At each stage measure the full 1
 
 Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour modes, and those in `assets/sprites/16/` for the 16-colour mode. Export the first set as non-interlaced 8-bit RGBA. Each entry in `manifest.json` gives the cell size, origin and named clips. Clip values are [first column, frame count, ticks per frame, loop]. Direction entries are zero-based source rows. A negative entry mirrors row `-entry - 1`. Omitted direction lists use all rows in order. Anchors default to the origin, or specify one [x,y] pair per row or a list of pairs per frame in each row. The build generates an atlas header for each colour depth with Python 3 and no external modules. The small rectangular fixture is for tests.
 
+### Background tiles
+
+`tiles.png` is one row of 16 × 16 tiles without transparency, in the same order as `Tile` in `src/game/game.hpp`. It is not in the manifest. The field is 20 tiles across and 11½ down, so only the top half of the last row shows. Each level gives the game a map of tile numbers. The renderer paints them on a clean copy of the field, then draws the line around the edge on top. Each screen buffer remembers which tiles it shows and repaints only those that change.
+
 ### Colour modes
 
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
-- **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the pasture.
+- **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the line around the field. Pasture and Blade must match the plain grass and the tufts in `tiles.png`.
 - **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 78 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
@@ -231,6 +236,23 @@ Restoring 20 areas of 14 × 14 pixels took 4.65 ms with one general loop and 2.1
 - Marking 16-pixel groups, as the bitplane modes do. A 14-pixel zombie nearly always straddles two, so Grazing Dead took 6.35 ms and Wave Rising 7.90 ms.
 - Unrolling the copies for rows with tufts of grass, which took 6.45 ms on Grazing Dead. The larger loop probably no longer fits the 68030's 256-byte instruction cache.
 - Filling straight over the tufts and drawing them again on top, which took 5.40 ms on Grazing Dead and 7.25 ms on Final Iteration.
+
+#### Copying the field instead
+
+COW.PRG now keeps a clean copy of the field, as the other modes do, and always copies from it. It takes 125 KB but lets the field contain anything. Copying a large area takes about 55% longer than filling it with one colour. Most areas are small, though, and working out what to fill cost more than it saved. Restore times are milliseconds per frame with VGA.
+
+| Scene | Fills and tufts | Clean copy | Clean copy with tiles |
+| --- | ---: | ---: | ---: |
+| Split Herd | 2.90 | 2.20 | 2.30 |
+| Grazing Dead | 3.80 | 3.45 | 3.55 |
+| Wave Rising | 3.45 | 3.25 | 3.30 |
+| Three Is a Herd | 3.10 | 3.00 | 3.00 |
+| Final Iteration | 3.20 | 3.15 | 3.10 |
+| Stress Test | 5.70 | 4.90 | 4.75 |
+
+The last column includes 0.10 ms to check whether any tiles have changed. Changing every tile takes about 88 ms per buffer, against 56 ms in COW256.PRG and 38 ms in COW16.PRG. Filling plain areas and copying only the rest was slower everywhere, at 4.50 ms on Split Herd.
+
+Hatari gives VGA and RGB nearly the same times, so it may not count the memory that the video chip uses. A real Falcon could be slower.
 
 #### Drawing bitplane sprites
 

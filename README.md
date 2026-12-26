@@ -106,12 +106,12 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.3 ms | 0.6 ms | 21.6 ms | 30.4 ms | 18.7 | 99% |
-| Grazing Dead | 11.5 ms | 2.9 ms | 21.8 ms | 36.2 ms | 16.6 | 99% |
-| Wave Rising | 17.2 ms | 3.0 ms | 17.2 ms | 37.3 ms | 16.4 | 99% |
-| Three Is a Herd | 9.9 ms | 1.2 ms | 22.9 ms | 33.9 ms | 16.9 | 99% |
-| Final Iteration | 8.6 ms | 0.6 ms | 16.7 ms | 25.9 ms | 24.0 | 99% |
-| Stress Test | 13.6 ms | 4.0 ms | 30.2 ms | 47.7 ms | 11.3 | 99% |
+| Split Herd | 8.2 ms | 0.6 ms | 22.2 ms | 31.0 ms | 20.0 | 99% |
+| Grazing Dead | 11.5 ms | 2.9 ms | 22.4 ms | 36.8 ms | 17.0 | 99% |
+| Wave Rising | 17.1 ms | 3.0 ms | 17.7 ms | 37.8 ms | 17.5 | 99% |
+| Three Is a Herd | 9.8 ms | 1.2 ms | 23.5 ms | 34.4 ms | 17.2 | 99% |
+| Final Iteration | 8.4 ms | 0.6 ms | 17.3 ms | 26.3 ms | 24.3 | 100% |
+| Stress Test | 13.4 ms | 3.9 ms | 30.8 ms | 48.1 ms | 11.7 | 99% |
 
 Final Iteration is about as busy as level 10 gets in real play. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for the first four scenes and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
@@ -119,6 +119,7 @@ Real play is smoother than these scenes, which the profiler resets before every 
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame. The status bar only redraws the digits that change, as drawing it all takes about 80 ms. The laser beam has its own routine that writes straight to the screen, because drawing it as a box for each pixel took up to 55 ms.
+- **Field:** checking each frame for changed tiles takes 0.55 ms. Changing them all takes about 180 ms on each of the two screen buffers, which only matters if a level has different scenery from the one before.
 - **Sound:** [the mixer](src/audio/mix.hpp) adds up to four voices at once. A few lines of assembly use the CPU's overflow flag to limit the result, because the compiler works it out the long way.
 
 ## Packaging every build

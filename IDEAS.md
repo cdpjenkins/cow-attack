@@ -1,6 +1,6 @@
 # Ideas
 
-Nothing here is built yet. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
+The tile map is built, with nothing but grass on it so far. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
 
 - [Rat](#rat)
 - [Cheese](#cheese)
@@ -53,22 +53,21 @@ Cheese is part of the field, not a sprite. Only rats notice it. Everything else 
 
 ## Background tiles
 
-Today the field is one repeating pattern of grass tufts, the same on every level. A tile map would let each level look different. It also suits cheese well, which stays still, sits beneath everything and changes only when eaten.
+The field is a map of tiles, for now the same grass on every level. It can let each level look different. It also suits cheese well, which stays still, sits beneath everything and changes only when eaten.
 
 The grass that Mr Cow eats and the cup of tea stay as animated sprites for now, to keep this change simple. They could become tiles later.
 
-### How it could work
+### How it works
 
-- **Tile size:** 8 × 8 pixels. The field is 320 × 184, which is exactly 40 × 23 tiles. With 16 × 16 tiles, half a row would be left over. A cheese would cover 2 × 2 tiles.
-- **Drawing:** paint the whole map once when a level loads. The bitplane modes already keep a clean copy of the field to restore from, so scenery of any complexity would cost them nothing extra per frame.
-- **Changing a tile:** update the clean copy, then repaint that square on both screen buffers.
-- **Rules:** the game keeps the map, and the drawing code only reads it. Finding the tile beneath a foe is a quick table lookup.
-- **Level data:** list the special tiles by hand and scatter plain scenery from a fixed seed. That avoids typing in 920 tiles for each level.
+- **Tile size:** 16 × 16 pixels, which is quick to draw in the bitplane modes and makes each cheese one tile. The field is 320 × 184, so it is 20 tiles across and 11½ down. Only the top half of the last row shows, so keep cheese out of it.
+- **Drawing:** the whole map is painted once on a clean copy of the field. Every mode restores from that, so scenery of any complexity costs nothing extra per frame.
+- **Changing a tile:** just change the map. Each screen buffer notices, updates the clean copy and repaints that square.
+- **Rules:** the game keeps the map, and the drawing code only reads it. Finding the tile beneath a foe will be a quick table lookup.
+- **Level data:** list the special tiles by hand and scatter plain scenery from a fixed seed, as the grass is now. That avoids typing in 240 tiles for each level.
 
 ### Things to watch
 
-- **True colour on the Falcon** has no clean copy of the field. It relies on most rows being a single colour, which makes restoring them quick. Tiles would need a 128 KB copy and probably a slower restore. This is the main technical risk, so measure it first.
-- **Loading time:** painting a new field on an 8 MHz STE could cause a visible pause between levels.
+- **Loading time:** painting a completely new field takes an 8 MHz STE about 0.36 seconds, over two frames. A Falcon takes up to 0.18 seconds.
 - **Visibility:** shots, tiny rats, markers, grass and tea must stand out. Keep scenery low in contrast, and save bright colours for things that matter.
 - **Colours:** the STE and the Falcon's 16-colour mode share one palette between the scenery and all the sprites.
 
@@ -126,8 +125,6 @@ The first seven came from an earlier discussion.
 
 ## Suggested order
 
-1. Try a tile map in true colour on the Falcon and time it, as that is the main risk.
-2. Add the tile map to every version, drawing the field exactly as it looks now.
-3. Add cheese, the rat and a level for them.
-4. Give each level its own scenery.
-5. Try one tile that affects movement, probably mud.
+1. Add cheese, the rat and a level for them.
+2. Give each level its own scenery.
+3. Try one tile that affects movement, probably mud.
