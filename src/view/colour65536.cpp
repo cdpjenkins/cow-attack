@@ -5,30 +5,18 @@
 namespace cow {
 static uint16_t value(Ink ink) { return Art<65536>::inks[int(ink)]; }
 
-// The grass repeats every 21 rows. Its four rows with tufts in them start at one
-// of five places, so keep a copy of each. Other rows are a single colour.
-constexpr int tuftRows = 4, tuftShifts = 5, tuftGap = 21, firstTuft = 24;
-static uint16_t tufts[tuftShifts][tuftRows][width];
-static struct {
-    const uint16_t *pattern; // Null for a single colour
-    uint16_t colour;
-    int16_t end; // The first row below that differs
-} backdrop[screenHeight];
+// The empty field, copied back wherever the last frame drew something.
+static uint16_t backdrop[Surface<65536>::words];
 
 void Surface<65536>::init(uint16_t *buffer) {
     pixels = buffer;
-    for (int shift = 0; shift < tuftShifts; ++shift)
-        for (int row = 0; row < tuftRows; ++row)
+    static bool painted = false;
+    if (!painted) {
+        painted = true;
+        uint16_t *out = backdrop;
+        for (int y = 0; y < screenHeight; ++y)
             for (int x = 0; x < width; ++x)
-                tufts[shift][row][x] = value(pastureAt(x, firstTuft + shift * tuftGap + row));
-    for (int y = screenHeight - 1; y >= 0; --y) {
-        const int row = (y - firstTuft) % tuftGap;
-        const bool tufted = y >= firstTuft && row < tuftRows && y < screenHeight - 1;
-        backdrop[y] = {tufted ? tufts[(y - firstTuft) / tuftGap % tuftShifts][row] : nullptr,
-                       value(pastureAt(1, y)), int16_t(y + 1)};
-        if (!tufted && y < screenHeight - 1 && !backdrop[y + 1].pattern &&
-            backdrop[y + 1].colour == backdrop[y].colour)
-            backdrop[y].end = backdrop[y + 1].end;
+                *out++ = value(pastureAt(x, y));
     }
     areas[0] = {0, width, 0, screenHeight};
     areaCount = 1;
@@ -105,52 +93,35 @@ void Surface<65536>::beam(Line line, Ink core, Ink halo, bool glowing) {
     } while (line.step());
 }
 
-// Fill a column of the given number of pixel pairs across. Most areas are only
+// Copy a column of the given number of pixel pairs across. Most areas are only
 // a few pairs wide, so the Falcon spends longer on each row's bookkeeping than on
 // its pixels. A loop for each width leaves almost none.
 template <int... Pairs>
-static void fillColumn(Pair *to, int rows, uint32_t both, std::integer_sequence<int, Pairs...>) {
-    for (; rows; --rows, to += width / 2)
-        ((to[Pairs] = both), ...);
+static void copyColumn(Pair *to, const Pair *from, int rows, std::integer_sequence<int, Pairs...>) {
+    for (; rows; --rows, to += width / 2, from += width / 2)
+        ((to[Pairs] = from[Pairs]), ...);
 }
-template <int Pairs> static void column(Pair *to, int rows, uint32_t both) {
-    fillColumn(to, rows, both, std::make_integer_sequence<int, Pairs>());
+template <int Pairs> static void column(Pair *to, const Pair *from, int rows) {
+    copyColumn(to, from, rows, std::make_integer_sequence<int, Pairs>());
 }
 constexpr int widest = 16;
 template <int... Less>
-static void fill(Pair *to, int pairs, int rows, uint32_t both, std::integer_sequence<int, Less...>) {
-    static constexpr void (*columns[])(Pair *, int, uint32_t) = {column<Less + 1>...};
-    for (; pairs > widest; pairs -= widest, to += widest)
-        columns[widest - 1](to, rows, both);
-    columns[pairs - 1](to, rows, both);
+static void copy(Pair *to, const Pair *from, int pairs, int rows,
+                 std::integer_sequence<int, Less...>) {
+    static constexpr void (*columns[])(Pair *, const Pair *, int) = {column<Less + 1>...};
+    for (; pairs > widest; pairs -= widest, to += widest, from += widest)
+        columns[widest - 1](to, from, rows);
+    columns[pairs - 1](to, from, rows);
 }
 void Surface<65536>::restore() {
-    const uint16_t light = value(Ink::Blade);
     for (int i = 0; i < areaCount; ++i) {
         const Area &area = areas[i];
         // Widen it to whole pairs.
         const int first = area.left >> 1, pairs = ((area.right + 1) >> 1) - first;
-        auto to = reinterpret_cast<Pair *>(pixels + area.top * width) + first;
-        for (int y = area.top, next; y < area.bottom; to += (next - y) * (width / 2), y = next) {
-            const auto &band = backdrop[y];
-            next = least(band.end, area.bottom);
-            if (band.pattern) {
-                auto from = reinterpret_cast<const Pair *>(band.pattern) + first;
-                for (int n = 0; n < pairs; ++n)
-                    to[n] = from[n];
-            } else {
-                fill(to, pairs, next - y, uint32_t(band.colour) << 16 | band.colour,
-                     std::make_integer_sequence<int, widest>());
-            }
-        }
-        // The light edges of the pasture
-        const int top = most(area.top, hud + 1), bottom = least(area.bottom, screenHeight - 1);
-        if (!first)
-            for (int y = top; y < bottom; ++y)
-                pixels[y * width] = light;
-        if (area.right >= width - 1)
-            for (int y = top; y < bottom; ++y)
-                pixels[y * width + width - 1] = light;
+        const int start = area.top * width;
+        copy(reinterpret_cast<Pair *>(pixels + start) + first,
+             reinterpret_cast<const Pair *>(backdrop + start) + first, pairs,
+             area.bottom - area.top, std::make_integer_sequence<int, widest>());
     }
     areaCount = 0;
 }
