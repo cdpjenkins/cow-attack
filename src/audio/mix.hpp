@@ -103,6 +103,8 @@ template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
     start(Earth, earth);
     start(Crack, crack);
     start(Chime, chime);
+    start(Squeak, squeak);
+    start(Squeal, squeal);
 }
 
 template <typename T> void BasicMixer<T>::render(T *out, int frames, bool stereo) {

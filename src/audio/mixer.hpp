@@ -8,7 +8,7 @@ enum Sound : unsigned {
     ExtraLife = 4096, Perfect = 8192, LaserPulse = 16384, Wound = 32768, Slurp = 65536, Bang = 131072,
     Grow = 262144, Shrink = 524288, Rattle = 1048576, Fizz = 2097152, Clank = 4194304,
     Groan = 8388608, Squelch = 16777216, Earth = 33554432,
-    Crack = 67108864, Chime = 134217728
+    Crack = 67108864, Chime = 134217728, Squeak = 268435456, Squeal = 536870912
 };
 // The STE plays 8-bit samples at about half the Falcon's rate.
 constexpr int sampleRate = 24585, steSampleRate = 12517;
@@ -18,7 +18,7 @@ template <typename T> class BasicMixer {
         const T *next{};
         int remaining{};
     };
-    Voice voices[28]{};
+    Voice voices[30]{};
 
   public:
     using Sample = T;

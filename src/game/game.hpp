@@ -16,7 +16,10 @@ constexpr Point at(int x, int y) { return {x * scale, y * scale}; }
 // assets/sprites/tiles.png has a picture of each, in the same order.
 constexpr int tileSize = 16, tileColumns = width / tileSize;
 constexpr int tileRows = (height + tileSize - 1) / tileSize, tileCount = tileColumns * tileRows;
-enum class Tile : uint8_t { Grass, LastTuft = 5, Count }; // Plain, then several kinds of tuft
+enum class Tile : uint8_t {
+    Grass, LastTuft = 5, // Plain, then several kinds of tuft
+    Cheese, BittenCheese, LastBite, Crumbs, Count
+};
 struct Field {
     alignas(4) Tile tiles[tileCount]; // Row by row
 };

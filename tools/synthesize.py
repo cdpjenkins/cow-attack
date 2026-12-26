@@ -1,5 +1,5 @@
 """Regenerate the synthesized arcade WAV masters with Python 3."""
-from math import exp, sin, tanh, tau
+from math import exp, pi, sin, tanh, tau
 from pathlib import Path
 from random import Random
 import struct
@@ -242,6 +242,21 @@ def chime(t, noise):
     return glass(t, 2093) + .35 * noise * exp(-220 * t)
 
 
+def squeak(pitches, length, growl=0):
+    # Short chirps that jump up and then slide down.
+    def render(t, noise):
+        value = 0
+        for i, pitch in enumerate(pitches):
+            age = t - i * length
+            if 0 <= age < length:
+                tone = sweep(age, pitch * .7, pitch * .5, length / 4)
+                buzz = sin(tone) + .45 * sin(2 * tone) + .25 * sin(3 * tone)
+                rough = 1 - growl * (.5 + .5 * sin(tau * 41 * t))
+                value += (buzz * rough + .12 * noise) * sin(pi * age / length) ** .6
+        return value
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -284,5 +299,7 @@ if __name__ == '__main__':
     save('earth', .7, earth())
     save('crack', .42, crack)
     save('chime', .34, chime)
+    save('squeak', .27, squeak([1500, 1750, 1350], .09))
+    save('squeal', .54, squeak([640, 520], .27, .6))
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

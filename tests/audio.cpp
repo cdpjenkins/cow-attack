@@ -8,7 +8,7 @@ using namespace cow;
 template <typename Mixer> int checkClips(bool stereo) {
     using Sample = typename Mixer::Sample;
     constexpr int rate = Mixer::rate;
-    for (unsigned cue = Moo; cue <= Chime; cue *= 2) {
+    for (unsigned cue = Moo; cue <= Squeal; cue *= 2) {
         Mixer mixer;
         mixer.trigger(cue);
         int last = 0;

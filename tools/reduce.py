@@ -23,6 +23,7 @@ COMMON = {
 }
 POP = {0x1107: 0, 0x428e: 7, 0x8d17: 7, 0xd8aa: 11, 0xfb12: 12}  # Cans of fizzy pop
 ZOMBIE = {0x95c6: 15, 0xbeca: 9, 0x63e5: 3, 0x3aa4: 3, 0x428e: 7, 0x8d17: 8, 0xd8aa: 11}
+RAT = {0xc679: 8, 0x5aeb: 1, 0xfc12: 12, 0xfcba: 12, 0xffde: 8}
 GLASS = {0x110b: 1, 0x3b98: 7, 0x3ebe: 14, 0xd8eb: 11, 0xfa2d: 11, 0xfcba: 12}
 SHEETS = {
     'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'crosshair.png': {0xffde: 8},
@@ -46,6 +47,7 @@ SHEETS = {
     'triangle.png': GLASS, 'fragment.png': GLASS, 'shard.png': GLASS, 'shatter.png': GLASS,
     'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
+    'rat.png': RAT, 'rat_big.png': RAT, 'rat_giant.png': RAT,
     'tiles.png': {0x126b: 2, 0x1acb: 3},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
 }

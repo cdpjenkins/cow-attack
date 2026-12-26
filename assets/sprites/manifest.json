@@ -160,6 +160,24 @@
     "origin": [3, 3],
     "clips": {"foam": [0, 3, 1, false]}
   },
+  "rat.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"rat": [0, 2, 4, true]}
+  },
+  "rat_big.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"big_rat": [0, 2, 4, true], "big_rat_hurt": [2, 1, 1, true]}
+  },
+  "rat_giant.png": {
+    "size": [24, 24],
+    "origin": [12, 12],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"giant_rat": [0, 2, 4, true], "giant_rat_hurt": [2, 1, 1, true]}
+  },
   "zombie.png": {
     "size": [14, 14],
     "origin": [7, 7],

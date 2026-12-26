@@ -41,6 +41,8 @@ CLIPS = {
     'earth': ('earth', 0, .7, 1, 9500),
     'crack': ('crack', 0, .42, 1, 11000),
     'chime': ('chime', 0, .34, 1, 7600),
+    'squeak': ('squeak', 0, .27, 1, 8500),
+    'squeal': ('squeal', 0, .54, 1, 11500),
     'hiss': ('hiss', .73, 1.21, 1, 17000),
 }
 
