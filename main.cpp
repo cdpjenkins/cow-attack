@@ -37,8 +37,10 @@ template <int Colours> static int play(SDL_Renderer *renderer, bool smoke, int s
             if (event.type == SDL_EVENT_QUIT)
                 return 0;
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+#ifndef __EMSCRIPTEN__ // Quitting would leave a dead canvas on the page.
                 if (event.key.key == SDLK_ESCAPE)
                     return 0;
+#endif
                 if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
                     in.enter = true;
                 if (event.key.key == SDLK_SPACE)

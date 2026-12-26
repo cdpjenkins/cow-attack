@@ -6,6 +6,11 @@ namespace cow {
 class DesktopAudio {
     SDL_AudioStream *stream = nullptr;
     Mixer mixer;
+#ifdef __EMSCRIPTEN__
+    static constexpr int queueMs = 120; // Browser timers are less regular.
+#else
+    static constexpr int queueMs = 60;
+#endif
 
   public:
     DesktopAudio() {
@@ -29,8 +34,8 @@ class DesktopAudio {
         if (!stream)
             return;
         mixer.trigger(cues);
-        // Top up to 60 ms. Catch-up ticks must not accumulate queued silence.
-        int16_t samples[sampleRate * 60 / 1000];
+        // Top up the queue. Catch-up ticks must not accumulate queued silence.
+        int16_t samples[sampleRate * queueMs / 1000];
         int queued = SDL_GetAudioStreamQueued(stream);
         if (queued >= 0 && queued < int(sizeof samples)) {
             int frames = (sizeof samples - queued) / sizeof *samples;
