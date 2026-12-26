@@ -69,6 +69,22 @@ class ConverterTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '32 by 32'):
             sprites.encode_end_masks(2, 'tall', {'size': [8, 33]}, [], out)
 
+    def test_tiles(self):
+        size = sprites.TILE
+        left, right = [[1] * size] * size, [[0] * (size - 1) + [2]] * size
+        sheet = [a + b for a, b in zip(left, right)]
+        tiles = sprites.cut_tiles('two', sheet)
+        self.assertEqual(tiles, [left, right])
+        self.assertEqual(sprites.encode_tiles(65536, tiles), sum(left + right, []))
+        self.assertEqual(sprites.encode_tiles(16, tiles),
+                         [0xffff, 0, 0, 0] * size + [0, 1, 0, 0] * size)
+        self.assertEqual(sprites.encode_tiles(256, tiles)[:9], [0xffff] + [0] * 7 + [0xffff])
+        for bad in [sheet[1:], [row[1:] for row in sheet]]:
+            with self.assertRaisesRegex(ValueError, 'one row'):
+                sprites.cut_tiles('bad', bad)
+        with self.assertRaisesRegex(ValueError, 'transparent'):
+            sprites.cut_tiles('hole', [[None] + row[1:] for row in sheet])
+
     def test_trims_empty_rows(self):
         empty, dot = [None, None], [1, None]
         self.assertEqual(sprites.trim([empty, empty, dot, empty], [0, 3, 1, 2]),
@@ -83,7 +99,7 @@ class ConverterTest(unittest.TestCase):
         palette, inks = sprites.read_palette(folder / '16' / 'palette.json')
         self.assertEqual(list(inks), list(json.loads((folder / 'inks.json').read_text())))
         # Every sheet must stay compatible with the shared manifest.
-        for name in json.loads((folder / 'manifest.json').read_text()):
+        for name in [*json.loads((folder / 'manifest.json').read_text()), sprites.TILES]:
             full = sprites.read_png(folder / name)
             small = sprites.read_indexed(folder / '16' / name, palette)
             self.assertEqual((len(full), len(full[0])), (len(small), len(small[0])), name)

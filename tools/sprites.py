@@ -7,6 +7,9 @@ import struct
 import sys
 import zlib
 
+TILES = 'tiles.png'
+TILE = 16  # Pixels along each side
+
 
 def rgb565(r, g, b):
     return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
@@ -234,6 +237,24 @@ def encode_end_masks(planes, name, spec, frames, out):
     return entries, len(words)*2
 
 
+def cut_tiles(path, pixels):
+    """Split one row of square tiles, which cover the field and so have no gaps."""
+    if len(pixels) != TILE or len(pixels[0]) % TILE:
+        raise ValueError(f'{path}: expected one row of {TILE} by {TILE} tiles')
+    if any(c is None for row in pixels for c in row):
+        raise ValueError(f'{path}: tiles cannot be transparent')
+    return [[row[left:left+TILE] for row in pixels] for left in range(0, len(pixels[0]), TILE)]
+
+
+def encode_tiles(depth, tiles):
+    """Store each tile row by row, in the same format as the screen."""
+    if depth == 65536:
+        return [c for tile in tiles for row in tile for c in row]
+    planes = {16: 4, 256: 8}[depth]
+    return [sum(0x8000 >> x for x, c in enumerate(row) if c >> p & 1)
+            for tile in tiles for row in tile for p in range(planes)]
+
+
 def exact_palette(sheets, inks):
     """Give every RGB565 colour in the game an index. Black comes first for the border."""
     used = {c for sheet in sheets for row in sheet for c in row if c is not None}
@@ -258,10 +279,10 @@ def compile_atlas(depth, folder, target, end_masks=False):
     if depth == 16:
         rgb, indices = read_palette(folder / '16/palette.json')
         inks = {name: indices[name] for name in names}
-        sheets = {name: read_indexed(folder / '16' / name, rgb) for name in manifest}
+        sheets = {name: read_indexed(folder / '16' / name, rgb) for name in [*manifest, TILES]}
         encode = partial(encode_end_masks if end_masks else encode_planes, 4)
     else:
-        sheets = {name: read_png(folder / name) for name in manifest}
+        sheets = {name: read_png(folder / name) for name in [*manifest, TILES]}
         encode = encode_runs
     if depth == 256:
         encode = partial(encode_planes, 8)
@@ -276,6 +297,8 @@ def compile_atlas(depth, folder, target, end_masks=False):
         tables = [f'    static constexpr uint32_t palette[{depth}] = {{'
                   + ','.join(map(hex, rgb)) + '};']
     data, clips, total = [], [], 0
+    tiles = cut_tiles(TILES, sheets[TILES])
+    ground = encode_tiles(depth, tiles)
     for filename, spec in manifest.items():
         for name, directions, clip, frames in cut_clips(filename, spec, sheets[filename]):
             entries, size = encode(name, spec, frames, data)
@@ -288,11 +311,13 @@ def compile_atlas(depth, folder, target, end_masks=False):
            'namespace cow {']
     # The C++ enum and inks.json must agree on names and order.
     out += [f'static_assert(int(Ink::{name}) == {i});' for i, name in enumerate(inks)]
-    out += [f'static_assert(int(Ink::Count) == {len(inks)});', f'template <> struct Art<{depth}> {{',
+    out += [f'static_assert(int(Ink::Count) == {len(inks)});',
+            f'static_assert(int(Tile::Count) == {len(tiles)});', f'template <> struct Art<{depth}> {{',
             '    static constexpr uint16_t inks[] = {' + ','.join(map(hex, inks.values())) + '};',
+            '    ' + array('uint16_t', 'tiles', map(hex, ground)).replace('inline', 'static'),
             *tables, *clips, '};', '}', '']
     target.write_text('\n'.join(out))
-    print(f'{target.name}: {total} bytes of sprite data')
+    print(f'{target.name}: {total} bytes of sprite data, {2 * len(ground)} of tiles')
 
 
 if __name__ == '__main__':

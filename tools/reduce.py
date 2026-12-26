@@ -46,6 +46,7 @@ SHEETS = {
     'triangle.png': GLASS, 'fragment.png': GLASS, 'shard.png': GLASS, 'shatter.png': GLASS,
     'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
+    'tiles.png': {0x126b: 2, 0x1acb: 3},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
 }
 
