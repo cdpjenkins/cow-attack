@@ -88,8 +88,21 @@ int main() {
         click(250, 60, SDL_BUTTON_RIGHT);
         key(SDLK_P); // There are no foes left to play against.
         key(SDLK_Z, SDL_KMOD_LCTRL);
+        // Manage levels, then put things back as they were saved.
+        key(SDLK_D);
+        key(SDLK_D, SDL_KMOD_LGUI);
+        key(SDLK_N, SDL_KMOD_LGUI);
+        key(SDLK_PAGEUP, SDL_KMOD_LSHIFT);
+        key(SDLK_BACKSPACE, SDL_KMOD_LGUI);
+        key(SDLK_S);
+        key(SDLK_S);
+        for (int i = 0; i < 5; ++i)
+            key(SDLK_Z, SDL_KMOD_LGUI);
+        key(SDLK_E);
+        key(SDLK_ESCAPE); // Only stops the estimate
         key(SDLK_ESCAPE);
         CHECK(EditorWindow(window, renderer, editor, 65536).run(false));
+        CHECK(editor.pages() == 1);
         CHECK(!editor.unsaved() && editor.level().foes == 1 && editor.level().calves == 1);
         CHECK(editor.level().field.tiles[2 * tileColumns + 6] == Tile::Mud);
         CHECK(editor.level().field.tiles[2 * tileColumns + 9] == Tile::Mud);
@@ -109,6 +122,31 @@ int main() {
         SDL_PushEvent(&close);
         CHECK(EditorWindow(window, renderer, editor, 16).run(false));
         CHECK(editor.unsaved());
+    }
+    {
+        // Mix some tiles, and let an estimate finish.
+        Editor editor;
+        CHECK(editor.open(path));
+        SDL_SetModState(SDL_KMOD_LSHIFT);
+        click(width + 24, 40);
+        click(width + 24, 40);
+        click(width + 24, 40, SDL_BUTTON_RIGHT);
+        key(SDLK_E);
+        // Three seconds is plenty, and closing the window then stops the test.
+        const SDL_TimerID timer = SDL_AddTimer(
+            3000,
+            [](void *, SDL_TimerID, Uint32) -> Uint32 {
+                SDL_Event close{};
+                close.type = SDL_EVENT_QUIT;
+                SDL_PushEvent(&close);
+                return 0;
+            },
+            nullptr);
+        CHECK(timer);
+        CHECK(EditorWindow(window, renderer, editor, 16).run(false));
+        SDL_SetModState(SDL_KMOD_NONE);
+        CHECK(editor.mix[int(Tile::Mud)] == 1 && !editor.unsaved());
+        CHECK(editor.message.starts_with("Wins "));
     }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

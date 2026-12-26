@@ -3,7 +3,7 @@ namespace cow {
 namespace {
 constexpr int charge = 30, hunt = 24, trot = 26, creep = 12;
 constexpr int shamble = 11, scamper = 24;
-constexpr int detection = 40, strikeRange = 48, strikeSpeed = 180;
+constexpr int detection = 40, strikeSpeed = 180;
 constexpr unsigned warning = 12;
 
 void moveSnake(Foe &f, Game &game) {

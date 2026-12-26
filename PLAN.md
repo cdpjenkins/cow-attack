@@ -1,6 +1,6 @@
 # Plan: level files and a level editor
 
-Stages 1 to 4 are built. Stage 5 is not. The aim is to design, play and tune a level without touching the code, then play it on every version of the game.
+All five stages are built. The aim is to design, play and tune a level without touching the code, then play it on every version of the game.
 
 - [Loading from files](#loading-from-files)
 - [Level editor](#level-editor)
@@ -40,7 +40,7 @@ The field and status bar already fill the 320 × 200 screen, so the window has a
 
 ### Basics
 
-These are built, apart from scattering scenery and managing levels. [LEVELS.md](LEVELS.md#the-level-editor) lists the keys.
+These are built, except that problems are described but not marked on the field. [LEVELS.md](LEVELS.md#the-level-editor) lists the keys.
 
 - Paint scenery tiles with the mouse, and pick one up from the field.
 - Place, drag and delete Mr Cow, calves, foes, cheese, food and pickups. Set a can's direction and the number of buried zombies.
@@ -54,9 +54,9 @@ These are built, apart from scattering scenery and managing levels. [LEVELS.md](
 
 ### Helpful extras
 
-- **Danger circles:** show each foe's contact radius, and how far a snake can strike.
-- **Difficulty estimate:** the scripted player from the tests plays a few hundred games and reports wins and perfect rescues. It is most useful for comparing two versions of a level, as it does not play like a person.
-- **Speed estimate:** warn about a level likely to be slow on an 8 MHz STE. This needs a simple count of foes to go on, because the desktop cannot measure it.
+- **Done: danger circles.** Show each foe's contact radius, and how far a snake can strike.
+- **Done: difficulty estimate.** The scripted player from the tests plays 300 games and reports wins and perfect rescues. It is most useful for comparing two versions of a level, as it does not play like a person.
+- **Not built: speed estimate.** Warn about a level likely to be slow on an 8 MHz STE. This needs a simple count of foes to go on, because the desktop cannot measure it.
 
 ## Stages
 
@@ -66,7 +66,7 @@ Each stage works on its own. Stages 1 and 2 were built together, as the first wo
 2. **Done: read levels from text.** Write the reader, convert the 11 levels and embed them. The replay and every picture must match exactly, which shows that nothing was lost. Feed the reader thousands of damaged files with the memory checks on.
 3. **Done: load a file.** Add `--levels` and `LEVELS.TXT`, with clear messages when something is wrong. Check it on the emulated Falcon and STE, and measure the loading time and memory.
 4. **Done: basic editor.** Paint, place, check, save, undo and play. Loading and saving a file without changes must give back the same file.
-5. **Finish the editor.** Manage a set of levels, then add scattering, danger circles and the difficulty estimate.
+5. **Done: finish the editor.** Manage a set of levels, then add scattering, danger circles and the difficulty estimate. The scripted player now chooses its tactics from the foes on the level instead of the level number, and still plays the recorded replay exactly.
 
 After stage 3, levels can already be made in a text editor. The basic editor came straight after, before anyone had written a level by hand, so expect to adjust it.
 

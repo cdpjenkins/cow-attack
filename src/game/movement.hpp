@@ -5,6 +5,7 @@ namespace cow {
 constexpr int body = 6, bigBody = 8;
 constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
+constexpr int strikeRange = 48; // How far a snake lunges
 constexpr int radiusOf(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::Triangle ? 12
            : type == FoeType::GiantRat                              ? 10

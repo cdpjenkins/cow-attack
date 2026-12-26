@@ -1,7 +1,9 @@
 #pragma once
 #include "desktop/play.hpp"
 #include "editor/draw.hpp"
+#include "editor/trial.hpp"
 #include <cmath>
+#include <optional>
 
 namespace cow {
 constexpr int editorWidth = width + toolsWidth;
@@ -13,13 +15,16 @@ class EditorWindow {
     Editor &editor;
     int colours;
     int x = -1, y = -1; // Where the mouse is on the field
-    bool help = false, leaving = false, stale = true;
+    bool help = false, danger = false, leaving = false, stale = true;
+    std::optional<Trial> trial; // While estimating
+    Estimate last;              // The one before, and the level it was for
+    std::string lastName;
 
     template <int Colours> bool draw() {
         static Picture<Colours> field, tools;
         if (!field.texture && !(field.init(renderer) && tools.init(renderer)))
             return false;
-        EditorArt<Colours>(field.canvas).field(field.memory, editor, x, y, help);
+        EditorArt<Colours>(field.canvas).field(field.memory, editor, x, y, help, danger);
         EditorArt<Colours>(tools.canvas).tools(tools.memory, editor);
         const SDL_FRect left{0, 0, width, screenHeight}, part{0, 0, toolsWidth, screenHeight},
             right{width, 0, toolsWidth, screenHeight};
@@ -58,6 +63,37 @@ class EditorWindow {
         editor.message = "Not saved   Do that again to quit without saving";
         return false;
     }
+    void estimate() {
+        if (const char *problem = flaw(editor.level()))
+            editor.message = std::string("Not yet   ") + problem;
+        else
+            trial.emplace(editor.level());
+    }
+    // Play for a moment, then let the window catch up.
+    void goOn() {
+        const Uint64 stop = SDL_GetTicks() + 30;
+        while (!trial->done() && SDL_GetTicks() < stop)
+            trial->play();
+        stale = true;
+        if (!trial->done()) {
+            editor.message = "Trying it out   " + std::to_string(trial->result.games) + " of " +
+                             std::to_string(Trial::games);
+            return;
+        }
+        const std::string name = editor.level().name;
+        editor.message = describe(trial->result, name == lastName ? last : Estimate{});
+        last = trial->result;
+        lastName = name;
+        trial.reset();
+    }
+    // Anything the user does stops an estimate, as the level may be about to change.
+    bool interrupt() {
+        if (!trial)
+            return false;
+        trial.reset();
+        editor.message = "Stopped";
+        return true;
+    }
     bool tryOut(Ending &ending, bool smoke = false) {
         editor.release();
         if (const char *problem = flaw(editor.level())) {
@@ -79,6 +115,9 @@ class EditorWindow {
     // Returns false to quit.
     bool key(const SDL_KeyboardEvent &press, Ending &ending) {
         const bool command = press.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI);
+        const bool shifted = press.mod & SDL_KMOD_SHIFT;
+        if (interrupt() && press.key == SDLK_ESCAPE)
+            return true;
         if (editor.entry != Editor::Entry::None) {
             if (press.key == SDLK_RETURN || press.key == SDLK_KP_ENTER)
                 finish(true);
@@ -100,11 +139,17 @@ class EditorWindow {
             leaving = false;
         if (command) {
             if (press.key == SDLK_Z)
-                press.mod & SDL_KMOD_SHIFT ? editor.redo() : editor.undo();
+                shifted ? editor.redo() : editor.undo();
             else if (press.key == SDLK_Y)
                 editor.redo();
             else if (press.key == SDLK_S)
                 editor.save();
+            else if (press.key == SDLK_N)
+                editor.insert(false);
+            else if (press.key == SDLK_D)
+                editor.insert(true);
+            else if (press.key == SDLK_BACKSPACE || press.key == SDLK_DELETE)
+                editor.discard();
             return true;
         }
         switch (press.key) {
@@ -134,10 +179,20 @@ class EditorWindow {
             editor.bury(1);
             break;
         case SDLK_PAGEUP:
-            editor.go(-1);
+            shifted ? editor.shift(-1) : editor.go(-1);
             break;
         case SDLK_PAGEDOWN:
-            editor.go(1);
+            shifted ? editor.shift(1) : editor.go(1);
+            break;
+        case SDLK_E:
+            estimate();
+            break;
+        case SDLK_D:
+            danger = !danger;
+            editor.message = danger ? "Mr Cow is hit if his middle crosses a red circle   Snakes strike to gold" : "";
+            break;
+        case SDLK_S:
+            editor.scatter();
             break;
         case SDLK_C:
             colours = colours == 16 ? 65536 : 16;
@@ -155,6 +210,7 @@ class EditorWindow {
         stale = true;
         switch (event.type) {
         case SDL_EVENT_QUIT:
+            interrupt();
             finish(true);
             return !leave();
         case SDL_EVENT_KEY_DOWN:
@@ -173,10 +229,18 @@ class EditorWindow {
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             point(event.button.x, event.button.y);
             leaving = false;
+            interrupt();
             finish(true);
             if (help)
                 help = false;
-            else if (x >= width)
+            else if (x >= width && (SDL_GetModState() & SDL_KMOD_SHIFT)) {
+                const Tile tile = paletteTile(x - width, y);
+                if (tile != Tile::Count)
+                    editor.stir(tile, event.button.button == SDL_BUTTON_RIGHT ||
+                                              (SDL_GetModState() & SDL_KMOD_CTRL)
+                                          ? -1
+                                          : 1);
+            } else if (x >= width)
                 pickTool(editor, x - width, y);
             else if (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)
                 // One button on its own is all that some trackpads have.
@@ -199,6 +263,7 @@ class EditorWindow {
         SDL_SetWindowTitle(window, "Cow Attack Level Editor");
         if (!layOut())
             return false;
+        editor.luck = uint32_t(SDL_GetTicksNS());
         Ending ending = Ending::Escape;
         for (;;) {
             if (stale) {
@@ -209,8 +274,13 @@ class EditorWindow {
             if (smoke)
                 return tryOut(ending, true) && ending == Ending::Tested;
             SDL_Event event;
-            if (!SDL_WaitEvent(&event))
+            if (trial) {
+                goOn();
+                if (!SDL_PollEvent(&event))
+                    continue;
+            } else if (!SDL_WaitEvent(&event)) {
                 return false;
+            }
             do {
                 if (!handle(event, ending))
                     return ending != Ending::Error;

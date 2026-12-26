@@ -109,9 +109,11 @@ bool Editor::save() {
 }
 std::string Editor::alone() const { return "cow-attack-levels 1\n" + write(level()); }
 
-void Editor::commit() {
+bool Editor::commit() {
     const std::string text = this->text();
-    if (text != before.document.text()) {
+    const bool different = text != before.document.text();
+    if (different) {
+        scattered = false;
         constexpr size_t longest = 200;
         past.push_back(std::move(before));
         if (past.size() > longest)
@@ -119,6 +121,7 @@ void Editor::commit() {
         future.clear();
     }
     changed = text != saved;
+    return different;
 }
 void Editor::undo() {
     if (pressed)
@@ -126,6 +129,7 @@ void Editor::undo() {
     message = past.empty() ? "Nothing to undo" : "";
     if (past.empty())
         return;
+    scattered = false;
     future.push_back(std::move(now));
     now = std::move(past.back());
     past.pop_back();
@@ -137,6 +141,7 @@ void Editor::redo() {
     message = future.empty() ? "Nothing to redo" : "";
     if (future.empty())
         return;
+    scattered = false;
     past.push_back(std::move(now));
     now = std::move(future.back());
     future.pop_back();
@@ -146,7 +151,98 @@ void Editor::go(int step) {
     if (pressed)
         return;
     message.clear();
-    now.page = std::clamp(now.page + step, 0, pages() - 1);
+    const int page = std::clamp(now.page + step, 0, pages() - 1);
+    if (page != now.page)
+        scattered = false;
+    now.page = page;
+}
+void Editor::insert(bool copy) {
+    if (pressed)
+        return;
+    if (pages() == maxLevels) {
+        message = "A file can have at most 32 levels";
+        return;
+    }
+    start();
+    Page page = copy ? now.document.pages[now.page] : blankPage();
+    page.before.clear();
+    now.document.insert(++now.page, std::move(page));
+    commit();
+    message = copy ? "This is the copy" : "This is a new level";
+}
+void Editor::discard() {
+    if (pressed)
+        return;
+    if (pages() == 1) {
+        message = "A file needs at least one level";
+        return;
+    }
+    start();
+    message = std::string("Deleted ") + level().name + "   Undo brings it back";
+    now.document.erase(now.page);
+    now.page = std::min(now.page, pages() - 1);
+    commit();
+}
+void Editor::shift(int step) {
+    const int to = now.page + step;
+    if (pressed)
+        return;
+    if (to < 0 || to >= pages()) {
+        message = step < 0 ? "This is already the first level" : "This is already the last level";
+        return;
+    }
+    start();
+    now.document.swap(now.page, to);
+    now.page = to;
+    commit();
+    message = "Moved to number " + std::to_string(to + 1);
+}
+void Editor::stir(Tile tile, int more) {
+    if (tile == Tile::Grass) {
+        message = "Whatever is left over is plain grass";
+        return;
+    }
+    // Those with no letter are cheese that a rat has started on.
+    if (tile == Tile::Cheese || solid(tile) || letterOf(tile) == ' ') {
+        message = "Cheese and hedges cannot be scattered";
+        return;
+    }
+    int total = 0;
+    for (int amount : mix)
+        total += amount;
+    if (more > 0 && total == 16) {
+        message = "The mix is full";
+        return;
+    }
+    int &amount = mix[int(tile)];
+    amount = std::max(0, amount + more);
+    message = std::string(tileTitles[int(tile)]) + "   " + std::to_string(amount) + " in 16   S scatters the mix";
+}
+void Editor::scatter() {
+    if (pressed)
+        return;
+    message.clear();
+    if (scattered) {
+        now = std::move(past.back());
+        past.pop_back();
+    }
+    start();
+    for (int row = 1; row < tileRows - 1; ++row)
+        for (int column = 1; column < tileColumns - 1; ++column) {
+            Tile &tile = edited().field.tiles[row * tileColumns + column];
+            int pick = int(next(luck) >> 8) % 16;
+            // Leave alone whatever was put there by hand.
+            if (tile > Tile::LastTuft && !mix[int(tile)])
+                continue;
+            tile = Tile::Grass;
+            for (int i = 0; i < int(Tile::Count); ++i)
+                if ((pick -= mix[i]) < 0) {
+                    tile = Tile(i);
+                    break;
+                }
+        }
+    scattered = commit();
+    message = "Press S again for another pattern";
 }
 
 Spot Editor::where(Thing thing) const {

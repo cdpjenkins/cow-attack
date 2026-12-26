@@ -20,11 +20,18 @@ Pick a tile or a thing on the right, then use it on the field.
 | Left button | Paint tiles, or place something. Click on a thing that is already there to drag it, whichever thing you have picked. |
 | Right button, or Control and click | Pick up the tile under the mouse if you are painting. Otherwise remove the thing there. |
 | P | Play this level. Escape comes back to the editor. |
+| E | Estimate how hard the level is |
+| D | Show or hide the danger circles |
 | N, H | Type the name or the hint. Enter keeps it and Escape does not. |
 | K | Change the colour of the hint |
 | R | Turn the can under the mouse, or else the next one you place |
 | - and + | Fewer or more buried zombies |
-| Page Up and Page Down | Go to another level in the file |
+| S | Scatter scenery. Press it again for another pattern. |
+| Shift and click on a tile on the right | Put more of that tile in the mix to scatter. Use the right button for less. |
+| Page Up and Page Down | Go to another level in the file. Add Shift to move this level instead. |
+| Command or Control with N | Add a new level after this one |
+| Command or Control with D | Add a copy of this level after it |
+| Command or Control with Backspace | Delete this level. Undo brings it back. |
 | C | Switch between 16 and 65536 colours, to see how the level looks on an STE |
 | Command or Control with Z | Undo. Add Shift to redo. |
 | Command or Control with S | Save |
@@ -35,7 +42,23 @@ The top of the window says what is wrong with the level, or that it is ready to 
 
 Saving only rewrites the levels you have changed. The others keep their text exactly, with your comments and spacing.
 
-The editor cannot yet add, copy, delete or reorder levels. For now, do that in a text editor.
+When you move or delete a level, any comments just above it go with it. Comments at the top of the file stay there if an empty line separates them from the first level.
+
+### Scattering scenery
+
+The small numbers on the tiles are the mix: about how many of each to put in every 16 tiles. The rest become plain grass. To begin with, the mix is one of each tuft.
+
+Scattering only replaces plain grass, tufts and tiles that are in the mix, so paths and picnic blankets you painted stay put. Cheese and hedges are never touched. If you change the mix and press S again straight away, the new pattern replaces the last one, and a single undo removes it.
+
+### Danger circles
+
+Mr Cow is hit if his middle crosses a red circle. The circles show where each foe starts, and Mr Cow without tea. The gold circle around a snake is as far as it can hit him with one strike.
+
+### Estimating how hard a level is
+
+A scripted player tries the level 300 times without a laser from earlier levels. The top of the window then says how often it wins, how often it also saves every calf, and how long it takes. If you change the level and try again, it shows the previous result too.
+
+The scripted player doesn't play like a person, and it wins the standard levels nearly every time. Saving every calf says more: it manages that every time on Home Field, but only 42 times in 100 on Final Iteration. Use the numbers to compare two versions of a level, not to decide whether it is fair.
 
 ## Example
 

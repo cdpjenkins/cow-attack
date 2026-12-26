@@ -74,12 +74,15 @@ std::string write(const Level &level) {
 }
 
 std::string Document::text() const {
-    std::string all;
-    for (const Page &page : pages) {
-        // The last line of a file may have no end.
+    std::string all = head;
+    // The last line of a file may have no end.
+    const auto endLine = [&] {
         if (!all.empty() && all.back() != '\n')
-            all += '\n';
-        all += page.before;
+            all += windows() ? "\r\n" : "\n";
+    };
+    for (const Page &page : pages) {
+        endLine();
+        all += page.gap + page.before;
         std::string fresh = write(page.level);
         if (fresh == page.clean) {
             all += page.source;
@@ -87,14 +90,29 @@ std::string Document::text() const {
         }
         fresh.insert(fresh.find('\n') + 1, comments(page.source));
         // Match the line ends of the rest of the file.
-        const bool windows = page.source.find("\r\n") != std::string::npos;
         for (char c : fresh) {
-            if (c == '\n' && windows)
+            if (c == '\n' && windows())
                 all += '\r';
             all += c;
         }
     }
+    if (!after.empty())
+        endLine();
     return all + after;
+}
+// The empty lines between levels stay where they are, whichever levels they are between.
+void Document::insert(int index, Page page) {
+    page.gap = index ? (windows() ? "\r\n" : "\n") : "";
+    pages.insert(pages.begin() + index, std::move(page));
+}
+void Document::erase(int index) {
+    if (!index && pages.size() > 1)
+        pages[1].gap = pages[0].gap;
+    pages.erase(pages.begin() + index);
+}
+void Document::swap(int a, int b) {
+    std::swap(pages[a], pages[b]);
+    std::swap(pages[a].gap, pages[b].gap);
 }
 
 Fault parse(const std::string &text, Document &document) {
@@ -105,9 +123,21 @@ Fault parse(const std::string &text, Document &document) {
     std::string_view rest = text;
     int line = 1;
     for (int i = 0; i < set->count; ++i) {
-        Page page{set->levels[i], {}, {}, write(set->levels[i])};
+        Page page{set->levels[i], {}, {}, {}, write(set->levels[i])};
         for (; line < page.level.line; ++line)
             page.before += cut(rest);
+        // Comments touching the first level are about that, and any above are about the
+        // whole file. The first line is always the format.
+        size_t end = 0;
+        std::string_view above = page.before;
+        for (bool first = !i, blanks = true; !above.empty(); first = false) {
+            const bool empty = trimmed(cut(above)).empty();
+            blanks &= empty;
+            if (i ? blanks : first || empty)
+                end = page.before.size() - above.size();
+        }
+        (i ? page.gap : document.head) = page.before.substr(0, end);
+        page.before.erase(0, end);
         for (bool more = true; more && !rest.empty(); ++line) {
             const auto next = cut(rest);
             page.source += next;
@@ -119,9 +149,8 @@ Fault parse(const std::string &text, Document &document) {
     return {};
 }
 
-Document blank() {
+Page blankPage() {
     Page page;
-    page.before = "cow-attack-levels 1\n\n";
     Level &level = page.level;
     std::string_view("New Level").copy(level.name, Level::longestName);
     level.cow = {width / 2, 92};
@@ -135,6 +164,12 @@ Document blank() {
                                : pick < 4 ? Tile(1 + pick)
                                           : Tile::Grass;
     }
-    return {{page}, {}};
+    return page;
+}
+Document blank() {
+    Document document;
+    document.head = "cow-attack-levels 1\n\n";
+    document.pages.push_back(blankPage());
+    return document;
 }
 } // namespace cow

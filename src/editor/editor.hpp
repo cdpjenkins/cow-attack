@@ -44,6 +44,12 @@ class Editor {
     void bury(int more);
     void recolourHint();
     void go(int pages);
+    void insert(bool copy); // Add a level after this one: a copy of it, or a blank one
+    void discard();         // Delete this level
+    void shift(int pages);  // Move this level
+    void stir(Tile tile, int more); // Change how much of a tile there is in the mix
+    // Scatter the mix over the field. Doing so again tries another pattern instead.
+    void scatter();
     void undo();
     void redo();
 
@@ -60,6 +66,9 @@ class Editor {
     std::string message;   // About the last thing that happened
     Entry entry = Entry::None;
     std::string typed;
+    // About how many tiles in every 16 to scatter of each kind. The rest are plain grass.
+    int mix[int(Tile::Count)]{0, 1, 1, 1, 1, 1};
+    uint32_t luck = 1; // Decides the pattern
 
   private:
     struct State {
@@ -70,12 +79,13 @@ class Editor {
     std::vector<State> past, future;
     std::string path, saved; // The file, and what it holds
     bool changed = false, pressed = false, warned = false;
+    bool scattered = false; // That was the last change
     Thing held;
     int lastX = 0, lastY = 0, offsetX = 0, offsetY = 0;
 
     Level &edited() { return now.document.pages[now.page].level; }
     void start() { before = now; }
-    void commit(); // Remember what start saw, if anything has changed since
+    bool commit(); // Remember what start saw, if anything has changed since
     void paint(int x, int y);
     Thing add();
     void remove(Thing thing);

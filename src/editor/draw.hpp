@@ -1,7 +1,9 @@
 #pragma once
 #include "editor.hpp"
+#include "game/movement.hpp"
 #include "view/view.hpp"
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <string>
 
@@ -38,31 +40,46 @@ constexpr Tool thingPalette[] = {
     {Kind::Foe, {}, FoeType::Shard},
     {Kind::Foe, {}, FoeType::Mandelbrot}};
 constexpr const char *keys[] = {
-    "LEFT BUTTON    PAINT   PLACE   DRAG",
-    "RIGHT BUTTON   REMOVE A THING   PICK UP A TILE",
-    "P              PLAY THIS LEVEL   ESCAPE RETURNS",
-    "N              NAME",
-    "H              HINT",
-    "K              COLOUR OF THE HINT",
-    "R              TURN A CAN",
-    "MINUS PLUS     FEWER OR MORE BURIED ZOMBIES",
-    "PAGE UP DOWN   ANOTHER LEVEL",
-    "C              16 OR 65536 COLOURS",
-    "COMMAND Z      UNDO   WITH SHIFT TO REDO",
-    "COMMAND S      SAVE",
-    "ESCAPE         QUIT",
+    "LEFT BUTTON       PAINT   PLACE   DRAG",
+    "RIGHT BUTTON      REMOVE A THING   PICK UP A TILE",
+    "P                 PLAY THIS LEVEL   ESCAPE RETURNS",
+    "E                 ESTIMATE HOW HARD IT IS",
+    "D                 DANGER CIRCLES",
+    "N                 NAME",
+    "H                 HINT",
+    "K                 COLOUR OF THE HINT",
+    "R                 TURN A CAN",
+    "MINUS PLUS        FEWER OR MORE BURIED ZOMBIES",
+    "S                 SCATTER THE MIX OF TILES",
+    "SHIFT CLICK       ADD A TILE TO THE MIX",
+    "SHIFT RIGHT CLICK TAKE A TILE OUT OF THE MIX",
+    "C                 16 OR 65536 COLOURS",
+    "PAGE UP DOWN      ANOTHER LEVEL   SHIFT MOVES THIS ONE",
+    "COMMAND N         NEW LEVEL",
+    "COMMAND D         COPY THIS LEVEL",
+    "COMMAND BACKSPACE DELETE THIS LEVEL",
+    "COMMAND Z         UNDO   WITH SHIFT TO REDO",
+    "COMMAND S         SAVE",
+    "ESCAPE            QUIT",
     "",
-    "USE CONTROL INSTEAD OF COMMAND IF YOU PREFER"};
+    "CONTROL ALSO WORKS INSTEAD OF COMMAND"};
 
+// The tile at a point of the tools' own field, or Count if there is none
+inline Tile paletteTile(int x, int y) {
+    if (x < 0 || y < 0 || x >= toolsWidth || y >= thingsTop)
+        return Tile::Count;
+    const int index = y / tileSize * tilesAcross + x / tileSize;
+    return index < int(std::size(tilePalette)) ? tilePalette[index] : Tile::Count;
+}
 // Choose the tool at a point of the tools' own field.
 inline bool pickTool(Editor &editor, int x, int y) {
     if (x < 0 || y < 0 || x >= toolsWidth)
         return false;
     if (y < thingsTop) {
-        const int index = y / tileSize * tilesAcross + x / tileSize;
-        if (index >= int(std::size(tilePalette)))
+        const Tile tile = paletteTile(x, y);
+        if (tile == Tile::Count)
             return false;
-        editor.tool = {Kind::Tile, tilePalette[index]};
+        editor.tool = {Kind::Tile, tile};
     } else {
         const int index = (y - thingsTop) / thingSize * thingsAcross + x / thingSize;
         if (index >= int(std::size(thingPalette)))
@@ -91,6 +108,17 @@ template <int Colours> class EditorArt {
         surface.box(x, y, 1, h, ink);
         surface.box(x + w - 1, y, 1, h, ink);
     }
+    // A dotted circle on the field
+    void ring(Spot centre, int radius, Ink ink) {
+        const int dots = 2 * radius;
+        for (int i = 0; i < dots; ++i) {
+            const double angle = i * 6.283185307179586 / dots;
+            const int x = centre.x + int(std::lround(radius * std::cos(angle)));
+            const int y = centre.y + int(std::lround(radius * std::sin(angle)));
+            if (x >= 0 && x < width && y >= 0 && y < height)
+                surface.box(x, y + hud, 1, 1, ink);
+        }
+    }
     // Everything in its place, with nothing moving and no crosshair
     void show(uint16_t *memory, const Game &game) {
         canvas.init(memory);
@@ -105,12 +133,22 @@ template <int Colours> class EditorArt {
   public:
     explicit EditorArt(Canvas<Colours> &where) : canvas(where), surface(where) {}
 
-    void field(uint16_t *memory, const Editor &editor, int x, int y, bool help) {
+    void field(uint16_t *memory, const Editor &editor, int x, int y, bool help, bool danger = false) {
         const Level &level = editor.level();
         Game game;
         game.begin(level);
         still(game);
         show(memory, game);
+
+        // Mr Cow is hit when his middle crosses a circle.
+        if (danger)
+            for (int i = 0; i < level.foes; ++i) {
+                const auto &foe = level.threats[i];
+                const int contact = radius(foe.type) + body;
+                if (foe.type == FoeType::Snake)
+                    ring(foe.pos, strikeRange + contact, Ink::Gold);
+                ring(foe.pos, contact, Ink::Coral);
+            }
 
         const bool inside = x >= 0 && x < width && y >= 0 && y < height;
         if (inside && !help) {
@@ -148,11 +186,11 @@ template <int Colours> class EditorArt {
             surface.box(32 + 4 * int(editor.typed.size()), 9, 1, 5, Ink::White);
 
         if (help) {
-            constexpr int rows = int(std::size(keys)), left = 56, top = 40;
-            outline(left - 1, top - 1, width - 2 * left + 2, 8 * rows + 14, Ink::Mint);
-            surface.box(left, top, width - 2 * left, 8 * rows + 12, Ink::Panel);
+            constexpr int rows = int(std::size(keys)), left = 40, top = 22, line = 7;
+            outline(left - 1, top - 1, width - 2 * left + 2, line * rows + 12, Ink::Mint);
+            surface.box(left, top, width - 2 * left, line * rows + 10, Ink::Panel);
             for (int i = 0; i < rows; ++i)
-                text(left + 8, top + 8 + 8 * i, keys[i], Ink::White);
+                text(left + 8, top + 6 + line * i, keys[i], Ink::White);
         }
     }
 
@@ -191,6 +229,15 @@ template <int Colours> class EditorArt {
         for (Foe &foe : game.foes)
             foe.fleeing = true;
         show(memory, game);
+        // How much of each tile is in the mix
+        for (int i = 0; i < int(std::size(tilePalette)); ++i)
+            if (const int amount = editor.mix[int(tilePalette[i])]) {
+                const std::string digits = std::to_string(amount);
+                const int across = 4 * int(digits.size()) + 1;
+                const int right = (i % tilesAcross + 1) * tileSize, bottom = hud + (i / tilesAcross + 1) * tileSize;
+                surface.box(right - across, bottom - 7, across, 7, Ink::Panel);
+                text(right - across + 1, bottom - 6, digits, Ink::White);
+            }
         const auto tile = std::find(std::begin(tilePalette), std::end(tilePalette), editor.tool.tile);
         if (editor.tool.kind == Kind::Tile) {
             const int i = int(tile - tilePalette);
