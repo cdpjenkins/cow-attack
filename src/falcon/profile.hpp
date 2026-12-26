@@ -218,6 +218,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
         back.render(game);
     });
     fprintf(file, "The first frame of a new level takes %d.%02d ms\n", opened / 100, opened % 100);
+    back.lay(game.field);
     const int compared = cost([&] { back.lay(game.field); });
     fprintf(file, "Finding that no tile has changed takes %d.%02d ms\n", compared / 100,
             compared % 100);

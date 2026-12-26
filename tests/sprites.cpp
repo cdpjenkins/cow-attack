@@ -284,10 +284,10 @@ static void checkEffects() {
     canvas[0].render(g);
     canvas[1].render(plain);
     CHECK(!std::memcmp(screen[0], screen[1], sizeof screen[0]));
-    g.player = at(6, 6);
+    g.player = at(22, 22);
     g.foes[1].pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Ready && !g.death.age && g.death.pos.x == 6 * scale);
+    CHECK(g.phase == Phase::Ready && !g.death.age && g.death.pos.x == 22 * scale);
     CHECK(g.blasts[0].age == UINT32_MAX && g.flashAge == UINT32_MAX);
     canvas[0].init(screen[0]);
     for (int i = 0; i < 18; ++i) {

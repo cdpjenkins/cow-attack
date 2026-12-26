@@ -18,9 +18,16 @@ constexpr int tileSize = 16, tileColumns = width / tileSize;
 constexpr int tileRows = (height + tileSize - 1) / tileSize, tileCount = tileColumns * tileRows;
 enum class Tile : uint8_t {
     Grass, LastTuft = 5, // Plain, then several kinds of tuft
-    Cheese, BittenCheese, LastBite, Crumbs, Count
+    Cheese, BittenCheese, LastBite, Crumbs,
+    Hedge, ThickHedge, // Two pictures of the same thing
+    Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
+// Hedges surround every level, and only shots can cross them. Within lies a plain
+// rectangle, so anything that walks straight at its target can always get there.
+constexpr bool solid(Tile tile) { return tile == Tile::Hedge || tile == Tile::ThickHedge; }
+constexpr int west = tileSize, east = width - tileSize;
+constexpr int north = tileSize, south = (tileRows - 1) * tileSize;
 struct Field {
     alignas(4) Tile tiles[tileCount]; // Row by row
 };

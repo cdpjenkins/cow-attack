@@ -48,7 +48,7 @@ SHEETS = {
     'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
     'rat.png': RAT, 'rat_big.png': RAT, 'rat_giant.png': RAT,
-    'tiles.png': {0x126b: 2, 0x1acb: 3},
+    'tiles.png': {0x126b: 2, 0x1acb: 3, 0x0968: 0, 0x3c8a: 3, 0x95c6: 15},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},
 }
 
