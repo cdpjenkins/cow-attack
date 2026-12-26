@@ -5,6 +5,7 @@ Stages 1 to 3 are built. The editor is not. The aim is to design, play and tune 
 - [Loading from files](#loading-from-files)
 - [Level editor](#level-editor)
 - [Stages](#stages)
+- [Later: a binary format](#later-a-binary-format)
 - [Decisions](#decisions)
 
 Hardware scrolling and fields larger than the screen are not part of this plan.
@@ -25,7 +26,7 @@ This part is built. [LEVELS.md](LEVELS.md) describes the file format and how to 
 
 - **One format, one reader:** every version shares `src/game/level.cpp`. The standard levels are in `assets/levels/standard.txt`, which the build embeds in the program. The game therefore still works as a single file.
 - **Everything in one place:** the map, starting positions, name and hint used to be in four separate tables. The map records the scenery exactly as drawn, so nothing is scattered when a level loads.
-- **Reading:** the whole file is read once, when the game starts. The standard levels take an 8 MHz STE 0.44 seconds and a Falcon less than 0.1. Room for 32 levels takes up 22 KB of memory.
+- **Reading:** the whole file is read once, when the game starts. The standard levels take an 8 MHz STE 0.29 seconds and a Falcon less than 0.1. Room for 32 levels takes up 22 KB of memory.
 - **Checking:** the reader rejects a file that makes no sense, and a separate function says why a level cannot be played. The editor can therefore save a level before it is finished.
 - **Shared files:** the tests damage 10,000 files at random, to check that a bad file cannot crash the game and that any level it accepts can be played.
 
@@ -68,6 +69,12 @@ Each stage works on its own. Stages 1 and 2 were built together, as the first wo
 After stage 3, levels can already be made in a text editor. That is a good point to stop and see how the format feels before building the editor.
 
 Look at loading sounds from files only if memory runs short.
+
+## Later: a binary format
+
+Once the editor exists, consider a binary version of the level files for the Ataris. It would be generated from the text, which stays the master copy. The build could convert the standard levels, and the editor could export a file for the Atari versions.
+
+Reading would take little more than copying, probably well under 50 ms for the standard levels on an STE. In return, there would be a second reader to maintain and test, which must check just as carefully for damaged files. Saving about a quarter of a second once per game is not reason enough. Much larger levels might be.
 
 ## Decisions
 

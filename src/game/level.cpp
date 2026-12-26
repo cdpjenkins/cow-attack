@@ -12,6 +12,19 @@ constexpr int calfRadius = 4, treatRadius = 8;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
 constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
+// The tile for each character, or Count if there is none. Searching the letters for every
+// tile took an STE a third of the time it needs to read a file.
+struct TileTable {
+    Tile of[256];
+    constexpr TileTable() {
+        for (Tile &tile : of)
+            tile = Tile::Count;
+        for (int i = 0; i < int(Tile::Count); ++i)
+            if (tileLetters[i] != ' ')
+                of[uint8_t(tileLetters[i])] = Tile(i);
+    }
+};
+constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
                                     "bigrat",    "giantrat", "triangle", "fragment", "shard"};
@@ -119,11 +132,10 @@ class Reader {
             if (strlen(line) != tileColumns)
                 return fail("Each of the 12 rows of a map needs 20 characters");
             for (int column = 0; column < tileColumns; ++column) {
-                const char *letter = strchr(tileLetters, line[column]);
-                if (line[column] == ' ' || !letter)
+                const Tile tile = tileTable.of[uint8_t(line[column])];
+                if (tile == Tile::Count)
                     return fail("There is no tile with this letter");
                 const int index = times(row, tileColumns) + column;
-                const Tile tile = Tile(letter - tileLetters);
                 level.field.tiles[index] = tile;
                 if (tile == Tile::Cheese) {
                     if (level.cheeses == maxCheeses)
