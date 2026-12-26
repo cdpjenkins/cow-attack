@@ -57,6 +57,7 @@ class EditorWindow {
     }
     // Leave at once if everything is saved, or the second time.
     bool leave() {
+        editor.release(); // Count a stroke that is still going on.
         if (!editor.unsaved() || leaving)
             return true;
         leaving = true;

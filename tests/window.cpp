@@ -148,6 +148,44 @@ int main() {
         CHECK(editor.mix[int(Tile::Mud)] == 1 && !editor.unsaved());
         CHECK(editor.message.starts_with("Wins "));
     }
+    {
+        // Editing in between must not change how the same level looks when played.
+        const auto look = [&] {
+            Game game;
+            CHECK(play<16>(renderer, game, true) == Ending::Tested);
+            SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+            CHECK(surface);
+            std::string pixels;
+            if (surface)
+                pixels.assign(static_cast<char *>(surface->pixels), size_t(surface->pitch) * surface->h);
+            SDL_DestroySurface(surface);
+            return pixels;
+        };
+        const std::string first = look();
+        Editor editor;
+        CHECK(editor.open(path));
+        static Canvas<16> canvas;
+        static uint16_t memory[Surface<16>::words];
+        EditorArt<16>(canvas).tools(memory, editor);
+        CHECK(look() == first && !first.empty());
+    }
+    {
+        // Quitting in the middle of a stroke gives the warning too.
+        Editor editor;
+        CHECK(editor.open(path));
+        click(width + 8, 24);
+        button(true, 100, 100);
+        moveTo(140, 100);
+        key(SDLK_ESCAPE);
+        key(SDLK_N); // Still here
+        words("s");
+        key(SDLK_RETURN);
+        key(SDLK_ESCAPE);
+        key(SDLK_ESCAPE);
+        CHECK(EditorWindow(window, renderer, editor, 16).run(false));
+        CHECK(std::string(editor.level().name) == "Ponds");
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    }
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

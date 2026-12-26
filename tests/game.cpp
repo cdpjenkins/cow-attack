@@ -1,6 +1,7 @@
 #include "game/movement.hpp"
 #include "view/view.hpp"
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <initializer_list>
 using namespace cow;
@@ -345,6 +346,17 @@ static void checkTea() {
         CHECK(g.saved == big);
     }
 
+    // Growing beside a hedge moves him clear of it at once.
+    {
+        Game g;
+        g.tick({.enter = true});
+        for (auto &foe : g.foes)
+            foe.alive = false;
+        g.player = clear(at(0, 92), 6);
+        g.cup = {g.player, true};
+        g.tick({});
+        CHECK(g.tea && !blockedAcross(g.player.x, g.girth()));
+    }
     // The first hit costs the tea, not a life. He then has a second to escape.
     for (bool shrapnel : {false, true}) {
         g = playing();
@@ -1217,6 +1229,15 @@ int main() {
     static uint16_t pixels[64000];
     Canvas<65536> canvas;
     canvas.init(pixels);
+    // A long set of levels can bring in more than 99999 points.
+    uint16_t digits[24];
+    g.score = 101500;
+    canvas.render(g);
+    memcpy(digits, pixels + 7 * width + 93, sizeof digits);
+    g.score = 1500;
+    canvas.render(g);
+    CHECK(memcmp(digits, pixels + 7 * width + 93, sizeof digits));
+    g.score = 0;
     for (int i = 0; i < 5000; ++i) {
         g.tick({});
         CHECK(g.saved + g.lost + g.exposed() == 3);

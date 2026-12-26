@@ -17,6 +17,7 @@ template <int Colours> Ending play(SDL_Renderer *renderer, Game &game, bool smok
     if (!ready && !screen.init(renderer))
         return Ending::Error;
     ready = true;
+    screen.reset();
     DesktopAudio audio;
     if (smoke && !audio.ready())
         return Ending::Error;

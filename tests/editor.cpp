@@ -72,6 +72,13 @@ static void files(const std::string &standard) {
     CHECK(editor.save() && !editor.unsaved() && editor.message == "Saved");
     CHECK(load(folder / "levels.txt") == editor.text() && !std::filesystem::exists(folder / "levels.txt.part"));
 
+    // Another editor's half-written file is left alone.
+    std::ofstream(folder / "levels.txt.part") << "Mine";
+    click(editor, 70, 60);
+    CHECK(editor.save() && load(folder / "levels.txt.part") == "Mine");
+    std::filesystem::remove(folder / "levels.txt.part");
+    CHECK(std::distance(std::filesystem::directory_iterator(folder), {}) == 1);
+
     // Ask before losing what another program has written.
     click(editor, 80, 60);
     store(odd);

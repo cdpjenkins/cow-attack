@@ -245,6 +245,7 @@ void Game::tick(Input in) {
         cup.available = false;
         tea = teaTicks;
         resize(Slurp | Grow);
+        player = clear(player, girth()); // He may have been right beside a hedge.
     }
     for (auto &c : calves)
         if (c.alive)

@@ -2,7 +2,6 @@
 #include <SDL3/SDL_main.h>
 #include "desktop/editor.hpp"
 #include "game/level.hpp"
-#include <algorithm>
 #include <charconv>
 #include <cstdio>
 #include <cstring>
@@ -44,8 +43,12 @@ static bool open(const char *path) {
         error();
         return false;
     }
-    // Anything longer cannot be a file of levels.
-    const Fault fault = choose(text, long(std::min<size_t>(length, 1 << 20)));
+    if (length > 1 << 20) {
+        SDL_free(text);
+        std::fprintf(stderr, "%s: The file is too big\n", path);
+        return false;
+    }
+    const Fault fault = choose(text, long(length));
     SDL_free(text);
     if (fault)
         std::fprintf(stderr, "%s, line %d: %s\n", path, fault.line, fault.message);

@@ -495,7 +495,7 @@ template <int Colours> void Canvas<Colours>::status(const Game &g) {
         text(208, 5, "LOST", Ink::Pink);
     }
     counter(54, g.lives, prevLives, 1, Ink::White);
-    counter(93, g.score, prevScore, 5, Ink::Gold);
+    counter(93, g.score, prevScore, 6, Ink::Gold);
     counter(192, g.saved, prevSaved, 1, Ink::White);
     counter(230, g.lost, prevLost, 1, Ink::White);
     // A different number of digits moves whatever is next to it.

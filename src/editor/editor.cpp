@@ -1,10 +1,12 @@
 #include "editor.hpp"
 #include "game/movement.hpp"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <random>
 #include <utility>
 
 namespace cow {
@@ -84,21 +86,25 @@ bool Editor::save() {
     std::filesystem::path target = path;
     if (exists)
         target = std::filesystem::canonical(path, error);
-    std::filesystem::path part = target;
-    part += ".part";
-    bool done = !error;
-    if (done) {
-        std::ofstream file(part, std::ios::binary);
-        file << text;
-        file.close();
-        done = bool(file);
+    // Another editor may be saving too, so only use a file that did not exist before.
+    std::filesystem::path part;
+    std::FILE *file = nullptr;
+    for (int tries = 0; !error && !file && tries < 10; ++tries) {
+        part = target;
+        part += "." + std::to_string(std::random_device{}()) + ".part";
+        file = std::fopen(part.string().c_str(), "wbx");
     }
+    const bool made = file;
+    bool done = made && std::fwrite(text.data(), 1, text.size(), file) == text.size();
+    if (made)
+        done = !std::fclose(file) && done;
     if (done) {
         std::filesystem::rename(part, target, error);
         done = !error;
     }
     if (!done) {
-        std::filesystem::remove(part, error);
+        if (made)
+            std::filesystem::remove(part, error);
         message = "The file cannot be saved";
         return false;
     }

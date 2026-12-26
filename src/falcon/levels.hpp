@@ -7,19 +7,22 @@ namespace cow {
 // changing the screen, so that any message can be read.
 inline void openLevels() {
     const long file = Fopen("LEVELS.TXT", 0);
-    if (file < 0)
+    constexpr long missing = -33;
+    if (file == missing)
         return;
-    const long length = Fseek(0, file, 2);
-    Fseek(0, file, 0);
     Fault fault{"The file is empty, too big or cannot be read", 0};
-    // 32 levels take up less than this, even with plenty of comments.
-    if (length > 0 && length <= 65536)
-        if (char *text = reinterpret_cast<char *>(Malloc(length)); long(text) > 0) {
-            if (Fread(file, length, text) == length)
-                fault = choose(text, length);
-            Mfree(text);
-        }
-    Fclose(file);
+    if (file >= 0) {
+        const long length = Fseek(0, file, 2);
+        Fseek(0, file, 0);
+        // 32 levels take up less than this, even with plenty of comments.
+        if (length > 0 && length <= 65536)
+            if (char *text = reinterpret_cast<char *>(Malloc(length)); long(text) > 0) {
+                if (Fread(file, length, text) == length)
+                    fault = choose(text, length);
+                Mfree(text);
+            }
+        Fclose(file);
+    }
     if (!fault)
         return;
     // The compiler's own printf would add 50 KB to the program.

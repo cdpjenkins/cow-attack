@@ -39,6 +39,8 @@ template <int Colours> class DesktopScreen {
 
   public:
     bool init(SDL_Renderer *renderer) { return picture.init(renderer); }
+    // Paint everything afresh, as the editor may have drawn on the shared field since.
+    void reset() { picture.canvas.init(picture.memory); }
     bool show(SDL_Renderer *renderer, const Game &game) {
         picture.canvas.render(game);
         return picture.update() && SDL_RenderClear(renderer) &&

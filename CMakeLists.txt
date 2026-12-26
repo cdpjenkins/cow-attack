@@ -83,8 +83,14 @@ if(BUILD_TESTING)
     add_test(NAME desktop_editor COMMAND cow_attack --edit "${CMAKE_CURRENT_SOURCE_DIR}/tests/levels.txt" --smoke)
     add_test(NAME desktop_editor_16 COMMAND cow_attack --colours 16 --level 9 --edit "${levels}" --smoke)
     add_test(NAME missing_levels COMMAND cow_attack --smoke --levels missing.txt)
+    # A good file, but for being too long
+    set(oversized "${CMAKE_CURRENT_BINARY_DIR}/oversized.txt")
+    configure_file(tests/levels.txt "${oversized}" COPYONLY)
+    string(REPEAT "# Padding\n" 110000 padding)
+    file(APPEND "${oversized}" "${padding}")
+    add_test(NAME oversized_levels COMMAND cow_attack --smoke --levels "${oversized}")
     add_test(NAME invalid_levels COMMAND cow_attack --smoke --levels "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
-    set_tests_properties(invalid_level invalid_colours missing_levels invalid_levels PROPERTIES WILL_FAIL TRUE)
-    set_tests_properties(editor_window desktop_editor desktop_editor_16 desktop_levels missing_levels invalid_levels desktop desktop_level desktop_16 desktop_256 invalid_level invalid_colours PROPERTIES
+    set_tests_properties(invalid_level invalid_colours missing_levels invalid_levels oversized_levels PROPERTIES WILL_FAIL TRUE)
+    set_tests_properties(editor_window desktop_editor desktop_editor_16 desktop_levels missing_levels invalid_levels oversized_levels desktop desktop_level desktop_16 desktop_256 invalid_level invalid_colours PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
 endif()
