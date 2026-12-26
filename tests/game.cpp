@@ -697,6 +697,135 @@ static int count(const Game &g, FoeType type) {
         n += f.alive && f.type == type;
     return n;
 }
+static Game ratAt(Point pos, FoeType type) {
+    Game g = zombieAt(pos - playing().player, type);
+    g.calves[0].pos = at(300, 20); // Out of the way
+    return g;
+}
+static Tile &tileOf(Game &g, int cheese) { return g.field.tiles[g.cheeses[cheese].tile]; }
+static void checkRats() {
+    const FoeType sizes[] = {FoeType::Rat, FoeType::BigRat, FoeType::GiantRat};
+    // Bigger rats take more shots, and are worth less.
+    const int health[] = {1, 3, 6}, worth[] = {200, 100, 50};
+    for (int i = 0; i < 3; ++i) {
+        Game g = ratAt(at(100, 92), sizes[i]);
+        CHECK(fullHealth(sizes[i]) == health[i]);
+        for (int n = 1; n <= health[i]; ++n) {
+            CHECK(g.foes[0].alive);
+            g.foes[0].pos = at(100, 92);
+            g.shots[0] = {at(100, 92), at(1, 0), true};
+            g.tick({});
+        }
+        CHECK(!g.foes[0].alive && g.score == worth[i] && g.enemies() == 0);
+        // Mr Cow must not touch one of any size.
+        g = ratAt(at(160, 92), sizes[i]);
+        g.tick({});
+        CHECK(g.lives == 2);
+        // Only a giant hurts calves.
+        g = ratAt(at(60, 60), sizes[i]);
+        g.calves[0].pos = g.foes[0].pos;
+        for (int n = 0; n < 5; ++n)
+            g.tick({});
+        CHECK(g.lost == (i == 2) && g.enemies() == 1);
+    }
+
+    // It finds cheese, eats it in three bites while standing still, and grows.
+    Game g = ratAt(at(60, 60), FoeType::Rat);
+    auto &rat = g.foes[0];
+    g.serve({5, 5});
+    CHECK(g.cheeses[0].pos.x == 88 * scale && g.cheeses[0].pos.y == 88 * scale);
+    CHECK(tileOf(g, 0) == Tile::Cheese);
+    int ticks = 0;
+    while (!rat.rat.eating && ticks++ < 2 * hz)
+        g.tick({});
+    CHECK(rat.rat.eating && (g.sounds & Chewing) && !touches(rat.pos, g.cheeses[0].pos, 5));
+    const Point place = rat.pos;
+    Tile last = tileOf(g, 0);
+    ticks = 0;
+    while (rat.type == FoeType::Rat && ticks++ < 2 * hz) {
+        g.tick({});
+        CHECK(int(tileOf(g, 0)) - int(last) <= 1);
+        last = tileOf(g, 0);
+        CHECK(rat.pos.x == place.x && rat.pos.y == place.y);
+    }
+    CHECK(ticks == 3 * biteTicks - 1 && last == Tile::Crumbs);
+    CHECK(rat.type == FoeType::BigRat && rat.health == 3 && !rat.grown && (g.sounds & Squeak));
+    // Another meal makes a giant. Growing heals it, wherever it eats.
+    g.serve({1, 1});
+    rat.pos = at(8, 24);
+    rat.health = 1;
+    for (ticks = 0; rat.type == FoeType::BigRat && ticks < 2 * hz; ++ticks)
+        g.tick({});
+    CHECK(rat.type == FoeType::GiantRat && rat.health == 6 && (g.sounds & Squeal));
+    CHECK(rat.pos.x >= 10 * scale && rat.pos.y >= 10 * scale);
+    // It leaves cheese alone and heads for Mr Cow at a steady pace.
+    g.serve({3, 2});
+    g.calves[1].pos = g.calves[2].pos = at(300, 20);
+    for (int n = 0; n < 2; ++n) {
+        const int before = root(square(g.player - rat.pos));
+        for (int i = 0; i < hz; ++i)
+            g.tick({});
+        const int gained = before - root(square(g.player - rat.pos));
+        CHECK(gained > 23 * 16 && gained < 25 * 16);
+    }
+    CHECK(tileOf(g, 2) == Tile::Cheese && rat.grown == 2 * hz);
+
+    // Cheese that is too far away goes unnoticed.
+    g = ratAt(at(60, 60), FoeType::Rat);
+    g.serve({7, 6});
+    for (int i = 0; i < 4; ++i)
+        g.tick({});
+    CHECK(rat.rat.cheese < 0);
+
+    // Shoot a rat and the next one finishes its cheese.
+    g = ratAt(at(88, 76), FoeType::BigRat);
+    g.serve({5, 5});
+    while (tileOf(g, 0) != Tile::BittenCheese)
+        g.tick({});
+    rat.alive = false;
+    g.foes[1] = {at(88, 81), {}, FoeType::Rat, true};
+    g.foes[1].rat.cheese = 0; // It has already smelt it.
+    for (ticks = 0; g.foes[1].type == FoeType::Rat && ticks < 2 * hz; ++ticks)
+        g.tick({});
+    CHECK(g.foes[1].type == FoeType::BigRat && ticks == 2 * biteTicks);
+    // Two rats share a piece but only one grows. The other goes back to wandering.
+    g = ratAt(at(88, 81), FoeType::Rat);
+    g.foes[1] = {at(88, 95), {}, FoeType::Rat, true};
+    g.serve({5, 5});
+    for (int i = 0; i < 3 * biteTicks; ++i)
+        g.tick({});
+    CHECK(count(g, FoeType::Rat) == 1 && count(g, FoeType::BigRat) == 1);
+    CHECK(tileOf(g, 0) == Tile::Crumbs);
+    for (int i = 0; i < 2; ++i)
+        CHECK(g.foes[i].rat.cheese < 0);
+    const Point spot = g.foes[0].pos;
+    g.tick({});
+    CHECK(square(g.foes[0].pos - spot));
+
+    // Rats never leave the field, however they turn.
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        g = ratAt(at(40, 40), seed % 2 ? FoeType::Rat : FoeType::BigRat);
+        g.random = seed;
+        for (int i = 0; i < 30 * hz && rat.alive && g.lives == 3; ++i) {
+            g.player = at(300, 160);
+            g.tick({});
+            const int r = radius(rat.type) * scale;
+            CHECK(rat.pos.x >= r && rat.pos.x <= width * scale - r && rat.pos.y >= r &&
+                  rat.pos.y <= height * scale - r);
+        }
+    }
+    // Shrapnel hurts them too, and losing a life clears the field of leftovers.
+    g = ratAt(at(60, 60), FoeType::BigRat);
+    g.shrapnel[0] = {at(60, 60), {}, 5};
+    g.tick({});
+    CHECK(!rat.alive);
+    g.serve({5, 5});
+    g.foes[1] = {g.player, {}, FoeType::Rat, true};
+    g.tick({});
+    CHECK(g.lives == 2 && !g.cheeseCount);
+    for (Tile tile : g.field.tiles)
+        CHECK(!edible(tile));
+}
 static void checkTriangles() {
     // It only ever goes towards one of its corners, and gets to Mr Cow in the end.
     for (auto type : {FoeType::Triangle, FoeType::Fragment, FoeType::Shard})
@@ -895,6 +1024,7 @@ int main() {
     checkCan();
     checkZombies();
     checkTriangles();
+    checkRats();
     checkHerdOfThree();
     checkMandelbrot();
     checkSheep();

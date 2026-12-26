@@ -20,6 +20,7 @@ enum class Tile : uint8_t {
     Grass, LastTuft = 5, // Plain, then several kinds of tuft
     Cheese, BittenCheese, LastBite, Crumbs, Count
 };
+constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
 struct Field {
     alignas(4) Tile tiles[tileCount]; // Row by row
 };
@@ -35,7 +36,10 @@ struct Calf {
     bool alive;
 };
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
-                     Triangle, Fragment, Shard };
+                     Rat, BigRat, GiantRat, Triangle, Fragment, Shard };
+// A rat turns into the next size up when it finishes a piece of cheese.
+constexpr bool isRat(FoeType type) { return type >= FoeType::Rat && type <= FoeType::GiantRat; }
+constexpr bool hungry(FoeType type) { return type == FoeType::Rat || type == FoeType::BigRat; }
 // A Sierpinski triangle falls apart into the three smaller ones it is made of.
 constexpr bool sierpinski(FoeType type) { return type >= FoeType::Triangle; }
 constexpr bool splits(FoeType type) {
@@ -47,7 +51,8 @@ constexpr int offspring(FoeType type) {
 }
 constexpr int fullHealth(FoeType type) {
     return type == FoeType::Mandelbrot ? 24
-           : type == FoeType::Sheep || type == FoeType::Triangle  ? 3
+           : type == FoeType::GiantRat ? 6
+           : type == FoeType::Sheep || type == FoeType::Triangle || type == FoeType::BigRat ? 3
            : type == FoeType::Zombie || type == FoeType::Fragment ? 2
                                        : 1;
 }
@@ -65,6 +70,16 @@ struct Can {
     unsigned age = 0; // Ticks since it was shaken or launched
 };
 constexpr unsigned shakeTicks = 12, launchTicks = 2 * hz;
+constexpr int maxCheeses = 6, biteTicks = 8;
+struct Cheese {
+    Point pos{};
+    uint8_t tile = 0; // Where it is in the field, which shows how much is left
+};
+struct Rat {
+    int8_t cheese = -1; // The one it is after
+    bool eating = false;
+    uint8_t chewed = 0; // Ticks since the last bite
+};
 struct Foe {
     Point pos, velocity;
     FoeType type;
@@ -76,6 +91,8 @@ struct Foe {
     int health = 1;
     unsigned hurt = UINT32_MAX; // Ticks since a hit it survived
     Can can{};
+    Rat rat{};
+    unsigned grown = UINT32_MAX; // Ticks since a rat grew
     // Ticks until a zombie is out of the ground or a piece has flown clear of its
     // triangle. Nothing can touch it, or be touched by it, until then.
     int rising = 0;
@@ -163,6 +180,8 @@ struct Game {
     Pickup pickup{};
     Beam beam{};
     Field field{};
+    Cheese cheeses[maxCheeses]{};
+    int cheeseCount = 0;
     Treat grass{}, cup{};
     int buried = 0; // Zombies still to rise
     int grazing = 0, tea = 0, safe = 0; // Ticks left
@@ -197,6 +216,7 @@ struct Game {
                uint16_t(sizeof(Foe));
     }
     void load();
+    void serve(Point tile); // Put a piece of cheese on a tile, by column and row
 
   private:
     void resize(unsigned cues);

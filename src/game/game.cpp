@@ -13,6 +13,8 @@ struct Layout {
     Pickup pickup{};
     Treat cup{};
     int horde = 0; // Zombies in the ground
+    int cheeses = 0;
+    Point cheese[maxCheeses]{}; // Column and row
 };
 constexpr Layout levels[] = {
     {3,
@@ -98,6 +100,11 @@ static_assert([] {
         if (level.calves > maxCalves || level.enemies > maxFoes ||
             sheep * shrapnelPieces > maxShrapnel)
             return false;
+        // Leave room to grow all round each cheese, whichever side a rat eats from.
+        for (int i = 0; i < level.cheeses; ++i)
+            if (level.cheese[i].x < 1 || level.cheese[i].x > tileColumns - 2 ||
+                level.cheese[i].y < 1 || level.cheese[i].y > tileRows - 3)
+                return false;
     }
     return true;
 }());
@@ -118,6 +125,12 @@ constexpr int calfRadius = 4;
 } // namespace
 int Game::levelCount() { return sizeof(levels) / sizeof(levels[0]); }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
+void Game::serve(Point tile) {
+    const int index = tile.y * tileColumns + tile.x;
+    cheeses[cheeseCount++] = {at(tile.x * tileSize + tileSize / 2, tile.y * tileSize + tileSize / 2),
+                              uint8_t(index)};
+    field.tiles[index] = Tile::Cheese;
+}
 void Game::load() {
     phase = Phase::Ready;
     random = seed;
@@ -138,6 +151,9 @@ void Game::load() {
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
     field = meadow;
+    cheeseCount = 0;
+    for (int i = 0; i < l.cheeses; ++i)
+        serve(l.cheese[i]);
     grass = l.grass;
     cup = l.cup;
     buried = l.horde;
@@ -409,7 +425,8 @@ void Game::tick(Input in) {
         const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {
             Foe &f = *foe;
-            if (!box.contains(f.pos) || !f.solid() ||
+            // Rats step over calves until they are giants.
+            if (!box.contains(f.pos) || !f.solid() || hungry(f.type) ||
                 !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)

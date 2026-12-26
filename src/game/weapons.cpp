@@ -112,7 +112,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
                : f.type == FoeType::Shard                                   ? Chime
                : splits(f.type)                                             ? Crack
-               : fullHealth(f.type) > 1                                     ? Bang
+               : fullHealth(f.type) > 1 && !isRat(f.type)                   ? Bang
                                                                             : Explosion);
 }
 
@@ -122,9 +122,12 @@ void Game::destroy(Foe &f, unsigned cues) {
     f.alive = false;
     score += f.type == FoeType::Mandelbrot                        ? 500
              : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
-                       f.type == FoeType::Shard
+                       f.type == FoeType::Shard || f.type == FoeType::GiantRat
                  ? 50
-             : f.type == FoeType::Snake || f.type == FoeType::Triangle ? 200
+             // The sooner a rat is shot, the more it is worth.
+             : f.type == FoeType::Snake || f.type == FoeType::Triangle ||
+                       f.type == FoeType::Rat
+                 ? 200
              : f.type == FoeType::Dog || f.type == FoeType::Sheep ||
                        f.type == FoeType::Can
                  ? 150

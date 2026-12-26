@@ -7,9 +7,11 @@ constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
 constexpr int radiusOf(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::Triangle ? 12
-           : type == FoeType::Fragment                              ? 7
-           : type == FoeType::ZombieCalf || type == FoeType::Shard  ? 4
-                                                                    : body;
+           : type == FoeType::GiantRat                              ? 10
+           : type == FoeType::Fragment || type == FoeType::BigRat   ? 7
+           : type == FoeType::ZombieCalf || type == FoeType::Shard || type == FoeType::Rat
+               ? 4
+               : body;
 }
 // Look the radius up, as the rules need it for every pair of things that could touch.
 struct Radii {
@@ -75,7 +77,9 @@ constexpr Point stepTowards(Point d, int stride) {
 }
 constexpr Point motion(Point d, int speed) { return stepTowards(d, stride(speed)); }
 inline int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
-inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng) {
+// Wander about, turning every so often: after two calm spells on average.
+inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng,
+                 int calm = hz) {
     constexpr Point headings[] = {{1, 0},  {1, 1},   {0, 1},  {-1, 1},
                                   {-1, 0}, {-1, -1}, {0, -1}, {1, -1}};
     if (!turns) {
@@ -84,7 +88,7 @@ inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius,
             Point p = headings[next(rng) % 8];
             velocity = motion(at(p.x * 32, p.y * 32), speed);
         } while (velocity.x == old.x && velocity.y == old.y);
-        turns = hz + remainder(next(rng), 2 * hz + 1);
+        turns = calm + remainder(next(rng), 2 * calm + 1);
     }
     --turns;
     Point p = pos + velocity;

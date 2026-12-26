@@ -162,6 +162,72 @@ void moveZombie(Foe &f, Game &game) {
     f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
     f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
 }
+// It wanders until it smells cheese, runs over and eats. Each piece makes it a
+// size bigger, and a giant wants Mr Cow instead.
+void moveRat(Foe &f, Game &game) {
+    constexpr int smell = 60, giantPace = 24;
+    constexpr unsigned sniffs = 4; // Take turns to look for cheese.
+    if (f.grown != UINT32_MAX)
+        ++f.grown;
+    ++f.gait;
+    if (f.type == FoeType::GiantRat) {
+        f.velocity = motion(game.player - f.pos, giantPace);
+        f.pos = f.pos + f.velocity;
+        return;
+    }
+    Rat &rat = f.rat;
+    const bool tiny = f.type == FoeType::Rat;
+    const int pace = tiny ? 44 : 34, size = radius(f.type);
+    auto left = [&](int n) -> Tile & { return game.field.tiles[game.cheeses[n].tile]; };
+    // Another rat may have eaten it.
+    if (rat.cheese >= 0 && !edible(left(rat.cheese))) {
+        rat = {};
+        f.wanderTicks = 0;
+    }
+    if (rat.cheese < 0 && (game.slotOf(f) + game.fieldAge) % sniffs == 0) {
+        int best = 0x7fffffff;
+        for (int n = 0; n < game.cheeseCount; ++n) {
+            const Point pos = game.cheeses[n].pos;
+            if (!edible(left(n)) || !touches(f.pos, pos, smell))
+                continue;
+            const int distance = square(pos - f.pos);
+            if (distance < best) {
+                best = distance;
+                rat.cheese = n;
+            }
+        }
+    }
+    if (rat.cheese < 0) {
+        roam(f.pos, f.velocity, f.wanderTicks, pace, size, game.random, tiny ? hz / 2 : hz);
+        return;
+    }
+    // Stop beside it, so that the player can see what is left.
+    const Point pos = game.cheeses[rat.cheese].pos;
+    if (!rat.eating) {
+        f.velocity = motion(pos - f.pos, pace);
+        if (!touches(f.pos, pos, size + 4)) {
+            f.pos = f.pos + f.velocity;
+            return;
+        }
+        rat.eating = true;
+        game.sounds |= Chewing;
+    }
+    if (++rat.chewed < biteTicks)
+        return;
+    rat.chewed = 0;
+    Tile &tile = left(rat.cheese);
+    tile = Tile(int(tile) + 1);
+    if (edible(tile))
+        return;
+    // Only the rat that takes the last bite grows.
+    f.type = tiny ? FoeType::BigRat : FoeType::GiantRat;
+    f.health = fullHealth(f.type);
+    f.hurt = UINT32_MAX;
+    f.grown = 0;
+    f.wanderTicks = 0;
+    rat = {};
+    game.sounds |= tiny ? Squeak : Squeal;
+}
 // How a triangle moves each tick, and where a whole glide takes it.
 struct Glide {
     int ticks;
@@ -219,6 +285,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Can) {
         moveCan(f, game);
+        return;
+    }
+    if (isRat(f.type)) {
+        moveRat(f, game);
         return;
     }
     if (sierpinski(f.type)) {
