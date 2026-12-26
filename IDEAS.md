@@ -4,6 +4,7 @@ The tile map, the cheese, the rat and their level are built. The rest is not. Nu
 
 - [Background tiles](#background-tiles)
 - [Ideas that tiles make possible](#ideas-that-tiles-make-possible)
+- [The AI](#the-ai)
 - [More foes](#more-foes)
 - [Decisions](#decisions)
 - [Suggested order](#suggested-order)
@@ -52,6 +53,37 @@ These can wait. The first tiles are only for scenery and cheese.
 - **Mousetrap:** stuns the first thing to step on it, including Mr Cow. Put one beside a cheese.
 - **Clover:** a rarer relative of grass that scares off nearby foes when eaten.
 
+## The AI
+
+A big robot that moves up and down one side of the field, producing AI slop. The slop is small brown blobs that chase Mr Cow. He has to shoot both the slop and the AI to win.
+
+### Core version
+
+- **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to wade through the slop to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster.
+- **The slop:** heads for Mr Cow at about half his speed and dies in one hit. It kills Mr Cow and any calf it touches. Start with one blob a second and at most 12 at once.
+- **Thinking:** the AI's screen shows "THINKING..." before it produces a burst of slop. This warns the player and gives the fight a rhythm.
+- **Winning:** destroying the AI stops the slop. Mr Cow then clears up what is left, as the level ends only when no foes remain.
+
+### Things to watch
+
+- **Points:** the slop never runs out, so it should be worth nothing. Otherwise players could farm it.
+- **Visibility:** Mr Cow is reddish-brown too, and some modes have only 16 colours. Give the slop a sickly highlight or a dark outline.
+- **Standing still:** if slop comes in a straight line, holding fire towards the AI deals with everything. Make it wobble, or lob it out in arcs before it starts to chase.
+- **Enemy limit:** the pool holds 32 foes, and the check on each level must count the most slop there can be at once.
+
+### Twists to add later
+
+Best first.
+
+1. **Fake calves:** now and then the AI generates a calf that is not quite right, perhaps with five legs. It collapses into slop when Mr Cow tries to rescue it. Shooting is a safe test, because real calves are immune to his guns.
+2. **Training data:** each calf killed by slop makes the AI work faster.
+3. **Confidently wrong:** at low health the AI speeds up, but half the slop heads the wrong way.
+4. **Model collapse:** lure slop back into the AI and it takes damage from eating its own output. This needs the most tuning.
+
+### Its level
+
+Put it just before Final Iteration, with three or four calves and no other foes at first. Possible names are Slop Machine, Artificial Intelli-Pants and Generative Dairy.
+
 ## More foes
 
 The first seven came from an earlier discussion.
@@ -75,8 +107,11 @@ The first seven came from an earlier discussion.
 5. Grass and tea stay as sprites for now, animation included.
 6. The rat level comes after Lunch Break, before the exploding sheep. It is called The Big Cheese.
 7. A giant keeps a steady pace.
+8. AI slop kills calves as well as Mr Cow.
+9. The AI stays on its own side of the field.
 
 ## Suggested order
 
 1. Give each level its own scenery.
 2. Try one tile that affects movement, probably mud.
+3. Build the core version of the AI, then add fake calves once it is fun.
