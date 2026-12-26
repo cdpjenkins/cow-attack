@@ -1,5 +1,6 @@
 #pragma once
 // Time the busiest scenes. Only the PROF*.PRG diagnostics include this.
+#include "game/level.hpp"
 #include "game/movement.hpp"
 #include "view/view.hpp"
 #include <mint/osbind.h>
@@ -222,6 +223,11 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     const int compared = cost([&] { back.lay(game.field); });
     fprintf(file, "Finding that no tile has changed takes %d.%02d ms\n", compared / 100,
             compared % 100);
+    const int parsed = cost([] {
+        choose("", 0); // Forget them
+        levels();
+    });
+    fprintf(file, "Reading the standard levels takes %d.%02d ms\n", parsed / 100, parsed % 100);
     fclose(file);
 }
 } // namespace cow

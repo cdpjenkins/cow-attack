@@ -2,8 +2,15 @@
 // The drawing order shared by every colour depth. Only the file that
 // instantiates a Canvas should include this, along with its artwork.
 #include "actors.hpp"
+#include "game/level.hpp"
 #include <string.h>
 namespace cow {
+// The font only has capitals.
+inline void capitals(char *to, const char *from) {
+    do
+        *to++ = *from >= 'a' && *from <= 'z' ? *from - 'a' + 'A' : *from;
+    while (*from++);
+}
 // The items in use, in order. Finding them is a function of its own to keep the
 // loop tight, as there are many places to check and few usually hold anything.
 template <typename Item, int Size> struct InUse {
@@ -384,42 +391,29 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         box(77, 42, 166, 23, Ink::Mint);
         box(78, 43, 164, 21, Ink::Panel);
         text(101, 46, "COW ATTACK", Ink::Gold, 3);
-        struct Line {
-            int x, y;
-            const char *words;
-            Ink ink;
+        const auto centred = [this](int y, const char *words, Ink ink, int size = 1) {
+            text((width - (4 * int(strlen(words)) - 1) * size) / 2, y, words, ink, size);
         };
-        constexpr Line names[] = {{81, 78, "LEVEL 1   HOME FIELD", Ink::White},
-                                  {81, 78, "LEVEL 2   SPLIT HERD", Ink::White},
-                                  {72, 67, "LEVEL 3   OFF THE LEAD", Ink::White},
-                                  {44, 68, "LEVEL 4   SNAKE IN THE GRASS", Ink::White},
-                                  {68, 68, "LEVEL 5   LUNCH BREAK", Ink::White},
-                                  {64, 68, "LEVEL 6   THE BIG CHEESE", Ink::White},
-                                  {72, 68, "LEVEL 7   BAA BAA BOOM", Ink::White},
-                                  {44, 68, "LEVEL 8   SHAKEN NOT STIRRED", Ink::White},
-                                  {16, 68, "LEVEL 9   NIGHT OF THE GRAZING DEAD", Ink::White},
-                                  {60, 68, "LEVEL 10   THREE IS A HERD", Ink::White},
-                                  {56, 68, "LEVEL 11   FINAL ITERATION", Ink::White}};
-        constexpr Line hints[] = {
-            {78, 124, "TOUCH CALVES TO SAVE THEM   CLICK TO SHOOT", Ink::White},
-            {84, 124, "PURPLE MARKS SHOW WHICH CALVES TO GUARD", Ink::Violet},
-            {82, 124, "DOGS CHASE CALVES   MOVE IN TO SCARE THEM", Ink::Gold},
-            {78, 124, "DODGE THE MARK   SHOOT THE COILED SNAKE", Ink::Gold},
-            {78, 124, "EAT GRASS FOR A LIFE   STOP FOR ONE SECOND", Ink::Gold},
-            {72, 124, "SHOOT RATS EARLY   CHEESE MAKES THEM GROW", Ink::Gold},
-            {82, 124, "DEAD SHEEP EXPLODE   KEEP YOUR DISTANCE", Ink::Gold},
-            {74, 124, "SHOOT A CAN TO LAUNCH IT   THEN STAND CLEAR", Ink::Gold},
-            {74, 124, "ZOMBIES TAKE TWO SHOTS   SAVE CALVES EARLY", Ink::Gold},
-            {74, 124, "TRIANGLES SPLIT IN THREE   FINISH ONE FIRST", Ink::Gold},
-            {72, 124, "THE MANDELBROT TAKES MANY HITS   KEEP MOVING", Ink::Violet}};
-        const auto &name = names[g.level];
-        text(name.x, name.y, name.words, name.ink, 2);
+        const Level &level = levels().levels[g.level];
+        char title[12 + Level::longestName] = "LEVEL ";
+        char *end = title + 6;
+        if (g.level >= 9)
+            *end++ = '0' + (g.level + 1) / 10;
+        *end++ = '0' + (g.level + 1) % 10;
+        for (int i = 0; i < 3; ++i)
+            *end++ = ' ';
+        capitals(end, level.name);
+        centred(68, title, Ink::White, 2);
         box(68, 120, 184, 25, Ink::Panel);
-        const auto &hint = hints[g.level];
-        if (g.level == 4 && !g.grass.available)
-            text(78, 124, "GRASS GONE   RESCUE THE CALVES", Ink::Gold);
-        else
-            text(hint.x, hint.y, hint.words, hint.ink);
+        // Once Mr Cow has eaten the grass, it is gone for good.
+        if (level.grass && !g.grass.available) {
+            centred(124, "GRASS GONE   RESCUE THE CALVES", Ink::Gold);
+        } else {
+            constexpr Ink inks[] = {Ink::Gold, Ink::White, Ink::Violet};
+            char hint[1 + Level::longestHint];
+            capitals(hint, level.hint);
+            centred(124, hint, inks[int(level.hintColour)]);
+        }
         text(105, 134, "ENTER TO START", Ink::Mint, 2);
         if (g.level == 0)
             text(80, 179, "WASD OR ARROWS TO MOVE   MOUSE TO AIM", Ink::White);

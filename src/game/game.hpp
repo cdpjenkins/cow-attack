@@ -229,6 +229,7 @@ struct Game {
     }
     void load();
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
+    void serve(int tile);
 
   private:
     void resize(unsigned cues);

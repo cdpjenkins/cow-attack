@@ -1,0 +1,325 @@
+#include "level.hpp"
+#include "movement.hpp"
+#include <initializer_list>
+#include <string.h>
+
+namespace cow {
+namespace {
+const char standard[] =
+#include "levels.inc"
+    ;
+constexpr int calfRadius = 4, treatRadius = 8;
+// One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
+constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou";
+static_assert(sizeof tileLetters == int(Tile::Count) + 1);
+constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
+                                    "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
+                                    "bigrat",    "giantrat", "triangle", "fragment", "shard"};
+static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
+struct Direction {
+    const char *name;
+    int8_t dx, dy;
+};
+constexpr Direction directions[] = {{"left", -1, 0}, {"right", 1, 0}, {"up", 0, -1}, {"down", 0, 1}};
+constexpr const char *colourNames[] = {"gold", "white", "violet"};
+
+bool same(const char *a, const char *b) { return !strcmp(a, b); }
+
+class Reader {
+    const char *next, *const end;
+    char line[128], *rest = line;
+    const char *message = nullptr;
+    int lineNumber = 0;
+
+    void fail(const char *why) {
+        if (!message)
+            message = why;
+    }
+    // Copy the next line without the space around it.
+    bool advance() {
+        if (message || next == end)
+            return false;
+        ++lineNumber;
+        int length = 0;
+        for (; next != end && *next != '\n'; ++next) {
+            const char c = *next == '\t' || *next == '\r' || !*next ? ' ' : *next;
+            if (!length && c == ' ')
+                continue;
+            if (length < int(sizeof line) - 1)
+                line[length++] = c;
+            else if (c != ' ' && *line != '#')
+                fail("This line is too long");
+        }
+        if (next != end)
+            ++next;
+        while (length && line[length - 1] == ' ')
+            --length;
+        line[length] = 0;
+        rest = line;
+        return true;
+    }
+    // Cut the next word off the rest of the line. It is empty at the end.
+    const char *word() {
+        const char *start = rest;
+        while (*rest && *rest != ' ')
+            ++rest;
+        if (*rest)
+            *rest++ = 0;
+        while (*rest == ' ')
+            ++rest;
+        return start;
+    }
+    int number(int most) {
+        const char *digits = word();
+        int value = 0;
+        if (!*digits)
+            fail("A number is missing");
+        for (; *digits; ++digits) {
+            if (*digits < '0' || *digits > '9') {
+                fail("This should be a whole number");
+                return 0;
+            }
+            value = times(value, 10) + *digits - '0';
+            if (value > most) {
+                fail("This number is too big");
+                return 0;
+            }
+        }
+        return value;
+    }
+    Spot spot() {
+        const int x = number(width - 1), y = number(height - 1);
+        if (!x && !y)
+            fail("Nothing can start in the corner");
+        return {int16_t(x), int16_t(y)};
+    }
+    // Copy the rest of the line, which must suit the game's font.
+    void words(char *to, int most, const char *tooLong) {
+        if (!*rest)
+            fail("Some text is missing");
+        for (; *rest; ++rest) {
+            const char c = *rest;
+            if (!(c == ' ' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
+                return fail("Names and hints can only use letters, digits and spaces");
+            if (!most--)
+                return fail(tooLong);
+            *to++ = c;
+        }
+        *to = 0;
+    }
+    void once(bool alreadySet) {
+        if (alreadySet)
+            fail("The level already has one of these");
+    }
+    void map(Level &level) {
+        level.cheeses = 0;
+        for (int row = 0; row < tileRows; ++row) {
+            if (!advance())
+                return fail("The map stops too soon");
+            if (strlen(line) != tileColumns)
+                return fail("Each of the 12 rows of a map needs 20 characters");
+            for (int column = 0; column < tileColumns; ++column) {
+                const char *letter = strchr(tileLetters, line[column]);
+                if (line[column] == ' ' || !letter)
+                    return fail("There is no tile with this letter");
+                const int index = times(row, tileColumns) + column;
+                const Tile tile = Tile(letter - tileLetters);
+                level.field.tiles[index] = tile;
+                if (tile == Tile::Cheese) {
+                    if (level.cheeses == maxCheeses)
+                        return fail("A level can have at most six pieces of cheese");
+                    level.cheese[level.cheeses++] = index;
+                }
+            }
+        }
+        rest = line + strlen(line);
+    }
+    void threat(Level &level, const char *name) {
+        int type = 0;
+        while (type <= int(FoeType::Shard) && !same(foeNames[type], name))
+            ++type;
+        if (type > int(FoeType::Shard))
+            return fail("The game does not know this word");
+        if (level.foes == maxFoes)
+            return fail("A level can have at most 32 foes");
+        auto &start = level.threats[level.foes++];
+        start = {FoeType(type), spot(), 0, 0};
+        if (start.type != FoeType::Can)
+            return;
+        const char *way = word();
+        for (const auto &direction : directions)
+            if (same(direction.name, way)) {
+                start.dx = direction.dx;
+                start.dy = direction.dy;
+                return;
+            }
+        fail("A can needs a direction: left, right, up or down");
+    }
+    void body(Level &level) {
+        bool mapped = false, coloured = false;
+        while (advance()) {
+            if (!*line || *line == '#')
+                continue;
+            const char *key = word();
+            if (same(key, "end")) {
+                if (!mapped)
+                    fail("This level has no map");
+                if (*rest)
+                    fail("There is something extra on this line");
+                return;
+            }
+            if (same(key, "hint")) {
+                once(*level.hint);
+                words(level.hint, Level::longestHint, "A hint can have at most 45 characters");
+            } else if (same(key, "hint-colour")) {
+                once(coloured);
+                coloured = true;
+                const char *name = word();
+                int colour = 0;
+                while (colour < 3 && !same(colourNames[colour], name))
+                    ++colour;
+                if (colour == 3)
+                    fail("A hint can be gold, white or violet");
+                else
+                    level.hintColour = HintColour(colour);
+            } else if (same(key, "map")) {
+                once(mapped);
+                mapped = true;
+                if (*rest)
+                    fail("The map starts on the next line");
+                else
+                    map(level);
+            } else if (same(key, "cow")) {
+                once(bool(level.cow));
+                level.cow = spot();
+            } else if (same(key, "grass")) {
+                once(bool(level.grass));
+                level.grass = spot();
+            } else if (same(key, "tea")) {
+                once(bool(level.tea));
+                level.tea = spot();
+            } else if (same(key, "laser")) {
+                once(bool(level.laser));
+                level.laser = spot();
+            } else if (same(key, "buried")) {
+                once(level.buried);
+                level.buried = number(60);
+            } else if (same(key, "calf")) {
+                if (level.calves == maxCalves)
+                    fail("A level can have at most 8 calves");
+                else
+                    level.herd[level.calves++] = spot();
+            } else {
+                threat(level, key);
+            }
+            if (*rest)
+                fail("There is something extra on this line");
+        }
+        fail("The file stops before the end of this level");
+    }
+
+  public:
+    Reader(const char *text, long length) : next(text), end(text + length) {}
+    Fault read(LevelSet &set) {
+        set.count = 0;
+        // Some text editors start a file with an invisible mark.
+        if (end - next >= 3 && !memcmp(next, "\xef\xbb\xbf", 3))
+            next += 3;
+        if (!advance() || !same(line, "cow-attack-levels 1"))
+            fail("This is not a file of levels for this version of Cow Attack");
+        while (advance()) {
+            if (!*line || *line == '#')
+                continue;
+            if (!same(word(), "level")) {
+                fail("This is not part of a level");
+                break;
+            }
+            if (set.count == maxLevels) {
+                fail("A file can have at most 32 levels");
+                break;
+            }
+            Level &level = set.levels[set.count];
+            level = {};
+            level.line = lineNumber;
+            words(level.name, Level::longestName, "A name can have at most 28 characters");
+            body(level);
+            if (!message)
+                ++set.count;
+        }
+        if (!set.count)
+            fail("There are no levels in this file");
+        return {message, lineNumber};
+    }
+};
+bool blocked(Point p, int radius) { return blockedAcross(p.x, radius) || blockedDown(p.y, radius); }
+LevelSet chosen;
+} // namespace
+
+Fault read(const char *text, long length, LevelSet &set) { return Reader(text, length).read(set); }
+
+const char *flaw(const Level &level) {
+    if (!level.cow)
+        return "Mr Cow has nowhere to start";
+    if (!level.calves)
+        return "There are no calves";
+    if (!level.foes && !level.buried)
+        return "There are no foes";
+    const Tile *tile = level.field.tiles;
+    for (int row = 0; row < tileRows; ++row)
+        for (int column = 0; column < tileColumns; ++column, ++tile) {
+            const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
+            if (edge && !solid(*tile))
+                return "There is a gap in the hedge around the field";
+            // Foes cannot find a way round one yet.
+            if (!edge && solid(*tile))
+                return "There is a hedge inside the field";
+            // Leave a rat room to grow whichever side of the cheese it eats from.
+            if (*tile == Tile::Cheese &&
+                (row < 2 || row > tileRows - 3 || column < 2 || column > tileColumns - 3))
+                return "There is cheese beside a hedge";
+        }
+    if (blocked(level.cow, bigBody))
+        return "Mr Cow starts in a hedge";
+    for (int i = 0; i < level.calves; ++i)
+        if (blocked(level.herd[i], calfRadius))
+            return "A calf starts in a hedge";
+    for (const Spot &treat : {level.grass, level.tea, level.laser})
+        if (treat && blocked(treat, treatRadius))
+            return "The grass, tea or laser is in a hedge";
+    int sheep = 0, most = 0;
+    bool zombies = level.buried;
+    for (int i = 0; i < level.foes; ++i) {
+        const auto &foe = level.threats[i];
+        if (blocked(foe.pos, radius(foe.type)))
+            return "A foe starts in a hedge";
+        if (touches(foe.pos, level.cow, radius(foe.type) + body))
+            return "A foe starts on top of Mr Cow";
+        sheep += foe.type == FoeType::Sheep;
+        most += offspring(foe.type);
+        zombies |= foe.type == FoeType::Zombie || foe.type == FoeType::ZombieCalf;
+    }
+    if (sheep * shrapnelPieces > maxShrapnel)
+        return "A level can have at most four sheep";
+    // Leave room for every shard, zombie and bitten calf, and for the last blast.
+    if (level.buried)
+        most += maxCrowd;
+    if (zombies)
+        most += level.calves;
+    if (most >= maxFoes)
+        return "There are too many foes, counting those that would appear later";
+    return nullptr;
+}
+const LevelSet &levels() {
+    if (!chosen.count)
+        read(standard, sizeof standard - 1, chosen);
+    return chosen;
+}
+Fault choose(const char *text, long length) {
+    Fault fault = read(text, length, chosen);
+    for (int i = 0; i < chosen.count && !fault; ++i)
+        fault = {flaw(chosen.levels[i]), chosen.levels[i].line};
+    if (fault)
+        chosen.count = 0;
+    return fault;
+}
+} // namespace cow
