@@ -51,7 +51,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
-Pass `--level N` to start on a specific level (1–10). For example, start on Off the Lead with either command below.
+Pass `--level N` to start on a specific level (1–11). For example, start on Off the Lead with either command below.
 
 ```sh
 ./build/cow_attack --level 3
@@ -69,6 +69,8 @@ Pass `--colours N` to choose a graphics mode. The default is 65536.
 | 65536 | One RGB565 word per pixel, as in the Falcon's true-colour mode | None |
 
 The desktop game draws into the same screen layout as the Atari version, then converts it for display. Combine the options to start a level in a chosen mode, for example `./build/cow_attack --colours 16 --level 4`.
+
+To play your own levels, pass `--levels my-levels.txt`. [LEVELS.md](LEVELS.md) explains how to write them. The Falcon and STE versions look for `LEVELS.TXT` in the same folder as the program.
 
 ## Atari Falcon030
 
@@ -163,7 +165,7 @@ Both stress samples were slightly below the 25 fps presentation target. These ar
 
 For each level independently, the replay controller tried seeds 1 through 500. On Home Field, moving the two upper calves down 24 pixels gave players more time to react. With a simulated 0.8 second start delay, perfect clears rose from 369 to 500. On Split Herd, moving both Stampeders eight pixels towards the edges increased perfect clears with immediate input from 141 to 184. These results compare layouts for one scripted strategy. Human difficulty still needs a playtest.
 
-See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon. src/ste holds the display and sound code for the STE.
+See [DESIGN.md](DESIGN.md) for the rules, initial tuning and milestones, and [LEVELS.md](LEVELS.md) for the format of the levels. The shared simulation lives in src/game, the software renderers in src/view, the SDL entry point in main.cpp and the native backend in src/falcon. src/ste holds the display and sound code for the STE.
 
 ## Licence
 

@@ -76,7 +76,7 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 
 ### Background tiles
 
-`tiles.png` is one row of 16 × 16 tiles without transparency, in the same order as `Tile` in `src/game/game.hpp`. It is not in the manifest. The field is 20 tiles across and 11½ down, so only the top half of the last row shows. Hedges fill the outermost tiles. Each level names three kinds of scenery, which a fixed seed scatters over the field when the game is compiled. The renderer paints them on a clean copy of the field, then draws the line around the edge on top. Each screen buffer remembers which tiles it shows and repaints only those that change. When a new level changes most of them, it repaints up to four rows a frame before play starts and two during play, so the new field wipes in from the top. Painting it all in one frame would interrupt the sound.
+`tiles.png` is one row of 16 × 16 tiles without transparency, in the same order as `Tile` in `src/game/game.hpp`. It is not in the manifest. The field is 20 tiles across and 11½ down, so only the top half of the last row shows. Hedges fill the outermost tiles. Each level has a [map](LEVELS.md#the-map) with a letter for each tile. The renderer paints them on a clean copy of the field, then draws the line around the edge on top. Each screen buffer remembers which tiles it shows and repaints only those that change. When a new level changes most of them, it repaints up to four rows a frame before play starts and two during play, so the new field wipes in from the top. Painting it all in one frame would interrupt the sound.
 
 | Levels | Scenery |
 | --- | --- |

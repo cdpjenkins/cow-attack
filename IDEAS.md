@@ -20,7 +20,7 @@ The grass that Mr Cow eats and the cup of tea stay as animated sprites for now, 
 - **Drawing:** the whole map is painted once on a clean copy of the field. Every mode restores from that, so scenery of any complexity costs nothing extra per frame.
 - **Changing a tile:** just change the map. Each screen buffer notices, updates the clean copy and repaints that square.
 - **Rules:** the game keeps the map, and the drawing code only reads it. Finding the tile beneath a foe will be a quick table lookup.
-- **Level data:** list the cheeses by hand and scatter the scenery from a fixed seed. That avoids typing in 240 tiles for each level.
+- **Level data:** each level has a [map](LEVELS.md#the-map) with a letter for each tile. The scenery of the standard levels was scattered from a fixed seed, which avoided typing in 240 letters for each one.
 
 ### Things to watch
 

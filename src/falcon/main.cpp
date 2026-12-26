@@ -1,5 +1,6 @@
 #include "view/view.hpp"
 #include "ikbd.hpp"
+#include "levels.hpp"
 #ifdef COW_STE
 #include "ste/display.hpp"
 #include "ste/audio.hpp"
@@ -154,6 +155,9 @@ void freeScreens(const ScreenBuffers &screens) {
 } // namespace
 
 int main() {
+#ifndef COW_PROFILE
+    openLevels();
+#endif
     Display display;
     const int rows = display.rows(bytesPerRow);
     if (!rows)

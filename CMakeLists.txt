@@ -71,7 +71,10 @@ if(BUILD_TESTING)
     add_test(NAME desktop_256 COMMAND cow_attack --colours 256 --level 2 --smoke)
     add_test(NAME invalid_colours COMMAND cow_attack --smoke --colours 32)
     add_test(NAME invalid_level COMMAND cow_attack --smoke --level 0)
-    set_tests_properties(invalid_level invalid_colours PROPERTIES WILL_FAIL TRUE)
-    set_tests_properties(desktop desktop_level desktop_16 desktop_256 invalid_level invalid_colours PROPERTIES
+    add_test(NAME desktop_levels COMMAND cow_attack --level 2 --levels "${CMAKE_CURRENT_SOURCE_DIR}/tests/levels.txt" --smoke)
+    add_test(NAME missing_levels COMMAND cow_attack --smoke --levels missing.txt)
+    add_test(NAME invalid_levels COMMAND cow_attack --smoke --levels "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
+    set_tests_properties(invalid_level invalid_colours missing_levels invalid_levels PROPERTIES WILL_FAIL TRUE)
+    set_tests_properties(desktop_levels missing_levels invalid_levels desktop desktop_level desktop_16 desktop_256 invalid_level invalid_colours PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIO_DRIVER=dummy")
 endif()

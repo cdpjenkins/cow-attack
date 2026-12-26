@@ -2,6 +2,7 @@
 #include <SDL3/SDL_main.h>
 #include "desktop/audio.hpp"
 #include "desktop/screen.hpp"
+#include "game/level.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
@@ -24,6 +25,7 @@ template <int Colours> static int play(SDL_Renderer *renderer, bool smoke, int s
         game.level = startLevel - 1;
         game.load();
     }
+    const int start = game.player.x;
     DesktopAudio audio;
     if (smoke && !audio.ready())
         return error();
@@ -78,7 +80,7 @@ template <int Colours> static int play(SDL_Renderer *renderer, bool smoke, int s
         if (!screen.show(renderer, game))
             return error();
         if (smoke && ++frames == 5)
-            return game.level + 1 == startLevel && game.player.x > 160 * scale ? 0 : 1;
+            return game.level + 1 == startLevel && game.player.x > start ? 0 : 1;
     }
 }
 // Parse the number after argv[i] and step past it. Reject trailing characters.
@@ -88,6 +90,21 @@ static bool number(int argc, char **argv, int &i, int &out) {
     auto result = std::from_chars(value, end, out);
     return result.ec == std::errc{} && result.ptr == end;
 }
+// Play the levels in this file instead of the standard ones.
+static bool open(const char *path) {
+    size_t length;
+    char *text = static_cast<char *>(SDL_LoadFile(path, &length));
+    if (!text) {
+        error();
+        return false;
+    }
+    // Anything longer cannot be a file of levels.
+    const Fault fault = choose(text, long(std::min<size_t>(length, 1 << 20)));
+    SDL_free(text);
+    if (fault)
+        std::fprintf(stderr, "%s, line %d: %s\n", path, fault.line, fault.message);
+    return !fault;
+}
 int main(int argc, char **argv) {
     bool smoke = false;
     int startLevel = 1, colours = 65536;
@@ -95,11 +112,16 @@ int main(int argc, char **argv) {
         if (!std::strcmp(argv[i], "--smoke")) {
             smoke = true;
         } else if (!std::strcmp(argv[i], "--level")) {
-            if (!number(argc, argv, i, startLevel) || startLevel < 1 ||
-                startLevel > Game::levelCount()) {
-                std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
+            // Check it once the levels are known.
+            if (!number(argc, argv, i, startLevel))
+                startLevel = 0;
+        } else if (!std::strcmp(argv[i], "--levels")) {
+            if (++i == argc) {
+                std::fprintf(stderr, "--levels requires the name of a file\n");
                 return 2;
             }
+            if (!open(argv[i]))
+                return 2;
         } else if (!std::strcmp(argv[i], "--colours")) {
             if (!number(argc, argv, i, colours) || 
                 (colours != 16 && colours != 256 && colours != 65536)) {
@@ -107,6 +129,10 @@ int main(int argc, char **argv) {
                 return 2;
             }
         }
+    }
+    if (startLevel < 1 || startLevel > Game::levelCount()) {
+        std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
+        return 2;
     }
     if (!SDL_Init(SDL_INIT_VIDEO))
         return error();
