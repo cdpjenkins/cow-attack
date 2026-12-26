@@ -20,6 +20,11 @@ enum class Tile : uint8_t {
     Grass, LastTuft = 5, // Plain, then several kinds of tuft
     Cheese, BittenCheese, LastBite, Crumbs,
     Hedge, ThickHedge, // Two pictures of the same thing
+    Daisies, Buttercups, Clover,
+    Blanket, PicnicCrumbs,
+    Straw, Mud, Ruts,
+    DeadGrass, Slab, Leaves,
+    Triangles, Spiral, Dust,
     Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }

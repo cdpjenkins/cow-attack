@@ -131,25 +131,59 @@ static_assert([] {
     }
     return true;
 }());
-// Scatter tufts over plain grass within the hedges. This happens when compiling, and does not touch
-// the game's own random numbers.
-constexpr Field meadow = [] {
-    Field field{};
+// What lies on the ground, just for show. Some levels have a cart track as well.
+struct Scenery {
+    Tile kinds[3];
+    bool lush = true; // With tufts of grass
+    int track = 0;    // Column, if any
+};
+constexpr Scenery sceneries[] = {
+    {{Tile::Daisies, Tile::Daisies, Tile::Clover}},
+    {{Tile::Buttercups, Tile::Buttercups, Tile::Daisies}},
+    {{Tile::Clover, Tile::Daisies, Tile::Buttercups}},
+    {{Tile::Buttercups, Tile::Leaves, Tile::Clover}},
+    {{Tile::Clover, Tile::Clover, Tile::Daisies}},
+    {{Tile::Blanket, Tile::Clover, Tile::Blanket}},
+    {{Tile::Straw, Tile::Mud, Tile::Straw}, true, 5},
+    {{Tile::Blanket, Tile::PicnicCrumbs, Tile::PicnicCrumbs}},
+    {{Tile::DeadGrass, Tile::Slab, Tile::Leaves}, false},
+    {{Tile::Triangles, Tile::Triangles, Tile::Dust}, false},
+    {{Tile::Spiral, Tile::Triangles, Tile::Dust}, false},
+};
+constexpr int levelTotal = sizeof levels / sizeof *levels;
+static_assert(sizeof sceneries / sizeof *sceneries == levelTotal);
+struct Fields {
+    Field of[levelTotal];
+};
+// Scatter it over plain grass within the hedges. This happens when compiling, and
+// does not touch the game's own random numbers.
+constexpr Fields fields = [] {
+    Fields fields{};
     uint32_t seed = 1;
-    for (int row = 0; row < tileRows; ++row)
-        for (int column = 0; column < tileColumns; ++column) {
-            seed = seed * 1664525 + 1013904223;
-            const int pick = (seed >> 16) % 16;
-            const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
-            field.tiles[row * tileColumns + column] = edge ? (pick % 2 ? Tile::Hedge : Tile::ThickHedge)
-                                                      : pick <= int(Tile::LastTuft) ? Tile(pick)
-                                                                                    : Tile::Grass;
-        }
-    return field;
+    for (int level = 0; level < levelTotal; ++level) {
+        const Scenery &scenery = sceneries[level];
+        Tile *tile = fields.of[level].tiles;
+        for (int row = 0; row < tileRows; ++row)
+            for (int column = 0; column < tileColumns; ++column) {
+                seed = seed * 1664525 + 1013904223;
+                const int pick = (seed >> 16) % 32;
+                if (!row || row == tileRows - 1 || !column || column == tileColumns - 1)
+                    *tile++ = pick % 2 ? Tile::Hedge : Tile::ThickHedge;
+                else if (column == scenery.track)
+                    *tile++ = Tile::Ruts;
+                else if (pick < 5)
+                    *tile++ = scenery.kinds[pick % 3];
+                else if (scenery.lush && pick < 13)
+                    *tile++ = Tile(1 + pick % int(Tile::LastTuft));
+                else
+                    *tile++ = Tile::Grass;
+            }
+    }
+    return fields;
 }();
 constexpr int walk = 80, briskWalk = 104, wander = 8;
 } // namespace
-int Game::levelCount() { return sizeof(levels) / sizeof(levels[0]); }
+int Game::levelCount() { return levelTotal; }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
 void Game::serve(Point tile) {
     const int index = tile.y * tileColumns + tile.x;
@@ -176,7 +210,7 @@ void Game::load() {
         burst = {};
     saved = lost = cooldown = 0;
     const Layout &l = levels[level];
-    field = meadow;
+    field = fields.of[level];
     cheeseCount = 0;
     for (int i = 0; i < l.cheeses; ++i)
         serve(l.cheese[i]);
