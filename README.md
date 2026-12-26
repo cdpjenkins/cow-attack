@@ -70,6 +70,18 @@ Pass `--colours N` to choose a graphics mode. The default is 65536.
 
 The desktop game draws into the same screen layout as the Atari version, then converts it for display. Combine the options to start a level in a chosen mode, for example `./build/cow_attack --colours 16 --level 4`.
 
+## Web
+
+Install and activate the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html). The first build downloads and compiles SDL 3.
+
+```sh
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web
+emrun build-web/index.html
+```
+
+To publish the game, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser.
+
 ## Atari Falcon030
 
 Use Python 3.8 or newer, the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.
