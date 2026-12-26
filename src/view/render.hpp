@@ -83,6 +83,9 @@ template <int Colours> void Canvas<Colours>::lay(const Field &field) {
             if (before != *kind)
                 tile(column, row, before = *kind);
         }
+    // So many changes can restore the whole screen, which wipes the status bar.
+    if (this->hudTouched())
+        prevScore = -1;
 }
 template <int Colours>
 void Canvas<Colours>::number(int x, int y, int n, int digits, Ink ink) {
