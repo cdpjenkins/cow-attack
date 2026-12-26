@@ -74,6 +74,18 @@ The desktop game draws into the same screen layout as the Atari version, then co
 
 To play your own levels, pass `--levels my-levels.txt`. To make them, run `./build/cow_attack --edit my-levels.txt`, which opens the level editor. [LEVELS.md](LEVELS.md) explains both the editor and the file format. The Falcon and STE versions look for `LEVELS.TXT` in the same folder as the program.
 
+## Web
+
+Install and activate the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html). The first build downloads and compiles SDL 3.
+
+```sh
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+cmake --build build-web
+emrun build-web/index.html
+```
+
+To publish the game, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser. The level editor is only in the desktop version.
+
 ## Atari Falcon030
 
 Use Python 3.8 or newer, the CrossMiNT mintelf compiler and GNU Make. For the local macOS toolchain run the following from the project root.

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cow Attack</title>
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; background: #111; color: #eee; font: 16px sans-serif; }
+body { display: grid; place-items: center; }
+#canvas, #status { grid-area: 1 / 1; }
+#canvas { width: min(100vw, 160vh); height: min(62.5vw, 100vh); outline: none; }
+#status { z-index: 1; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+<div id="status" role="status">Loading…</div>
+<script>
+const statusLine = document.getElementById('status');
+const canvas = document.getElementById('canvas');
+canvas.addEventListener('contextmenu', event => event.preventDefault());
+var Module = {
+  canvas,
+  onRuntimeInitialized() { statusLine.textContent = ''; },
+  onAbort() { statusLine.textContent = 'Cow Attack could not start or has crashed. Try reloading the page.'; }
+};
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
