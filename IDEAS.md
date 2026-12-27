@@ -55,14 +55,15 @@ These can wait. The first tiles are only for scenery and cheese.
 
 ## The AI
 
-A big robot that moves up and down one side of the field, producing AI slop. The slop is small brown blobs that chase Mr Cow. He has to shoot both the slop and the AI to win.
+A big robot that moves up and down one side of the field, throwing slop grenades. These are brown grenades that explode into brown shrapnel. Mr Cow has to dodge or shoot the grenades and destroy the AI to win.
 
 ### Core version
 
-- **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to wade through the slop to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster.
-- **The slop:** heads for Mr Cow at about half his speed and dies in one hit. It kills Mr Cow and any calf it touches. Start with one blob a second and at most 12 at once.
-- **Thinking:** the AI's screen shows "THINKING..." before it produces a burst of slop. This warns the player and gives the fight a rhythm.
-- **Winning:** destroying the AI stops the slop. Mr Cow then clears up what is left, as the level ends only when no foes remain.
+- **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to get in among the grenades to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster.
+- **Slop grenades:** the AI lobs two or three at where Mr Cow is standing. Each one lands, then rolls after him, flashing faster as its two-second fuse burns down. It explodes when the fuse runs out or as soon as it is shot.
+- **Slop shrapnel:** each grenade throws eight pieces up to 48 pixels, like an exploding sheep. They kill Mr Cow and calves, and set off other grenades. They do 1 damage to the AI, so shooting a grenade as it leaves the AI hurts the AI.
+- **Thinking:** the AI's screen shows "THINKING..." before it throws. This warns the player and gives the fight a rhythm.
+- **Winning:** destroying the AI stops the grenades. The level ends once any that are left have gone off and all the shrapnel has landed.
 
 ### What it says
 
@@ -70,31 +71,29 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 
 | Event | Phrase |
 | --- | --- |
-| About to produce slop | THINKING... |
+| About to throw grenades | THINKING... |
 | Mr Cow shoots it | YOU'RE ABSOLUTELY RIGHT! |
+| A grenade explodes | HERE'S THE KICKER |
 | Slop kills a calf | I APOLOGISE FOR THE CONFUSION |
-| Mr Cow exposes a fake calf | GOOD CATCH! |
 | Low on health | LET'S TAKE A STEP BACK |
 | Mr Cow dies | WOULD YOU LIKE ME TO TRY AGAIN? |
 | Destroyed | I HOPE THIS HELPS! |
 
-Show one phrase at a time, and speak on every few hits rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see. Keep the text clear of the action, and change it rarely, as drawing text is slow on the Atari.
+Show one phrase at a time, and speak on every few hits and explosions rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see. Keep the text clear of the action, and change it rarely, as drawing text is slow on the Atari.
 
 ### Things to watch
 
-- **Points:** the slop never runs out, so it should be worth nothing. Otherwise players could farm it.
-- **Visibility:** Mr Cow is reddish-brown too, and some modes have only 16 colours. Give the slop a sickly highlight or a dark outline.
-- **Standing still:** if slop comes in a straight line, holding fire towards the AI deals with everything. Make it wobble, or lob it out in arcs before it starts to chase.
-- **Enemy limit:** the pool holds 32 foes, and the check on each level must count the most slop there can be at once.
+- **Points:** the grenades never run out, so they should be worth nothing. Otherwise players could farm them.
+- **Visibility:** small brown shrapnel is hard to see on grass, and it is deadly. Mr Cow is reddish-brown too, and some modes have only 16 colours. Give the grenades and shrapnel a bright yellow or sickly green edge.
+- **Shrapnel limit:** the pool holds 32 pieces, so there can be at most four grenades at once with eight pieces each.
+- **Damage to the AI:** sheep shrapnel does 3 damage a piece, which would destroy the AI too quickly. Slop shrapnel needs its own value.
 
 ### Twists to add later
 
 Best first.
 
-1. **Fake calves:** now and then the AI generates a calf that is not quite right, perhaps with five legs. It collapses into slop when Mr Cow tries to rescue it. Shooting is a safe test, because real calves are immune to his guns.
-2. **Training data:** each calf killed by slop makes the AI work faster.
-3. **Confidently wrong:** at low health the AI speeds up, but half the slop heads the wrong way.
-4. **Model collapse:** lure slop back into the AI and it takes damage from eating its own output. This needs the most tuning.
+1. **Training data:** each calf killed by slop makes the AI work faster.
+2. **Confidently wrong:** at low health the AI speeds up, but half the grenades land in the wrong place.
 
 ### Its level
 
@@ -131,9 +130,11 @@ The first seven came from an earlier discussion.
 7. A giant keeps a steady pace.
 8. AI slop kills calves as well as Mr Cow.
 9. The AI stays on its own side of the field.
+10. The AI throws slop grenades, which explode into shrapnel.
+11. There are no fake calves.
 
 ## Suggested order
 
 1. Give each level its own scenery.
 2. Try one tile that affects movement, probably mud.
-3. Build the core version of the AI, then add fake calves once it is fun.
+3. Build the core version of the AI.
