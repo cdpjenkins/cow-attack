@@ -84,7 +84,9 @@ cmake --build build-web
 emrun build-web/index.html
 ```
 
-To publish the game, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser. The level editor is only in the desktop version.
+Each push to main [builds the web version](.github/workflows/pages.yml) and publishes it at <https://cdpjenkins.github.io/cow-attack/>. This needs Settings → Pages → Source set to GitHub Actions.
+
+To publish the game elsewhere, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser. The level editor is only in the desktop version.
 
 ## Atari Falcon030
 
