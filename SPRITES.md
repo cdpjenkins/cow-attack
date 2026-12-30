@@ -13,7 +13,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
-| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. |
+| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. Five kinds of sky for levels in space, two of them for the Milky Way. |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
@@ -26,6 +26,9 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | The AI | 32 × 32 | A boxy grey robot with red eyes, jagged teeth and "AI" on its chest. It faces the player instead of being seen from above, as it never turns and would lose its face. Four patrolling frames, three that count up dots as it thinks, one throwing and a hit flash. An 8 × 8 wisp of smoke rises from its head when its health is low. |
 | Slop grenade | 8 × 8 | Brown with a bright green edge. It flashes red, faster as the fuse burns down. |
 | Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
+| Mr Cow in space | 16 × 16 | A white suit with orange braces, and his own face behind a glass helmet with a glint on it. A 12 × 12 jet has three flickering frames for each way he can be pushed. |
+| Calf in space | 8 × 8 | A white suit and a tiny helmet. It turns head over heels as it drifts. |
+| Asteroids | 32 × 32, 16 × 16 and 8 × 8 | Grey, lumpy and cratered. They tumble in 16, 16 and 8 frames, but the light always comes from the top left. In 16 colours the shaded side is a chequered pattern, as plain dark blue vanishes against black. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
 | Cup of tea | 14 × 14 | Three frames of rising steam |

@@ -317,7 +317,6 @@ void moveRock(Foe &f, Game &game) {
     if (!f.wanderTicks) {
         // It has a direction, but not yet a speed.
         f.wanderTicks = 1;
-        f.gait = next(game.random);
         f.velocity = motion(f.velocity, paces[size].slowest + remainder(next(game.random), paces[size].range));
     }
     if (f.rising)

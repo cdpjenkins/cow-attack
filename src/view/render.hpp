@@ -298,7 +298,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
         if (g.space) // Turn head over heels.
             d = (g.fieldAge / 10 + i * 3) % 8;
-        sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
+        sprite(*(g.space ? art::calf_floating : art::calf).sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
     for (const Foe *foe : foes) {
@@ -421,8 +421,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         // Flicker between the old and new sizes, ending on the new one.
         bool resizing = g.resized < resizeTicks;
         bool big = (g.tea > 0) != (resizing && g.resized / 2 % 2);
-        const auto &pose = g.walking && !g.space ? (big ? art::big_walk : art::walk)
-                                     : (big ? art::big_idle : art::idle);
+        const auto &pose = g.space     ? art::floating
+                           : g.walking ? (big ? art::big_walk : art::walk)
+                                       : (big ? art::big_idle : art::idle);
         auto body = pose.sample(heading(g.facing, 8), g.poseAge);
         Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
         Point pos = g.player.pixels();
@@ -443,10 +444,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             const auto draw = [&](Point pos) {
                 // A jet pushes him along in space.
                 if (g.space && g.walking) {
-                    const Point back{pos.x - 10 * g.facing.x, pos.y - 10 * g.facing.y};
-                    box(back.x - 2, hud + back.y - 2, 4, 4, Ink::Gold);
-                    if (g.poseAge % 4 < 2)
-                        box(back.x - 4 * g.facing.x - 1, hud + back.y - 4 * g.facing.y - 1, 3, 3, Ink::Coral);
+                    const int gap = g.facing.x && g.facing.y ? 9 : 13;
+                    sprite(*art::jet.sample(heading(g.facing, 8), g.poseAge),
+                           {pos.x - gap * g.facing.x, pos.y - gap * g.facing.y});
                 }
                 auto muzzle = drawRider(*this, pos, *body, gun, aim);
                 if (auto flash = art::flash.sample(0, g.flashAge))
@@ -455,7 +455,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             draw(pos);
             // Show the rest of him on the far side as he crosses an edge.
             if (g.space) {
-                constexpr int edge = 16;
+                constexpr int edge = 24; // Counting the jet
                 const int x = pos.x < edge ? width : pos.x >= width - edge ? -width : 0;
                 const int y = pos.y < edge ? height : pos.y >= height - edge ? -height : 0;
                 if (x)

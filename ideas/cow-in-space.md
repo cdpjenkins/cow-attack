@@ -4,7 +4,7 @@ Mr Cow is in space. The movement keys no longer walk him about: they accelerate 
 
 There are asteroids. A large one breaks into two or three medium ones when shot, a medium one into two or three small ones, and a small one is gone.
 
-The movement, the asteroids and the calves are built, with stand-in artwork, and the movement is fun. The rest is not. To try them, run `./build/cow_attack --levels tests/space.txt`.
+The movement, the asteroids and the calves are built, along with their artwork, and the movement is fun. The level still has to join the main game. To try them, run `./build/cow_attack --levels tests/space.txt`.
 
 ## Decisions
 
@@ -65,7 +65,7 @@ Calves drift about in space suits, which stops this from being just *Asteroids* 
 
 1. **Try the movement (built):** one space level with stand-in artwork, three large asteroids and no calves yet. Play it, and settle the acceleration and how wrapping feels before going on.
 2. **Rules (built):** calves, the level file and tests.
-3. **Artwork:** Mr Cow's helmet and jet, asteroids, calves in space suits and stars.
+3. **Artwork (built):** Mr Cow's helmet and jet, asteroids, calves in space suits and stars.
 4. **The level:** start with one, and add a second only if it is fun. This includes the scripted player, the editor, Atari timings and the documents.
 
 ## Name

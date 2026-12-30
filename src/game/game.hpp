@@ -25,7 +25,7 @@ enum class Tile : uint8_t {
     Straw, Mud, Ruts,
     DeadGrass, Slab, Leaves,
     Triangles, Spiral, Dust,
-    Void, Stars, BrightStars,
+    Void, Stars, BrightStars, MilkyWay, BrightMilkyWay,
     Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }

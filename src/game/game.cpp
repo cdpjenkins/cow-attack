@@ -54,6 +54,8 @@ void Game::begin(const Level &l) {
         const auto &s = l.threats[i];
         foes[i] = {s.pos, motion(at(32 * s.dx, 32 * s.dy), rollSpeed), s.type,
                    i < l.foes};
+        if (isRock(s.type))
+            foes[i].gait = 23 * i; // Each at a different angle
     }
     for (auto &f : foes)
         f.health = fullHealth(f.type);
