@@ -1188,21 +1188,47 @@ static void checkAI() {
         g.tick({});
         CHECK(g.lives == 2);
     }
-    // It keeps up with Mr Cow, but cannot catch him before the fuse runs out.
-    {
-        Game g = grenadeAt(at(40, 60), 50);
-        g.player = at(100, 60);
-        for (int tick = 1; tick < 50; ++tick) {
-            g.tick({.dx = 1});
-            const int gap = (g.player - g.foes[1].pos).pixels().x;
-            CHECK(g.foes[1].alive && gap >= 59 && gap <= 61);
+    // It rolls on in the direction it was thrown, as fast as Mr Cow walks but wherever he
+    // goes, until the fuse runs out.
+    for (int dy : {-1, 1}) {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        g.foes[0].wanderTicks = 1000;
+        g.foes[2].alive = false;
+        const Foe &f = g.foes[1];
+        const Point from = f.pos;
+        for (int tick = 0; tick < 25; ++tick)
+            g.tick({.dy = dy});
+        const Point landed = f.pos;
+        CHECK(!f.airborne() && landed.x < from.x && landed.y == from.y);
+        for (int tick = 1; tick < 30; ++tick) {
+            g.tick({.dx = -1, .dy = dy});
+            CHECK(f.alive && f.pos.y == landed.y && touches(f.pos, landed - Point{tick * 80 * scale / hz, 0}, 1));
         }
-        g.tick({.dx = 1});
-        CHECK(!g.foes[1].alive && flying(g) == 8 && g.lives == 3 && !g.score);
-        CHECK(g.sounds & Splat);
-        for (int tick = 0; tick < 20; ++tick)
+        for (int tick = 30; tick < 50; ++tick)
             g.tick({.dx = 1});
-        CHECK(!flying(g) && g.lives == 3);
+        CHECK(f.alive);
+        g.tick({.dx = 1});
+        CHECK(!f.alive && flying(g) == 8 && (g.sounds & Splat) && g.lives == 3 && !g.score);
+    }
+    // It bounces off the hedges.
+    {
+        Game g = grenadeAt(at(40, 40), 50);
+        g.foes[1].velocity = {-600, -300};
+        g.player = at(200, 140);
+        int across = 0, down = 0;
+        for (int tick = 0; tick < 49; ++tick) {
+            const Point before = g.foes[1].velocity;
+            g.tick({});
+            const Point after = g.foes[1].velocity;
+            CHECK(g.foes[1].alive && within(g.foes[1].pos, 4));
+            if (tick) {
+                CHECK(std::abs(before.x) == std::abs(after.x) && std::abs(before.y) == std::abs(after.y));
+                across += before.x != after.x;
+                down += before.y != after.y;
+            }
+        }
+        CHECK(across == 1 && down == 1 && g.foes[1].velocity.x > 0 && g.foes[1].velocity.y > 0);
     }
     // Tea saves him from a grenade, which still goes off.
     {

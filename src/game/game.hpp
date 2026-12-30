@@ -69,7 +69,7 @@ constexpr int fullHealth(FoeType type) {
                                        : 1;
 }
 // The AI lobs grenades of slop at Mr Cow. They cannot touch anything until they land, and
-// then roll after him until the fuse runs out.
+// then roll straight on, bouncing off the hedges, until the fuse runs out.
 constexpr int throwTicks = 4 * hz, thinkTicks = hz, swingTicks = 5, lobTicks = hz, fuseTicks = 2 * hz;
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {

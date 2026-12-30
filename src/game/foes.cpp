@@ -106,7 +106,17 @@ void moveDog(Foe &dog, Game &game) {
     }
     dog.pos = clear(dog.pos + dog.velocity, body);
 }
-// Bounce off the hedges at the angle of arrival.
+// Take a step, bouncing off the hedges at the angle of arrival.
+bool bounce(Foe &f) {
+    const Point p = f.pos + f.velocity;
+    f.pos = clear(p, radius(f.type));
+    const bool across = f.pos.x != p.x, down = f.pos.y != p.y;
+    if (across)
+        f.velocity.x = -f.velocity.x;
+    if (down)
+        f.velocity.y = -f.velocity.y;
+    return across || down;
+}
 void moveCan(Foe &f, Game &game) {
     ++f.gait;
     ++f.can.age;
@@ -116,18 +126,7 @@ void moveCan(Foe &f, Game &game) {
         f.can = {CanState::Launched, 0};
         game.sounds |= Fizz;
     }
-    Point p = f.pos + f.velocity;
-    bool bounced = false;
-    f.pos = clear(p, body);
-    if (f.pos.x != p.x) {
-        f.velocity.x = -f.velocity.x;
-        bounced = true;
-    }
-    if (f.pos.y != p.y) {
-        f.velocity.y = -f.velocity.y;
-        bounced = true;
-    }
-    if (bounced && f.can.state == CanState::Launched)
+    if (bounce(f) && f.can.state == CanState::Launched)
         game.sounds |= Clank;
 }
 // Each zombie has its own pace and they jostle for room, so a crowd spreads out
@@ -286,14 +285,13 @@ void moveAI(Foe &f, Game &game) {
         game.say(Phrase::StepBack);
     }
 }
-void moveGrenade(Foe &f, Game &game) {
+void moveGrenade(Foe &f) {
     constexpr int roll = 80; // As fast as Mr Cow walks
     ++f.gait;
-    const bool landed = !f.airborne();
-    --f.wanderTicks;
-    if (landed)
-        f.velocity = motion(game.player - f.pos, roll);
-    f.pos = clear(f.pos + f.velocity, radius(f.type));
+    // Once it lands, it carries on in the direction it was thrown.
+    if (f.wanderTicks-- == fuseTicks)
+        f.velocity = motion({16 * f.velocity.x, 16 * f.velocity.y}, roll);
+    bounce(f);
 }
 
 } // namespace
@@ -319,7 +317,7 @@ void moveFoe(Foe &f, Game &game) {
         return;
     }
     if (f.type == FoeType::Grenade) {
-        moveGrenade(f, game);
+        moveGrenade(f);
         return;
     }
     if (sierpinski(f.type)) {

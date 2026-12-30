@@ -57,7 +57,7 @@ A big robot that moves up and down one side of the field, throwing slop grenades
 - **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to get in among the grenades to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster. It is 32 × 32 pixels, the largest size a sprite can be, and deadly to touch.
 - **Throwing:** two grenades every four seconds, or three once it is down to a third of its health. Its screen flashes and it says "THINKING..." for a second first. This warns the player and gives the fight a rhythm.
 - **In flight:** the AI lobs each grenade at where Mr Cow is standing, and it takes about a second to land. Shots can hit it on the way, but it cannot hurt anyone by touch until it lands. Draw a shadow or marker where it will come down.
-- **Rolling:** once it lands, it rolls after Mr Cow about as fast as he walks, which is 80 pixels a second. It flashes faster as its two-second fuse burns down.
+- **Rolling:** once it lands, a grenade keeps going in the direction it was thrown, at 80 pixels a second, which is as fast as Mr Cow walks. It bounces off the hedges and goes off after two seconds, flashing faster as its fuse burns down. Grenades used to home in on Mr Cow, but that was too hard.
 - **Exploding:** a grenade goes off when it is shot, when its fuse runs out or when it reaches Mr Cow. Touching a rolling grenade costs him a life, or his tea if he is big.
 - **Slop shrapnel:** each grenade throws eight pieces up to 48 pixels, like an exploding sheep, even if it is shot in flight. They kill Mr Cow and calves, and set off other grenades. They do 1 damage to the AI, so shooting a grenade as it leaves the AI hurts the AI.
 - **Winning:** destroying the AI stops the grenades. The level ends once any that are left have gone off, all the shrapnel has landed and no calves are left to rescue.
@@ -84,14 +84,14 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 
 ### Things to watch
 
-- **Equal speeds:** Mr Cow cannot outrun a grenade that rolls as fast as he does. If one lands within 48 pixels, shooting it could kill him too. The second it spends in flight is his chance to get clear. If that still feels unfair, slow the grenades a little, or let them roll in a straight line so that he can step aside.
+- **Equal speeds:** Mr Cow cannot outrun a grenade that rolls as fast as he does, but he can step aside. If one lands within 48 pixels, shooting it could kill him too. The second it spends in flight is his chance to get clear.
 - **Points:** the grenades never run out, so they are worth nothing. Otherwise players could farm them. The AI is worth 500.
 - **Foe counter:** grenades do not count as foes, but the level still waits for them.
 - **Visibility:** small brown shrapnel is hard to see on grass, and it is deadly. Mr Cow is reddish-brown too, and some modes have only 16 colours. Give the grenades and shrapnel a bright yellow or sickly green edge.
 - **Shrapnel limit:** the pool holds 32 pieces, enough for four explosions. Count the grenades that are about and the explosions still in the air, and never let them pass four between them. If there is no room, the AI throws fewer.
 - **Other levels:** level files can put any foes together. A level can have one AI, and no sheep with it, because they share the shrapnel.
 - **Damage to the AI:** sheep shrapnel does 3 damage a piece, which would destroy the AI too quickly. Slop shrapnel needs its own value.
-- **Difficulty:** the scripted player wins the level 86 times in 100, and saves every calf 61 times. That is between Three Is a Herd (70) and Final Iteration (42). It already kept away from other foes, so it did not need new tactics. Slower grenades made little difference to it.
+- **Difficulty:** the scripted player wins the level 87 times in 100, and saves every calf 58 times. That is between Three Is a Herd (70) and Final Iteration (42). It already kept away from other foes, so it did not need new tactics. Slower grenades made little difference to it.
 - **STE speed:** about 21 fps with four explosions' worth of grenades and slop, much like Three Is a Herd.
 
 ### Its level
@@ -156,7 +156,7 @@ The first seven came from an earlier discussion.
 12. Shots can hit a grenade in flight, but it cannot hurt anyone by touch until it lands.
 13. A rolling grenade costs Mr Cow a life if it hits him.
 14. The AI throws two grenades every four seconds, and three when its health is low.
-15. Grenades roll about as fast as Mr Cow walks.
+15. Grenades roll about as fast as Mr Cow walks, in a straight line, and bounce off the hedges.
 16. Grenades do not count as foes.
 17. The AI's phrases go in the bottom hedge.
 18. The hedge does not collapse for now.
