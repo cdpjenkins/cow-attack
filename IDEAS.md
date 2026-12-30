@@ -54,11 +54,13 @@ A big robot that moves up and down one side of the field, throwing slop grenades
 
 ### Core version
 
-- **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to get in among the grenades to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster.
-- **Slop grenades:** the AI lobs two or three at where Mr Cow is standing. Each one lands, then rolls after him, flashing faster as its two-second fuse burns down. It explodes when the fuse runs out or as soon as it is shot.
-- **Slop shrapnel:** each grenade throws eight pieces up to 48 pixels, like an exploding sheep. They kill Mr Cow and calves, and set off other grenades. They do 1 damage to the AI, so shooting a grenade as it leaves the AI hurts the AI.
-- **Thinking:** the AI's screen shows "THINKING..." before it throws. This warns the player and gives the fight a rhythm.
-- **Winning:** destroying the AI stops the grenades. The level ends once any that are left have gone off and all the shrapnel has landed.
+- **The AI:** patrols up and down the right-hand side and never leaves it. Plasma reaches only 112 pixels, so Mr Cow has to get in among the grenades to hurt it, and lead his shots because it keeps moving. Start with 24 health, the same as the Mandelbrot monster. It is 32 × 32 pixels, the largest size a sprite can be, and deadly to touch.
+- **Throwing:** two grenades every four seconds, or three once it is down to a third of its health. Its screen flashes and it says "THINKING..." for a second first. This warns the player and gives the fight a rhythm.
+- **In flight:** the AI lobs each grenade at where Mr Cow is standing, and it takes about a second to land. Shots can hit it on the way, but it cannot hurt anyone by touch until it lands. Draw a shadow or marker where it will come down.
+- **Rolling:** once it lands, it rolls after Mr Cow about as fast as he walks, which is 80 pixels a second. It flashes faster as its two-second fuse burns down.
+- **Exploding:** a grenade goes off when it is shot, when its fuse runs out or when it reaches Mr Cow. Touching a rolling grenade costs him a life, or his tea if he is big.
+- **Slop shrapnel:** each grenade throws eight pieces up to 48 pixels, like an exploding sheep, even if it is shot in flight. They kill Mr Cow and calves, and set off other grenades. They do 1 damage to the AI, so shooting a grenade as it leaves the AI hurts the AI.
+- **Winning:** destroying the AI stops the grenades. The level ends once any that are left have gone off, all the shrapnel has landed and no calves are left to rescue.
 
 ### What it says
 
@@ -74,14 +76,47 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 | Mr Cow dies | WOULD YOU LIKE ME TO TRY AGAIN? |
 | Destroyed | I HOPE THIS HELPS! |
 
-Show one phrase at a time, and speak on every few hits and explosions rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see. Keep the text clear of the action, and change it rarely, as drawing text is slow on the Atari.
+- **Choosing:** show one phrase at a time, and speak on every few hits and explosions rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see.
+- **Place:** write them in the bottom hedge, where they cover none of the action. The longest is 123 pixels wide, so they all fit.
+- **Drawing:** text in the field is normally drawn again every frame, which is slow on the Atari. Keep the phrase from frame to frame like the status bar, and draw it again only when it changes or something passes over it.
+- **Start screen:** its tips use the same place. "WOULD YOU LIKE ME TO TRY AGAIN?" shows while Mr Cow's death plays, then makes way for them.
+- **Font:** it has only A–Z and 0–9, so it needs an apostrophe, a full stop, an exclamation mark and a question mark. The level's name also needs a hyphen.
 
 ### Things to watch
 
-- **Points:** the grenades never run out, so they should be worth nothing. Otherwise players could farm them.
+- **Equal speeds:** Mr Cow cannot outrun a grenade that rolls as fast as he does. If one lands within 48 pixels, shooting it could kill him too. The second it spends in flight is his chance to get clear. If that still feels unfair, slow the grenades a little, or let them roll in a straight line so that he can step aside.
+- **Points:** the grenades never run out, so they are worth nothing. Otherwise players could farm them. The AI is worth 500.
+- **Foe counter:** grenades do not count as foes, but the level still waits for them.
 - **Visibility:** small brown shrapnel is hard to see on grass, and it is deadly. Mr Cow is reddish-brown too, and some modes have only 16 colours. Give the grenades and shrapnel a bright yellow or sickly green edge.
-- **Shrapnel limit:** the pool holds 32 pieces, so there can be at most four grenades at once with eight pieces each.
+- **Shrapnel limit:** the pool holds 32 pieces, enough for four explosions. Count the grenades that are about and the explosions still in the air, and never let them pass four between them. If there is no room, the AI throws fewer.
+- **Other levels:** level files can put any foes together. A level can have one AI, and no sheep with it, because they share the shrapnel.
 - **Damage to the AI:** sheep shrapnel does 3 damage a piece, which would destroy the AI too quickly. Slop shrapnel needs its own value.
+- **Editor:** it needs the AI as something to place, with a danger circle. The scripted player has to learn to dodge grenades, for both the replay test and the difficulty estimate.
+- **STE speed:** the most it can put on screen is less than the Stress Test, which runs at about 12 fps. Measure a typical moment of the fight.
+
+### Its level
+
+Put it just before Final Iteration, with three or four calves and no other foes at first.
+
+It is called **Not Slop -- Load Bearing**. That is 24 characters, and the start screen has room for 28. Level names can only use letters, digits and spaces so far, so the level files, the editor and the font all need a hyphen. Two in a row should look like one long dash.
+
+### Appearance
+
+A boxy grey robot with a square head, angry red eyes, jagged teeth and a red ball on its antenna. Its chest is a black screen that says "AI" in red, above a row of coloured lights. One arm hangs down and the other is raised to throw.
+
+- **View:** it faces the player, although everything else is seen from above. It never turns, and from above it would lose its face.
+- **Proportions:** a big head, a squat body and short legs, or the face and the letters do not fit in 32 × 32 pixels.
+- **Colours:** the 16-colour palette has only one grey, so shade it with white highlights and dark lines. Do not shade it in the colour of the grass, where it vanishes. The other modes can have several greys.
+- **Frames:** its legs shuffle and its antenna blinks as it patrols. When thinking, dots replace "AI" and the hand goes up. The arm swings down to throw. It flashes when hit, and smokes when its health is low.
+- **Slop:** in a mock-up, brown shrapnel 3 pixels wide was hard to see even with a green edge. Make it bigger or brighter.
+- **Scenery, for later:** scorched grass, embers and rubble, as if a city had burned.
+
+### Stages
+
+1. **Rules:** the AI, its grenades and their tests, with stand-in artwork.
+2. **Artwork and sounds:** the AI, grenades and slop in all three colour modes.
+3. **Phrases:** the punctuation and the text in the bottom hedge.
+4. **The level:** its map, the editor, the scripted player, Atari timings and the documents.
 
 ### Twists to add later
 
@@ -89,16 +124,7 @@ Best first.
 
 1. **Training data:** each calf killed by slop makes the AI work faster.
 2. **Confidently wrong:** at low health the AI speeds up, but half the grenades land in the wrong place.
-
-### Its level
-
-Put it just before Final Iteration, with three or four calves and no other foes at first.
-
-It is called **IT'S NOT SLOP — IT'S LOAD BEARING**.
-
-- **Font:** it has only A–Z and 0–9. The title and phrases also need an apostrophe, a full stop, an exclamation mark, a question mark and an em dash. Draw the em dash double width, because letters are only three pixels wide and it would otherwise look like a hyphen.
-- **Length:** at the usual size the title is about 270 pixels wide. That fits the 320-pixel screen, but not with the level number in front, so put the number on its own line above.
-- **Collapsing fence:** the AI props up part of the fence, which falls down when it is destroyed. The slop really was load bearing. This is only for show, and the edge of the field still stops everything.
+3. **Collapsing hedge:** the AI props up part of the hedge, which falls down when it is destroyed. The slop really was load bearing. This is only for show, and the edge of the field still stops everything.
 
 ## More foes
 
@@ -127,9 +153,17 @@ The first seven came from an earlier discussion.
 9. The AI stays on its own side of the field.
 10. The AI throws slop grenades, which explode into shrapnel.
 11. There are no fake calves.
+12. Shots can hit a grenade in flight, but it cannot hurt anyone by touch until it lands.
+13. A rolling grenade costs Mr Cow a life if it hits him.
+14. The AI throws two grenades every four seconds, and three when its health is low.
+15. Grenades roll about as fast as Mr Cow walks.
+16. Grenades do not count as foes.
+17. The AI's phrases go in the bottom hedge.
+18. The hedge does not collapse for now.
+19. The AI's level is called Not Slop -- Load Bearing.
 
 ## Suggested order
 
-1. Try one tile that affects movement, probably mud.
-2. Teach foes to find a way round, then put hedges inside the field.
-3. Build the core version of the AI.
+1. Build the core version of the AI.
+2. Try one tile that affects movement, probably mud.
+3. Teach foes to find a way round, then put hedges inside the field.
