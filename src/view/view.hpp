@@ -143,6 +143,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
     void drawCan(const Foe &foe);
     void drawZombie(const Foe &foe);
     void drawRat(const Foe &foe);
+    void drawGrenade(const Foe &foe);
     void drawBeam(const Beam &beam);
 };
 } // namespace cow

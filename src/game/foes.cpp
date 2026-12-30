@@ -262,6 +262,33 @@ void moveTriangle(Foe &f, Game &game) {
     if (--f.wanderTicks >= pause)
         f.pos = clear(f.pos + f.velocity, size);
 }
+// Patrol up and down one side of the field, stopping for nothing.
+void moveAI(Foe &f, Game &game) {
+    constexpr int patrol = 32;
+    ++f.gait;
+    if (!f.velocity.y)
+        f.velocity.y = stride(patrol);
+    const int y = f.pos.y + f.velocity.y;
+    f.pos = clear(f.pos + f.velocity, radius(f.type));
+    if (f.pos.y != y)
+        f.velocity.y = -f.velocity.y;
+    // The first grenades come sooner.
+    if (!f.wanderTicks)
+        f.wanderTicks = throwTicks / 2;
+    if (--f.wanderTicks == 0) {
+        game.lob(f);
+        f.wanderTicks = throwTicks;
+    }
+}
+void moveGrenade(Foe &f, Game &game) {
+    constexpr int roll = 80; // As fast as Mr Cow walks
+    ++f.gait;
+    const bool landed = !f.airborne();
+    --f.wanderTicks;
+    if (landed)
+        f.velocity = motion(game.player - f.pos, roll);
+    f.pos = clear(f.pos + f.velocity, radius(f.type));
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -279,6 +306,14 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (isRat(f.type)) {
         moveRat(f, game);
+        return;
+    }
+    if (f.type == FoeType::AI) {
+        moveAI(f, game);
+        return;
+    }
+    if (f.type == FoeType::Grenade) {
+        moveGrenade(f, game);
         return;
     }
     if (sierpinski(f.type)) {

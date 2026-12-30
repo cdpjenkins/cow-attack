@@ -200,6 +200,30 @@ template <int Colours> void Canvas<Colours>::drawRat(const Foe &foe) {
     sprite(*clip.sample(heading(foe.velocity, 8), foe.gait), foe.pos.pixels());
 }
 
+template <int Colours> void Canvas<Colours>::drawGrenade(const Foe &foe) {
+    using art = Art<Colours>;
+    const Point p = foe.pos.pixels();
+    const int left = foe.wanderTicks;
+    if (foe.airborne()) {
+        // Mark where it will land. It stays where it can be shot, above a shadow.
+        const int ticks = left - fuseTicks;
+        const Point q = (foe.pos + Point{foe.velocity.x * ticks, foe.velocity.y * ticks}).pixels();
+        const Ink ink = left % 4 < 2 ? Ink::Gold : Ink::Coral;
+        box(q.x - 5, q.y + hud, 3, 1, ink);
+        box(q.x + 3, q.y + hud, 3, 1, ink);
+        box(q.x, q.y + hud - 5, 1, 3, ink);
+        box(q.x, q.y + hud + 3, 1, 3, ink);
+        const int drop = times(ticks, lobTicks - ticks) / 12;
+        if (p.y + drop < height - 1)
+            box(p.x - 2, p.y + hud + drop, 4, 2, Ink::Shadow);
+        sprite(*art::grenade.sample(0, foe.gait), p);
+        return;
+    }
+    // Flash faster as the fuse burns down.
+    const int beat = left > hz ? 8 : left > hz / 2 ? 4 : 2;
+    sprite(*(left % beat < beat / 2 ? art::grenade_lit : art::grenade).sample(0, foe.gait), p);
+}
+
 template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
     using art = Art<Colours>;
     static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
@@ -269,8 +293,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
             bool large = f.type == FoeType::Mandelbrot || f.type == FoeType::Triangle ||
-                         f.type == FoeType::GiantRat;
+                         f.type == FoeType::GiantRat || f.type == FoeType::AI;
             bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
+        }
+        if (f.type == FoeType::AI) {
+            sprite(*(f.hurt < 2     ? art::ai_hurt
+                     : f.thinking() ? art::ai_thinking
+                                    : art::ai).sample(0, f.gait), p);
+            continue;
+        }
+        if (f.type == FoeType::Grenade) {
+            drawGrenade(f);
+            continue;
         }
         if (isRat(f.type)) {
             drawRat(f);
@@ -312,7 +346,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
-                           : fullHealth(type) > 1 && !isRat(type) ? art::boom
+                           : type == FoeType::Grenade || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
             sprite(*frame, burst->pos.pixels());

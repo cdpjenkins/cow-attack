@@ -26,7 +26,7 @@ struct TileTable {
 constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
-                                    "bigrat",    "giantrat", "triangle", "fragment", "shard"};
+                                    "bigrat",    "giantrat", "ai",         "grenade", "triangle", "fragment", "shard"};
 static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
 struct Direction {
     const char *name;
@@ -149,7 +149,8 @@ class Reader {
         int type = 0;
         while (type <= int(FoeType::Shard) && !same(foeNames[type], name))
             ++type;
-        if (type > int(FoeType::Shard))
+        // Only the AI can make a grenade.
+        if (type > int(FoeType::Shard) || type == int(FoeType::Grenade))
             return fail("The game does not know this word");
         if (level.foes == maxFoes)
             return fail("A level can have at most 32 foes");
@@ -300,7 +301,7 @@ const char *flaw(const Level &level) {
     for (const Spot &treat : {level.grass, level.tea, level.laser})
         if (treat && blocked(treat, treatRadius))
             return "The grass, tea or laser is in a hedge";
-    int sheep = 0, most = 0;
+    int sheep = 0, robots = 0, most = 0;
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {
         const auto &foe = level.threats[i];
@@ -309,11 +310,17 @@ const char *flaw(const Level &level) {
         if (touches(foe.pos, level.cow, radius(foe.type) + body))
             return "A foe starts on top of Mr Cow";
         sheep += foe.type == FoeType::Sheep;
+        robots += foe.type == FoeType::AI;
         most += offspring(foe.type);
         zombies |= foe.type == FoeType::Zombie || foe.type == FoeType::ZombieCalf;
     }
     if (sheep * shrapnelPieces > maxShrapnel)
         return "A level can have at most four sheep";
+    // Their explosions share the same shrapnel.
+    if (robots > 1)
+        return "A level can have at most one AI";
+    if (robots && sheep)
+        return "A level with an AI cannot have sheep";
     // Leave room for every shard, zombie and bitten calf, and for the last blast.
     if (level.buried)
         most += maxCrowd;

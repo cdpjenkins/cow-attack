@@ -7,10 +7,11 @@ constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
 constexpr int strikeRange = 48; // How far a snake lunges
 constexpr int radiusOf(FoeType type) {
-    return type == FoeType::Mandelbrot || type == FoeType::Triangle ? 12
+    return type == FoeType::Mandelbrot || type == FoeType::Triangle || type == FoeType::AI ? 12
            : type == FoeType::GiantRat                              ? 10
            : type == FoeType::Fragment || type == FoeType::BigRat   ? 7
-           : type == FoeType::ZombieCalf || type == FoeType::Shard || type == FoeType::Rat
+           : type == FoeType::ZombieCalf || type == FoeType::Shard || type == FoeType::Rat ||
+                   type == FoeType::Grenade
                ? 4
                : body;
 }

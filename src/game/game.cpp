@@ -67,7 +67,7 @@ void Game::resize(unsigned cues) {
 int Game::enemies() const {
     int n = buried;
     for (auto &f : foes)
-        n += f.alive;
+        n += f.alive && f.type != FoeType::Grenade;
     return n;
 }
 Foe *Game::spawn(Point pos, FoeType type) {
@@ -264,11 +264,18 @@ void Game::tick(Input in) {
         moveFoe(*f, *this);
     resolveShots(roll);
     moveCans(roll);
+    burnFuses(roll);
     moveShrapnel(roll);
     bool struck = false, flying = false;
+    Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);
-    for (const Foe *f : roll)
-        struck |= reach.contains(f->pos) && f->solid() && touches(player, f->pos, girth() + radius(f->type));
+    for (Foe *f : roll)
+        if (reach.contains(f->pos) && f->solid() && !f->airborne() &&
+            touches(player, f->pos, girth() + radius(f->type))) {
+            struck = true;
+            if (f->type == FoeType::Grenade)
+                burst = f;
+        }
     for (const auto &piece : shrapnel)
         if (piece.ticksLeft) {
             flying = true;
@@ -292,6 +299,9 @@ void Game::tick(Input in) {
             phase = Phase::Over;
         return;
     }
+    // Tea or a recent hit has just saved him from it.
+    if (burst)
+        destroy(*burst, Bang);
     // Share one gallop rhythm across nearby Stampeders.
     if (remainder(fieldAge, 12) == 1)
         for (const Foe *f : roll)
@@ -306,8 +316,9 @@ void Game::tick(Input in) {
         const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {
             Foe &f = *foe;
-            // Rats step over calves until they are giants.
+            // Rats step over calves until they are giants, and grenades roll past.
             if (!box.contains(f.pos) || !f.solid() || hungry(f.type) ||
+                f.type == FoeType::Grenade ||
                 !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
@@ -342,8 +353,10 @@ void Game::tick(Input in) {
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
-    // The last sheep can still take Mr Cow with it.
+    // The last sheep can still take Mr Cow with it, and so can any grenades left behind.
     bool falling = false;
+    for (const auto &f : foes)
+        falling |= f.alive && f.type == FoeType::Grenade;
     for (const auto &piece : shrapnel)
         falling |= piece.ticksLeft > 0;
     if (!grazing && !falling && !exposed() && !enemies()) {

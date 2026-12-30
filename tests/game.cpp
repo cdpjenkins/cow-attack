@@ -1086,6 +1086,199 @@ static void checkMandelbrot() {
     CHECK(g.lost == 1 && monster.health == 21 && !g.shrapnel[0].ticksLeft);
 }
 
+// An AI on the right with nothing else about but a calf far from the action.
+static Game facingAI(int health = 24) {
+    Game g = playing();
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.alive = false;
+    g.calves[0] = {at(24, 168), {}, 1000, true};
+    g.foes[0] = {at(290, 92), {}, FoeType::AI, true};
+    g.foes[0].health = health;
+    return g;
+}
+// The nth grenade that is about, if there is one
+static Foe *grenade(Game &g, int n = 0) {
+    for (auto &f : g.foes)
+        if (f.alive && f.type == FoeType::Grenade && !n--)
+            return &f;
+    return nullptr;
+}
+static Game grenadeAt(Point pos, int ticks) {
+    Game g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    g.foes[1] = {pos, {}, FoeType::Grenade, true};
+    g.foes[1].wanderTicks = ticks;
+    return g;
+}
+static void checkAI() {
+    // It says when it is about to throw, first after two seconds and then every four.
+    for (int health : {24, 9, 8, 1}) {
+        Game g = facingAI(health);
+        const int volley = health <= 8 ? 3 : 2;
+        for (int tick = 1; tick <= 150; ++tick) {
+            g.safe = 2;
+            g.tick({});
+            // They land after 25 ticks and are all gone within 75.
+            if (tick < 75 || tick >= 125)
+                CHECK(count(g, FoeType::Grenade) == ((tick >= 50 && tick < 75) || tick == 150 ? volley : 0));
+            CHECK(g.foes[0].thinking() == ((tick >= 25 && tick < 50) || (tick >= 125 && tick < 150)));
+            CHECK(g.enemies() == 1 && !g.score);
+        }
+    }
+    // It keeps to its side and goes all the way up and down. There is always enough
+    // shrapnel for every grenade, however long the fight lasts.
+    {
+        Game g = facingAI(1);
+        int top = height, bottom = 0, thrown = 0;
+        for (int tick = 0; tick < 5000; ++tick) {
+            g.safe = 2;
+            g.calves[0] = {at(24, 168), {}, 1000, true};
+            const int before = count(g, FoeType::Grenade);
+            g.tick({.dx = tick / 40 % 3 - 1, .dy = tick / 70 % 3 - 1, .aim = at(24, 24), .fire = tick % 3 == 0});
+            const Foe &ai = g.foes[0];
+            if (!ai.alive || ai.type != FoeType::AI) { // Hurt by its own slop
+                g.foes[0] = {at(290, 92), {}, FoeType::AI, true};
+                continue;
+            }
+            thrown += count(g, FoeType::Grenade) > before;
+            CHECK(ai.pos.x == at(290, 0).x && within(ai.pos, 12));
+            const int y = ai.pos.pixels().y;
+            top = y < top ? y : top;
+            bottom = y > bottom ? y : bottom;
+            CHECK(flying(g) + 8 * count(g, FoeType::Grenade) <= maxShrapnel);
+            for (const auto &f : g.foes)
+                CHECK(!f.alive || f.type != FoeType::Grenade || within(f.pos, 4));
+        }
+        CHECK(top == 28 && bottom == 164 && thrown > 40);
+    }
+    // With shrapnel in the air it throws fewer.
+    {
+        Game g = facingAI();
+        for (int i = 0; i < 17; ++i)
+            g.shrapnel[i] = {at(24, 24), {}, 1000};
+        g.lob(g.foes[0]);
+        CHECK(count(g, FoeType::Grenade) == 1);
+    }
+    // The first grenade lands where Mr Cow was. He is safe until it does.
+    for (bool moves : {false, true}) {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        const Point target = g.player;
+        for (int tick = 1; tick < 25; ++tick) {
+            g.tick({.dy = moves ? -1 : 0});
+            CHECK(grenade(g)->airborne() && grenade(g)->solid() && g.lives == 3);
+        }
+        CHECK(touches(grenade(g)->pos + grenade(g)->velocity, target, 1));
+        g.tick({.dy = moves ? -1 : 0});
+        CHECK(g.lives == (moves ? 3 : 2) && g.phase == (moves ? Phase::Playing : Phase::Ready));
+    }
+    // Even one directly above him is harmless.
+    {
+        Game g = grenadeAt(at(160, 92), 60);
+        g.player = g.foes[1].pos;
+        for (int tick = 59; tick > 50; --tick) {
+            g.tick({});
+            CHECK(g.lives == 3);
+        }
+        g.tick({});
+        CHECK(g.lives == 2);
+    }
+    // It keeps up with Mr Cow, but cannot catch him before the fuse runs out.
+    {
+        Game g = grenadeAt(at(40, 60), 50);
+        g.player = at(100, 60);
+        for (int tick = 1; tick < 50; ++tick) {
+            g.tick({.dx = 1});
+            const int gap = (g.player - g.foes[1].pos).pixels().x;
+            CHECK(g.foes[1].alive && gap >= 59 && gap <= 61);
+        }
+        g.tick({.dx = 1});
+        CHECK(!g.foes[1].alive && flying(g) == 8 && g.lives == 3 && !g.score);
+        for (int tick = 0; tick < 20; ++tick)
+            g.tick({.dx = 1});
+        CHECK(!flying(g) && g.lives == 3);
+    }
+    // Tea saves him from a grenade, which still goes off.
+    {
+        Game g = grenadeAt(at(160, 60), 40);
+        g.tea = 100;
+        g.player = at(160, 72);
+        g.tick({});
+        CHECK(!g.tea && g.lives == 3 && !g.foes[1].alive && flying(g) == 8);
+        for (int tick = 0; tick < 15; ++tick)
+            g.tick({});
+        CHECK(!flying(g) && g.lives == 3 && g.phase == Phase::Playing);
+    }
+    // Shots set it off, in the air or on the ground, and one sets off another.
+    for (int ticks : {70, 40}) {
+        Game g = grenadeAt(at(150, 60), ticks);
+        g.player = at(60, 60);
+        g.foes[1].pos = at(150, 60);
+        g.foes[2] = g.foes[1];
+        g.foes[2].pos = at(150, 90);
+        // Roll on the spot.
+        for (int tick = 0; tick < 20 && (g.foes[1].alive || g.foes[2].alive); ++tick) {
+            for (int i = 1; i < 3; ++i)
+                if (g.foes[i].alive)
+                    g.foes[i].pos = at(150, 30 + 30 * i);
+            g.tick({.aim = at(150, 60), .fire = true});
+        }
+        CHECK(!g.foes[1].alive && !g.foes[2].alive && g.score == 0 && g.lives == 3);
+        for (const auto &piece : g.shrapnel)
+            CHECK(!piece.ticksLeft || piece.slop);
+    }
+    // Slop does the AI one point of damage, but a sheep's shrapnel does three.
+    for (bool slop : {true, false}) {
+        Game g = facingAI();
+        g.shrapnel[0] = {at(280, 92), {}, 3, slop};
+        g.tick({});
+        CHECK(g.foes[0].health == (slop ? 23 : 21));
+    }
+    // So setting one off as it is thrown hurts, but not too much.
+    {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        g.foes[0].wanderTicks = 1000;
+        Foe &f = *grenade(g);
+        g.shots[0] = {f.pos - at(8, 0), at(8, 0), true};
+        for (int tick = 0; tick < 12; ++tick) {
+            g.safe = 2;
+            g.tick({});
+        }
+        CHECK(!f.alive && g.foes[0].health >= 16 && g.foes[0].health <= 22);
+    }
+    // Grenades roll past calves, but their slop is deadly.
+    {
+        Game g = grenadeAt(at(100, 100), 20);
+        g.calves[1] = {at(100, 100), {}, 1000, true};
+        g.tick({});
+        CHECK(g.calves[1].alive && g.foes[1].alive);
+        g.foes[1].pos = at(80, 100);
+        g.foes[1].wanderTicks = 1;
+        for (int tick = 0; tick < 12; ++tick)
+            g.tick({});
+        CHECK(!g.calves[1].alive && g.lost == 1);
+    }
+    // Destroying it is worth 500 points, but the level waits for what it leaves behind.
+    {
+        Game g = grenadeAt(at(40, 40), 30);
+        g.calves[0].alive = false;
+        g.saved = 1;
+        g.player = at(200, 140);
+        g.foes[0].health = 1;
+        g.foes[0].pos = at(290, 100);
+        g.shots[0] = {at(276, 100), at(8, 0), true};
+        g.tick({.dx = 1});
+        CHECK(!g.foes[0].alive && g.score == 500 && !g.enemies() && g.phase == Phase::Playing);
+        int ticks = 1;
+        for (; g.phase == Phase::Playing && ticks < 100; ++ticks)
+            g.tick({});
+        CHECK(g.phase == Phase::Clear && ticks > 38 && ticks < 45 && g.lives == 3 && g.score == 1500);
+    }
+}
+
 int main() {
     // The shortcuts for a 68000 must agree with ordinary arithmetic.
     for (int r = 1; r < 8192; ++r)
@@ -1103,6 +1296,7 @@ int main() {
     checkHedges();
     checkHerdOfThree();
     checkMandelbrot();
+    checkAI();
     checkSheep();
     checkTea();
     checkWeapons();

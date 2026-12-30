@@ -140,6 +140,9 @@ static void mistakes() {
     for (int i = 0; i < 5; ++i)
         many = replaced(many, "dog", "sheep 250 100\ndog");
     refuse(many, 2, "A level can have at most four sheep");
+    change("dog 250 60", "ai 250 60\nai 250 140", 2, "A level can have at most one AI");
+    change("dog 250 60", "ai 250 60\nsheep 250 140", 2, "A level with an AI cannot have sheep");
+    change("dog 250 60", "grenade 250 60", 19, "The game does not know this word");
     many = plain;
     for (int i = 0; i < 4; ++i)
         many = replaced(many, "dog", "triangle 250 100\ndog");
@@ -156,7 +159,8 @@ static void damage(const std::string &standard) {
     const char *words[] = {"zombie 50 50\n", "zombiecalf 90 50\n", "shard 200 60\n", "giantrat 60 90\n",
                            "bigrat 250 90\n", "rat 80 120\n", "buried 60\n", "sheep 40 40\n",
                            "triangle 60 60\n", "end\n", "level X\n", "map\n", "calf 40 90\n",
-                           "mandelbrot 270 140\n", "can 200 40 left\n", "snake 100 100\n", "tea 90 90\n"};
+                           "mandelbrot 270 140\n", "can 200 40 left\n", "snake 100 100\n", "tea 90 90\n",
+                           "ai 280 90\n", "ai 40 140\n"};
     int accepted = 0;
     for (int trial = 0; trial < 10000; ++trial) {
         const int from = standard.find("level ", roll(standard.size() - 600));

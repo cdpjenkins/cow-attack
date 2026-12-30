@@ -113,7 +113,7 @@ A boxy grey robot with a square head, angry red eyes, jagged teeth and a red bal
 
 ### Stages
 
-1. **Rules:** the AI, its grenades and their tests, with stand-in artwork.
+1. **Rules (built):** the AI, its grenades and their tests, with stand-in artwork. To play it, run `./build/cow_attack --levels tests/ai.txt`.
 2. **Artwork and sounds:** the AI, grenades and slop in all three colour modes.
 3. **Phrases:** the punctuation and the text in the bottom hedge.
 4. **The level:** its map, the editor, the scripted player, Atari timings and the documents.

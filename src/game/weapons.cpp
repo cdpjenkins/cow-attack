@@ -108,6 +108,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
         return;
     }
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
+               : f.type == FoeType::Grenade                                 ? Bang
                : f.type == FoeType::Shard                                   ? Chime
                : splits(f.type)                                             ? Crack
                : fullHealth(f.type) > 1 && !isRat(f.type)                   ? Bang
@@ -118,7 +119,9 @@ void Game::destroy(Foe &f, unsigned cues) {
     sounds |= cues;
     blasts[slotOf(f)] = {f.pos, 0};
     f.alive = false;
-    score += f.type == FoeType::Mandelbrot                        ? 500
+    // Grenades never run out, so they are worth nothing.
+    score += f.type == FoeType::Grenade                             ? 0
+             : f.type == FoeType::Mandelbrot || f.type == FoeType::AI ? 500
              : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
                        f.type == FoeType::Shard || f.type == FoeType::GiantRat
                  ? 50
@@ -131,12 +134,44 @@ void Game::destroy(Foe &f, unsigned cues) {
                  ? 150
                  : 100;
     if (f.type == FoeType::Sheep)
-        explode(f.pos);
+        explode(f.pos, false);
+    if (f.type == FoeType::Grenade)
+        explode(f.pos, true);
     if (splits(f.type))
         split(f);
 }
 
-void Game::explode(Point centre) {
+// Aim the first grenade at Mr Cow and the others to either side of him.
+void Game::lob(const Foe &ai) {
+    constexpr int hand = 18, spread = 32; // Pixels
+    int room = maxShrapnel;
+    for (const auto &piece : shrapnel)
+        room -= piece.ticksLeft > 0;
+    for (const auto &f : foes)
+        if (f.alive && f.type == FoeType::Grenade)
+            room -= shrapnelPieces;
+    const uint32_t luck = next(random);
+    const Point side = at(luck & 1 ? spread : -spread, luck & 2 ? spread : -spread);
+    const int size = radius(FoeType::Grenade), count = 3 * ai.health <= fullHealth(ai.type) ? 3 : 2;
+    // Every grenade needs enough shrapnel for when it goes off.
+    for (int i = 0; i < count && room >= shrapnelPieces; ++i, room -= shrapnelPieces) {
+        const Point target = clear(!i ? player : i == 1 ? player + side : player - side, size);
+        const Point start = clear(ai.pos + motion(target - ai.pos, hand * hz), size);
+        Foe *grenade = spawn(start, FoeType::Grenade);
+        if (!grenade)
+            return;
+        const Point path = target - start;
+        grenade->velocity = {over(path.x, lobTicks), over(path.y, lobTicks)};
+        grenade->wanderTicks = lobTicks + fuseTicks;
+    }
+}
+void Game::burnFuses(const Roll &roll) {
+    for (Foe *f : roll)
+        if (f->type == FoeType::Grenade && f->alive && !f->wanderTicks)
+            destroy(*f, Bang);
+}
+
+void Game::explode(Point centre, bool slop) {
     constexpr Point directions[shrapnelPieces] = {{0, -1}, {1, -1}, {1, 0},  {1, 1},
                                                   {0, 1},  {-1, 1}, {-1, 0}, {-1, -1}};
     int n = 0;
@@ -145,7 +180,7 @@ void Game::explode(Point centre) {
             Point d = directions[n++];
             // Vanish on the tick after covering the full range.
             piece = {centre, motion(at(32 * d.x, 32 * d.y), shrapnelSpeed),
-                     shrapnelRange * hz / shrapnelSpeed + 1};
+                     shrapnelRange * hz / shrapnelSpeed + 1, slop};
         }
 }
 
@@ -180,7 +215,7 @@ void Game::moveCans(const Roll &roll) {
 // Each step is shorter than the smallest target, so testing where a piece
 // lands is enough. Mr Cow and the calves are tested later in the tick.
 void Game::moveShrapnel(const Roll &roll) {
-    constexpr int shrapnelDamage = 3;
+    constexpr int shrapnelDamage = 3, slopDamage = 1;
     for (auto &piece : shrapnel) {
         if (!piece.ticksLeft || !--piece.ticksLeft)
             continue;
@@ -193,7 +228,7 @@ void Game::moveShrapnel(const Roll &roll) {
         for (Foe *f : roll)
             if (box.contains(f->pos) && f->solid() && touches(p, f->pos, radius(f->type) + 1)) {
                 piece.ticksLeft = 0;
-                damage(*f, shrapnelDamage, piece.velocity);
+                damage(*f, piece.slop ? slopDamage : shrapnelDamage, piece.velocity);
                 break;
             }
     }
