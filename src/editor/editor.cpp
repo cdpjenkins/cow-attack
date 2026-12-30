@@ -19,7 +19,8 @@ constexpr const char *tileTitles[] = {
 static_assert(std::size(tileTitles) == size_t(Tile::Count));
 constexpr const char *foeTitles[] = {
     "Stampeder", "Rustler", "Dog",     "Snake",     "Sheep",    "Mandelbrot", "Can",  "Zombie",
-    "Zombie calf", "Rat",   "Big rat", "Giant rat", "Triangle", "Fragment",   "Shard"};
+    "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Triangle",
+    "Fragment",  "Shard"};
 static_assert(std::size(foeTitles) == size_t(FoeType::Shard) + 1);
 constexpr const char *kindTitles[] = {"", "Mr Cow", "Calf", "Grass to eat", "Tea", "Laser"};
 
@@ -501,9 +502,7 @@ void Editor::type(const char *letters) {
     const size_t longest = entry == Entry::Name ? Level::longestName : Level::longestHint;
     for (; *letters; ++letters) {
         const char c = *letters;
-        const bool fine = c == ' ' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
-                          (c >= 'A' && c <= 'Z');
-        if (entry != Entry::None && fine && typed.size() < longest)
+        if (entry != Entry::None && legible(c) && typed.size() < longest)
             typed += c;
     }
 }

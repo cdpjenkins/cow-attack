@@ -38,17 +38,17 @@ static void refuse(const std::string &text, int line, std::string_view message) 
         ok = false;
     }
     // The standard levels are back.
-    CHECK(Game::levelCount() == 11);
+    CHECK(Game::levelCount() == 12);
 }
 static void change(std::string_view from, std::string_view to, int line, std::string_view message) {
     refuse(replaced(plain, from, to), line, message);
 }
 static void standardLevels(const std::string &text) {
-    CHECK(Game::levelCount() == 11);
+    CHECK(Game::levelCount() == 12);
     CHECK(std::string_view(levels().levels[0].name) == "Home Field");
-    CHECK(std::string_view(levels().levels[10].name) == "Final Iteration");
+    CHECK(std::string_view(levels().levels[11].name) == "Final Iteration");
     static LevelSet set;
-    CHECK(!read(text.data(), text.size(), set) && set.count == 11);
+    CHECK(!read(text.data(), text.size(), set) && set.count == 12);
     for (int i = 0; i < set.count; ++i)
         CHECK(!flaw(set.levels[i]));
 }
@@ -85,7 +85,7 @@ static void mistakes() {
     refuse("cow-attack-levels 2\n", 1, "This is not a file of levels for this version of Cow Attack");
     refuse("cow-attack-levels 1\n\n", 2, "There are no levels in this file");
     refuse(plain + "hello\n", 21, "This is not part of a level");
-    change("Test 1", "Test, 1", 2, "Names and hints can only use letters, digits and spaces");
+    change("Test 1", "Test, 1", 2, "Names and hints can only use letters, digits, spaces and - . ' ! ?");
     change("Test 1", "", 2, "Some text is missing");
     change("Test 1", "A name that has too many letters in it", 2, "A name can have at most 28 characters");
     change("hint Try", "hint 0123456789012345678901234567890123456789 Try", 3,
@@ -140,6 +140,9 @@ static void mistakes() {
     for (int i = 0; i < 5; ++i)
         many = replaced(many, "dog", "sheep 250 100\ndog");
     refuse(many, 2, "A level can have at most four sheep");
+    change("dog 250 60", "ai 250 60\nai 250 140", 2, "A level can have at most one AI");
+    change("dog 250 60", "ai 250 60\nsheep 250 140", 2, "A level with an AI cannot have sheep");
+    change("dog 250 60", "grenade 250 60", 19, "The game does not know this word");
     many = plain;
     for (int i = 0; i < 4; ++i)
         many = replaced(many, "dog", "triangle 250 100\ndog");
@@ -156,7 +159,8 @@ static void damage(const std::string &standard) {
     const char *words[] = {"zombie 50 50\n", "zombiecalf 90 50\n", "shard 200 60\n", "giantrat 60 90\n",
                            "bigrat 250 90\n", "rat 80 120\n", "buried 60\n", "sheep 40 40\n",
                            "triangle 60 60\n", "end\n", "level X\n", "map\n", "calf 40 90\n",
-                           "mandelbrot 270 140\n", "can 200 40 left\n", "snake 100 100\n", "tea 90 90\n"};
+                           "mandelbrot 270 140\n", "can 200 40 left\n", "snake 100 100\n", "tea 90 90\n",
+                           "ai 280 90\n", "ai 40 140\n"};
     int accepted = 0;
     for (int trial = 0; trial < 10000; ++trial) {
         const int from = standard.find("level ", roll(standard.size() - 600));

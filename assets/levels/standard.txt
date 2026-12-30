@@ -267,6 +267,30 @@ triangle 34 33
 triangle 276 162
 end
 
+level Not Slop -- Load Bearing
+hint Keep moving   Shoot the grenades from afar
+hint-colour violet
+map
+%#%###%##%##%%%##%##
+#...g..........g.rm#
+#.x.......g......mr#
+#......g.........rr#
+%...........x....mr%
+%..g.............rm%
+%.......g........rr%
+%.....x......g...mr%
+#..........g.....rm#
+#.g..............mr#
+%.......x...g....rr#
+#%%##%%#%##%%##%%#%%
+cow 160 92
+calf 60 50
+calf 60 140
+calf 200 36
+calf 210 150
+ai 288 92
+end
+
 level Final Iteration
 hint The Mandelbrot takes many hits   Keep moving
 hint-colour violet

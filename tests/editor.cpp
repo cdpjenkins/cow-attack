@@ -35,7 +35,7 @@ static void click(Editor &editor, int x, int y, bool right = false) {
 static void files(const std::string &standard) {
     // Each standard level is written just as it stands in the file.
     Document document;
-    CHECK(!parse(standard, document) && document.pages.size() == 11);
+    CHECK(!parse(standard, document) && document.pages.size() == 12);
     CHECK(document.text() == standard);
     for (const Page &page : document.pages)
         CHECK(page.source == page.clean);
@@ -196,7 +196,7 @@ static void tools() {
     editor.type(" 2, the \xc3\xa9nd!                          x");
     CHECK(editor.typed.size() == 28);
     editor.finish(true);
-    CHECK(std::string(editor.level().name) == "New Level 2 the nd");
+    CHECK(std::string(editor.level().name) == "New Level 2 the nd!");
     editor.enter(Editor::Entry::Hint);
     editor.type("Mind out");
     editor.finish(false);

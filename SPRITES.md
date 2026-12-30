@@ -23,6 +23,9 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
 | Sierpinski triangles | 32 × 32, 16 × 16 and 8 × 8 | Blue glass, computed from Pascal's triangle. Every size repeats the same 8 × 8 shard, so a triangle matches the pieces that replace it exactly. Four frames move a glint and a fifth is the hit flash. A six-frame shatter. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
+| The AI | 32 × 32 | A boxy grey robot with red eyes, jagged teeth and "AI" on its chest. It faces the player instead of being seen from above, as it never turns and would lose its face. Four patrolling frames, three that count up dots as it thinks, one throwing and a hit flash. An 8 × 8 wisp of smoke rises from its head when its health is low. |
+| Slop grenade | 8 × 8 | Brown with a bright green edge. It flashes red, faster as the fuse burns down. |
+| Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
 | Cup of tea | 14 × 14 | Three frames of rising steam |
@@ -84,14 +87,15 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 | 6 and 8 | Scraps of checked blanket, with clover on level 6 and crumbs on level 8. Among the rats, crumbs would look like eaten cheese. |
 | 7 | Straw, dried mud and a cart track |
 | 9 | Dead grass, fallen leaves and grave slabs lying flat |
-| 10 and 11 | Triangles, with spirals on level 11 |
+| 10 and 12 | Triangles, with spirals on level 12 |
+| 11 | Dead grass and grave slabs, with a muddy track where the AI patrols |
 
 ### Colour modes
 
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
 - **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the line around the field. Pasture and Blade must match the plain grass and the tufts in `tiles.png`.
-- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 89 entries and rejects artwork with more than 256.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 108 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
 The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.
@@ -285,6 +289,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 12 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 60 320 × 200 screens exactly as they appear in Falcon memory. They cover all eleven levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. The expected file sizes are 7,680,000, 3,840,000 and 1,920,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 14 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 67 320 × 200 screens exactly as they appear in Falcon memory. They cover all twelve levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. The expected file sizes are 8,576,000, 4,288,000 and 2,144,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

@@ -32,6 +32,7 @@ template <typename Item, int Size> struct InUse {
 template <int Colours> void Canvas<Colours>::init(uint16_t *buffer) {
     prevScore = -1;
     memset(&shown, 0xff, sizeof shown);
+    spoken = Phrase::None; // Painting every tile wipes away any words.
     static bool painted = false;
     if (!painted) {
         painted = true;
@@ -69,6 +70,38 @@ template <int Colours> void Canvas<Colours>::tile(int column, int row, Tile kind
     uint16_t *const page = this->pixels;
     this->pixels = this->backdrop;
     border(x, y, tileSize, tileSize);
+    this->pixels = page;
+}
+// Write in the bottom hedge, where nobody walks. The words go on the clean copy like a tile,
+// so they take no time until they change, and whatever passes over them does no harm.
+template <int Colours> void Canvas<Colours>::speak(Phrase phrase) {
+    static constexpr const char *words[] = {"",
+                                            "HERE'S THE KICKER",
+                                            "YOU'RE ABSOLUTELY RIGHT!",
+                                            "I APOLOGISE FOR THE CONFUSION",
+                                            "LET'S TAKE A STEP BACK",
+                                            "THINKING...",
+                                            "WOULD YOU LIKE ME TO TRY AGAIN?",
+                                            "I HOPE THIS HELPS!"};
+    static_assert(sizeof words / sizeof *words == int(Phrase::Count));
+    if (phrase == spoken)
+        return;
+    const auto left = [](const char *text) { return (width - 4 * int(strlen(text)) + 1) / 2; };
+    // Grow the hedge back over the old words.
+    if (const char *old = words[int(spoken)]; *old) {
+        const int from = (left(old) - 3) / tileSize;
+        for (int column = from; column < tileColumns - from; ++column)
+            tile(column, tileRows - 1, shown.tiles[(tileRows - 1) * tileColumns + column]);
+    }
+    spoken = phrase;
+    const char *text = words[int(phrase)];
+    if (!*text)
+        return;
+    uint16_t *const page = this->pixels;
+    this->pixels = this->backdrop;
+    const int x = left(text), y = screenHeight - 8;
+    box(x - 3, y, width - 2 * (x - 3), 7, Ink::Panel);
+    this->text(x, y + 1, text, phrase == Phrase::Thinking ? Ink::Gold : Ink::Mint);
     this->pixels = page;
 }
 // Hardly any frame changes a tile, so find that out quickly, four at a time.
@@ -200,6 +233,30 @@ template <int Colours> void Canvas<Colours>::drawRat(const Foe &foe) {
     sprite(*clip.sample(heading(foe.velocity, 8), foe.gait), foe.pos.pixels());
 }
 
+template <int Colours> void Canvas<Colours>::drawGrenade(const Foe &foe) {
+    using art = Art<Colours>;
+    const Point p = foe.pos.pixels();
+    const int left = foe.wanderTicks;
+    if (foe.airborne()) {
+        // Mark where it will land. It stays where it can be shot, above a shadow.
+        const int ticks = left - fuseTicks;
+        const Point q = (foe.pos + Point{foe.velocity.x * ticks, foe.velocity.y * ticks}).pixels();
+        const Ink ink = left % 4 < 2 ? Ink::Gold : Ink::Coral;
+        box(q.x - 5, q.y + hud, 3, 1, ink);
+        box(q.x + 3, q.y + hud, 3, 1, ink);
+        box(q.x, q.y + hud - 5, 1, 3, ink);
+        box(q.x, q.y + hud + 3, 1, 3, ink);
+        const int drop = times(ticks, lobTicks - ticks) / 12;
+        if (p.y + drop < height - 1)
+            box(p.x - 2, p.y + hud + drop, 4, 2, Ink::Shadow);
+        sprite(*art::grenade.sample(0, foe.gait), p);
+        return;
+    }
+    // Flash faster as the fuse burns down.
+    const int beat = left > hz ? 8 : left > hz / 2 ? 4 : 2;
+    sprite(*(left % beat < beat / 2 ? art::grenade_lit : art::grenade).sample(0, foe.gait), p);
+}
+
 template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, bool big = false) {
     using art = Art<Colours>;
     static constexpr const Clip<Frame<Colours>> *guns[][2] = {{&art::plasma, &art::big_plasma},
@@ -220,6 +277,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     // top, as painting it all in one frame would interrupt the sound.
     const bool fresh = shown.tiles[0] >= Tile::Count;
     lay(g.field, fresh ? tileCount : g.phase == Phase::Playing ? tilesPerFrame : 2 * tilesPerFrame);
+    speak(g.speech.phrase);
     this->restore();
 
     if (g.pickup.available()) {
@@ -269,8 +327,25 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         auto p = f.pos.pixels();
         if (int full = fullHealth(f.type); f.health < full) {
             bool large = f.type == FoeType::Mandelbrot || f.type == FoeType::Triangle ||
-                         f.type == FoeType::GiantRat;
+                         f.type == FoeType::GiantRat || f.type == FoeType::AI;
             bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
+        }
+        if (f.type == FoeType::AI) {
+            if (f.failing())
+                sprite(*art::smoke.sample(0, f.gait), {p.x + 5, p.y - 19});
+            const auto *pose = art::ai.sample(0, f.gait);
+            if (f.hurt < 2)
+                pose = art::ai_hurt.sample(0, 0);
+            else if (f.thinking())
+                pose = art::ai_thinking.sample(0, thinkTicks - f.wanderTicks);
+            else if (f.throwing())
+                pose = art::ai_throwing.sample(0, 0);
+            sprite(*pose, p);
+            continue;
+        }
+        if (f.type == FoeType::Grenade) {
+            drawGrenade(f);
+            continue;
         }
         if (isRat(f.type)) {
             drawRat(f);
@@ -304,7 +379,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
         most(most(art::can_burst.duration(), art::splat.duration()),
-             most(art::shatter.duration(), most(art::boom.duration(), art::explosion.duration())));
+             most(most(art::shatter.duration(), art::slop_burst.duration()), most(art::boom.duration(), art::explosion.duration())));
     const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
     for (const auto *burst : bursts) {
         const FoeType type = g.foes[burst - g.blasts].type;
@@ -312,6 +387,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
+                           : type == FoeType::Grenade ? art::slop_burst
                            : fullHealth(type) > 1 && !isRat(type) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
@@ -319,7 +395,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     const InUse flying(g.shrapnel, [](const Shrapnel &s) { return s.ticksLeft > 0; });
     for (const auto *piece : flying)
-        sprite(*art::shrapnel.sample(0, piece->ticksLeft), piece->pos.pixels());
+        sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
             sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
@@ -392,7 +468,12 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         box(78, 43, 164, 21, Ink::Panel);
         text(101, 46, "COW ATTACK", Ink::Gold, 3);
         const auto centred = [this](int y, const char *words, Ink ink, int size = 1) {
-            text((width - (4 * int(strlen(words)) - 1) * size) / 2, y, words, ink, size);
+            const int x = (width - (4 * int(strlen(words)) - 1) * size) / 2;
+            text(x, y, words, ink, size);
+            // Join two hyphens into a dash.
+            for (int i = 0; words[i]; ++i)
+                if (words[i] == '-' && words[i + 1] == '-')
+                    box(x + (4 * i + 3) * size, y + 2 * size, size, size, ink);
         };
         const Level &level = levels().levels[g.level];
         char title[12 + Level::longestName] = "LEVEL ";

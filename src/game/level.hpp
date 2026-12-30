@@ -45,6 +45,8 @@ Fault read(const char *text, long length, LevelSet &set);
 // Say why a level cannot be played, if so.
 const char *flaw(const Level &level);
 
+// Whether the font has this character, or its capital. A space counts.
+bool legible(char c);
 // The words and letters used in a file
 const char *nameOf(FoeType type);
 const char *nameOf(HintColour colour);

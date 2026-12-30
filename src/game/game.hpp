@@ -48,7 +48,7 @@ struct Calf {
     bool alive;
 };
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
-                     Rat, BigRat, GiantRat, Triangle, Fragment, Shard };
+                     Rat, BigRat, GiantRat, AI, Grenade, Triangle, Fragment, Shard };
 // A rat turns into the next size up when it finishes a piece of cheese.
 constexpr bool isRat(FoeType type) { return type >= FoeType::Rat && type <= FoeType::GiantRat; }
 constexpr bool hungry(FoeType type) { return type == FoeType::Rat || type == FoeType::BigRat; }
@@ -59,15 +59,18 @@ constexpr bool splits(FoeType type) {
 }
 // The most foes that one can turn into.
 constexpr int offspring(FoeType type) {
-    return type == FoeType::Triangle ? 9 : type == FoeType::Fragment ? 3 : 1;
+    return type == FoeType::Triangle ? 9 : type == FoeType::AI ? 5 : type == FoeType::Fragment ? 3 : 1;
 }
 constexpr int fullHealth(FoeType type) {
-    return type == FoeType::Mandelbrot ? 24
+    return type == FoeType::Mandelbrot || type == FoeType::AI ? 24
            : type == FoeType::GiantRat ? 6
            : type == FoeType::Sheep || type == FoeType::Triangle || type == FoeType::BigRat ? 3
            : type == FoeType::Zombie || type == FoeType::Fragment ? 2
                                        : 1;
 }
+// The AI lobs grenades of slop at Mr Cow. They cannot touch anything until they land, and
+// then roll straight on, bouncing off the hedges, until the fuse runs out.
+constexpr int throwTicks = 4 * hz, thinkTicks = hz, swingTicks = 5, lobTicks = hz, fuseTicks = 2 * hz;
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
     SnakeState state = SnakeState::Wandering;
@@ -97,7 +100,7 @@ struct Foe {
     FoeType type;
     bool alive;
     bool fleeing = false;
-    int wanderTicks = 0;
+    int wanderTicks = 0; // Also until the AI throws, or until a grenade goes off
     unsigned gait = 0;
     Snake snake{};
     int health = 1;
@@ -109,6 +112,10 @@ struct Foe {
     // triangle. Nothing can touch it, or be touched by it, until then.
     int rising = 0;
     bool solid() const { return alive && !rising; }
+    bool airborne() const { return type == FoeType::Grenade && wanderTicks > fuseTicks; }
+    bool failing() const { return 3 * health <= fullHealth(type); }
+    bool thinking() const { return type == FoeType::AI && wanderTicks && wanderTicks <= thinkTicks; }
+    bool throwing() const { return type == FoeType::AI && wanderTicks > throwTicks - swingTicks; }
 };
 // The foes about in one tick, in spawn order, so that nested loops need not visit
 // empty slots. Check each with solid() or alive, as some die during the tick.
@@ -156,6 +163,7 @@ constexpr int shrapnelSpeed = 120, shrapnelRange = 48;
 struct Shrapnel {
     Point pos{}, velocity{};
     int ticksLeft = 0; // In flight while positive
+    bool slop = false; // From a grenade
 };
 // Zombies climb out of the ground in waves. No more than a crowd are about at
 // once, not counting calves that have joined them.
@@ -186,6 +194,14 @@ struct Treat {
 // and then nothing can touch him for a moment.
 constexpr int teaTicks = 8 * hz, safeTicks = hz;
 constexpr unsigned resizeTicks = hz / 2; // Flicker between sizes
+// What the AI says. A later one can interrupt those before it.
+enum class Phrase : uint8_t { None, Kicker, Right, Sorry, StepBack, Thinking, Again, Done, Count };
+struct Speech {
+    Phrase phrase = Phrase::None;
+    int ticks = 0;       // Until it stops talking
+    int quiet = 0;       // Until it can chat again
+    bool faltered = false; // Whether it has said that its health is low
+};
 struct Level;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
@@ -200,6 +216,7 @@ struct Game {
     int grazing = 0, tea = 0, safe = 0; // Ticks left
     unsigned resized = UINT32_MAX;       // Ticks since Mr Cow grew or shrank
     VisualEvent extraLife{};
+    Speech speech{};
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
     uint32_t seed = 1, random = 1;
@@ -221,7 +238,7 @@ struct Game {
     void tick(Input input);
     const Calf *targetCalf(const Foe &foe) const;
     int girth() const; // Mr Cow's collision radius
-    int enemies() const;
+    int enemies() const; // Not counting grenades
     int exposed() const;
     // Subtracting pointers would divide a 32-bit number.
     int slotOf(const Foe &foe) const {
@@ -232,6 +249,8 @@ struct Game {
     void begin(const Level &level);
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
     void serve(int tile);
+    void lob(const Foe &ai);
+    void say(Phrase phrase);
 
   private:
     void resize(unsigned cues);
@@ -244,7 +263,8 @@ struct Game {
     void split(const Foe &foe);
     void raise(Point pos, FoeType type);
     void raiseWave();
-    void explode(Point centre);
+    void burnFuses(const Roll &roll);
+    void explode(Point centre, bool slop);
     void moveShrapnel(const Roll &roll);
 };
 } // namespace cow

@@ -1,3 +1,4 @@
+#include "game/level.hpp"
 #include "game/movement.hpp"
 #include "view/view.hpp"
 #include <cstdio>
@@ -1086,6 +1087,327 @@ static void checkMandelbrot() {
     CHECK(g.lost == 1 && monster.health == 21 && !g.shrapnel[0].ticksLeft);
 }
 
+// An AI on the right with nothing else about but a calf far from the action.
+static Game facingAI(int health = 24) {
+    Game g = playing();
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.alive = false;
+    g.calves[0] = {at(24, 168), {}, 1000, true};
+    g.foes[0] = {at(290, 92), {}, FoeType::AI, true};
+    g.foes[0].health = health;
+    return g;
+}
+// The nth grenade that is about, if there is one
+static Foe *grenade(Game &g, int n = 0) {
+    for (auto &f : g.foes)
+        if (f.alive && f.type == FoeType::Grenade && !n--)
+            return &f;
+    return nullptr;
+}
+static Game grenadeAt(Point pos, int ticks) {
+    Game g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    g.foes[1] = {pos, {}, FoeType::Grenade, true};
+    g.foes[1].wanderTicks = ticks;
+    return g;
+}
+static void checkAI() {
+    // It says when it is about to throw, first after two seconds and then every four.
+    for (int health : {24, 9, 8, 1}) {
+        Game g = facingAI(health);
+        const int volley = health <= 8 ? 3 : 2;
+        for (int tick = 1; tick <= 150; ++tick) {
+            g.safe = 2;
+            g.tick({});
+            // They land after 25 ticks and are all gone within 75.
+            if (tick < 75 || tick >= 125)
+                CHECK(count(g, FoeType::Grenade) == ((tick >= 50 && tick < 75) || tick == 150 ? volley : 0));
+            CHECK(g.foes[0].thinking() == ((tick >= 25 && tick < 50) || (tick >= 125 && tick < 150)));
+            CHECK(g.enemies() == 1 && !g.score);
+            CHECK(bool(g.sounds & Compute) == (tick == 25 || tick == 125));
+            CHECK(g.foes[0].throwing() == (tick >= 50 && tick < 55) || tick >= 150);
+        }
+    }
+    // It keeps to its side and goes all the way up and down. There is always enough
+    // shrapnel for every grenade, however long the fight lasts.
+    {
+        Game g = facingAI(1);
+        int top = height, bottom = 0, thrown = 0;
+        for (int tick = 0; tick < 5000; ++tick) {
+            g.safe = 2;
+            g.calves[0] = {at(24, 168), {}, 1000, true};
+            const int before = count(g, FoeType::Grenade);
+            g.tick({.dx = tick / 40 % 3 - 1, .dy = tick / 70 % 3 - 1, .aim = at(24, 24), .fire = tick % 3 == 0});
+            const Foe &ai = g.foes[0];
+            if (!ai.alive || ai.type != FoeType::AI) { // Hurt by its own slop
+                g.foes[0] = {at(290, 92), {}, FoeType::AI, true};
+                continue;
+            }
+            thrown += count(g, FoeType::Grenade) > before;
+            CHECK(ai.pos.x == at(290, 0).x && within(ai.pos, 12));
+            const int y = ai.pos.pixels().y;
+            top = y < top ? y : top;
+            bottom = y > bottom ? y : bottom;
+            CHECK(flying(g) + 8 * count(g, FoeType::Grenade) <= maxShrapnel);
+            for (const auto &f : g.foes)
+                CHECK(!f.alive || f.type != FoeType::Grenade || within(f.pos, 4));
+        }
+        CHECK(top == 28 && bottom == 164 && thrown > 40);
+    }
+    // With shrapnel in the air it throws fewer.
+    {
+        Game g = facingAI();
+        for (int i = 0; i < 17; ++i)
+            g.shrapnel[i] = {at(24, 24), {}, 1000};
+        g.lob(g.foes[0]);
+        CHECK(count(g, FoeType::Grenade) == 1);
+    }
+    // The first grenade lands where Mr Cow was. He is safe until it does.
+    for (bool moves : {false, true}) {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        const Point target = g.player;
+        for (int tick = 1; tick < 25; ++tick) {
+            g.tick({.dy = moves ? -1 : 0});
+            CHECK(grenade(g)->airborne() && grenade(g)->solid() && g.lives == 3);
+        }
+        CHECK(touches(grenade(g)->pos + grenade(g)->velocity, target, 1));
+        g.tick({.dy = moves ? -1 : 0});
+        CHECK(g.lives == (moves ? 3 : 2) && g.phase == (moves ? Phase::Playing : Phase::Ready));
+    }
+    // Even one directly above him is harmless.
+    {
+        Game g = grenadeAt(at(160, 92), 60);
+        g.player = g.foes[1].pos;
+        for (int tick = 59; tick > 50; --tick) {
+            g.tick({});
+            CHECK(g.lives == 3);
+        }
+        g.tick({});
+        CHECK(g.lives == 2);
+    }
+    // It rolls on in the direction it was thrown, as fast as Mr Cow walks but wherever he
+    // goes, until the fuse runs out.
+    for (int dy : {-1, 1}) {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        g.foes[0].wanderTicks = 1000;
+        g.foes[2].alive = false;
+        const Foe &f = g.foes[1];
+        const Point from = f.pos;
+        for (int tick = 0; tick < 25; ++tick)
+            g.tick({.dy = dy});
+        const Point landed = f.pos;
+        CHECK(!f.airborne() && landed.x < from.x && landed.y == from.y);
+        for (int tick = 1; tick < 30; ++tick) {
+            g.tick({.dx = -1, .dy = dy});
+            CHECK(f.alive && f.pos.y == landed.y && touches(f.pos, landed - Point{tick * 80 * scale / hz, 0}, 1));
+        }
+        for (int tick = 30; tick < 50; ++tick)
+            g.tick({.dx = 1});
+        CHECK(f.alive);
+        g.tick({.dx = 1});
+        CHECK(!f.alive && flying(g) == 8 && (g.sounds & Splat) && g.lives == 3 && !g.score);
+    }
+    // It bounces off the hedges.
+    {
+        Game g = grenadeAt(at(40, 40), 50);
+        g.foes[1].velocity = {-600, -300};
+        g.player = at(200, 140);
+        int across = 0, down = 0;
+        for (int tick = 0; tick < 49; ++tick) {
+            const Point before = g.foes[1].velocity;
+            g.tick({});
+            const Point after = g.foes[1].velocity;
+            CHECK(g.foes[1].alive && within(g.foes[1].pos, 4));
+            if (tick) {
+                CHECK(std::abs(before.x) == std::abs(after.x) && std::abs(before.y) == std::abs(after.y));
+                across += before.x != after.x;
+                down += before.y != after.y;
+            }
+        }
+        CHECK(across == 1 && down == 1 && g.foes[1].velocity.x > 0 && g.foes[1].velocity.y > 0);
+    }
+    // Tea saves him from a grenade, which still goes off.
+    {
+        Game g = grenadeAt(at(160, 60), 40);
+        g.tea = 100;
+        g.player = at(160, 72);
+        g.tick({});
+        CHECK(!g.tea && g.lives == 3 && !g.foes[1].alive && flying(g) == 8);
+        for (int tick = 0; tick < 15; ++tick)
+            g.tick({});
+        CHECK(!flying(g) && g.lives == 3 && g.phase == Phase::Playing);
+    }
+    // Shots set it off, in the air or on the ground, and one sets off another.
+    for (int ticks : {70, 40}) {
+        Game g = grenadeAt(at(150, 60), ticks);
+        g.player = at(60, 60);
+        g.foes[1].pos = at(150, 60);
+        g.foes[2] = g.foes[1];
+        g.foes[2].pos = at(150, 90);
+        // Roll on the spot.
+        for (int tick = 0; tick < 20 && (g.foes[1].alive || g.foes[2].alive); ++tick) {
+            for (int i = 1; i < 3; ++i)
+                if (g.foes[i].alive)
+                    g.foes[i].pos = at(150, 30 + 30 * i);
+            g.tick({.aim = at(150, 60), .fire = true});
+        }
+        CHECK(!g.foes[1].alive && !g.foes[2].alive && g.score == 0 && g.lives == 3);
+        for (const auto &piece : g.shrapnel)
+            CHECK(!piece.ticksLeft || piece.slop);
+    }
+    // Slop does the AI one point of damage, but a sheep's shrapnel does three.
+    for (bool slop : {true, false}) {
+        Game g = facingAI();
+        g.shrapnel[0] = {at(280, 92), {}, 3, slop};
+        g.tick({});
+        CHECK(g.foes[0].health == (slop ? 23 : 21));
+    }
+    // So setting one off as it is thrown hurts, but not too much.
+    {
+        Game g = facingAI();
+        g.lob(g.foes[0]);
+        g.foes[0].wanderTicks = 1000;
+        Foe &f = *grenade(g);
+        g.shots[0] = {f.pos - at(8, 0), at(8, 0), true};
+        for (int tick = 0; tick < 12; ++tick) {
+            g.safe = 2;
+            g.tick({});
+        }
+        CHECK(!f.alive && g.foes[0].health >= 16 && g.foes[0].health <= 22);
+    }
+    // Grenades roll past calves, but their slop is deadly.
+    {
+        Game g = grenadeAt(at(100, 100), 20);
+        g.calves[1] = {at(100, 100), {}, 1000, true};
+        g.tick({});
+        CHECK(g.calves[1].alive && g.foes[1].alive);
+        g.foes[1].pos = at(80, 100);
+        g.foes[1].wanderTicks = 1;
+        for (int tick = 0; tick < 12; ++tick)
+            g.tick({});
+        CHECK(!g.calves[1].alive && g.lost == 1);
+    }
+    // Destroying it is worth 500 points, but the level waits for what it leaves behind.
+    {
+        Game g = grenadeAt(at(40, 40), 30);
+        g.calves[0].alive = false;
+        g.saved = 1;
+        g.player = at(200, 140);
+        g.foes[0].health = 1;
+        g.foes[0].pos = at(290, 100);
+        g.shots[0] = {at(276, 100), at(8, 0), true};
+        g.tick({.dx = 1});
+        CHECK(!g.foes[0].alive && g.score == 500 && !g.enemies() && g.phase == Phase::Playing);
+        int ticks = 1;
+        for (; g.phase == Phase::Playing && ticks < 100; ++ticks)
+            g.tick({});
+        CHECK(g.phase == Phase::Clear && ticks > 38 && ticks < 45 && g.lives == 3 && g.score == 1500);
+    }
+}
+
+static void checkPhrases() {
+    // It announces each throw, whatever else is going on.
+    Game g = facingAI();
+    g.say(Phrase::Sorry);
+    for (int tick = 1; tick <= 50; ++tick) {
+        g.safe = 2;
+        g.tick({});
+        if (tick >= 25 && tick < 50)
+            CHECK(g.speech.phrase == Phrase::Thinking);
+    }
+    CHECK(g.speech.phrase == Phrase::None);
+    // It only remarks on some of the hits.
+    g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    int remarks = 0;
+    for (int tick = 0; tick < 200; ++tick) {
+        const Phrase before = g.speech.phrase;
+        g.foes[0].health = 24;
+        if (tick % 5 == 0)
+            g.shots[0] = {g.foes[0].pos - at(4, 0), at(8, 0), true};
+        g.tick({});
+        remarks += g.speech.phrase == Phrase::Right && before != Phrase::Right;
+    }
+    CHECK(remarks == 3);
+    // It falters once, when its health runs low.
+    g = facingAI(8);
+    g.tick({});
+    CHECK(g.speech.phrase == Phrase::StepBack && g.speech.faltered);
+    g.foes[0].wanderTicks = 1000;
+    for (int tick = 0; tick < 100; ++tick) {
+        g.tick({});
+        CHECK(tick < 40 || g.speech.phrase == Phrase::None);
+    }
+    // It apologises for the calves, and gloats over Mr Cow until he starts again.
+    g = grenadeAt(at(100, 100), 1);
+    g.calves[1] = {at(110, 100), {}, 1000, true};
+    for (int tick = 0; tick < 4; ++tick)
+        g.tick({});
+    CHECK(g.lost == 1 && g.speech.phrase == Phrase::Sorry);
+    for (int lives : {3, 1}) {
+        g = grenadeAt(at(160, 92), 40);
+        g.lives = lives;
+        g.player = g.foes[1].pos;
+        g.tick({});
+        CHECK(g.lives == lives - 1 && g.speech.phrase == Phrase::Again);
+        g.tick({.enter = true});
+        CHECK(g.speech.phrase == Phrase::None);
+    }
+    // It has the last word.
+    g = facingAI(1);
+    g.shots[0] = {g.foes[0].pos - at(4, 0), at(8, 0), true};
+    g.tick({});
+    CHECK(!g.foes[0].alive && g.speech.phrase == Phrase::Done);
+    g.say(Phrase::Kicker);
+    CHECK(g.speech.phrase == Phrase::Done);
+    // Other foes have nothing to say.
+    g = playing();
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.lives == 2 && g.speech.phrase == Phrase::None);
+}
+// Two pages take turns, as on a real machine. Words must come and go without a trace,
+// even where something passes over them.
+template <int Colours> static void checkWords() {
+    static uint16_t pages[2][Surface<Colours>::words], clean[Surface<Colours>::words];
+    static Canvas<Colours> turns[2], fresh;
+    turns[0].init(pages[0]);
+    turns[1].init(pages[1]);
+    Game g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    constexpr int row = Surface<Colours>::words / 200, bottom = 192 * row;
+    int page = 0;
+    const auto matches = [&] {
+        for (int i = 0; i < 2; ++i, page ^= 1)
+            turns[page].render(g);
+        fresh.init(clean);
+        fresh.render(g);
+        fresh.render(g);
+        return !memcmp(pages[page], clean, sizeof clean) && !memcmp(pages[page ^ 1], clean, sizeof clean);
+    };
+    CHECK(matches());
+    static uint16_t hedge[Surface<Colours>::words];
+    memcpy(hedge, clean, sizeof clean);
+    for (int i = 1; i < int(Phrase::Count); ++i) {
+        g.speech.phrase = Phrase(i);
+        turns[page].render(g);
+        page ^= 1;
+        g.aim = at(100 + 10 * i, 180); // The crosshair crosses the words.
+        CHECK(matches());
+        CHECK(memcmp(hedge + bottom, clean + bottom, 8 * row * 2));
+        g.aim = at(220, 92);
+        if (i % 2)
+            continue; // Straight on to the next
+        g.speech.phrase = Phrase::None;
+        CHECK(matches());
+        CHECK(!memcmp(hedge, clean, sizeof clean));
+    }
+}
+
 int main() {
     // The shortcuts for a 68000 must agree with ordinary arithmetic.
     for (int r = 1; r < 8192; ++r)
@@ -1103,6 +1425,14 @@ int main() {
     checkHedges();
     checkHerdOfThree();
     checkMandelbrot();
+    checkAI();
+    checkPhrases();
+    checkWords<16>();
+    checkWords<256>();
+    checkWords<65536>();
+    for (char c : {'-', '.', '\'', '!', '?'})
+        CHECK(glyph(c) && legible(c));
+    CHECK(!legible(',') && !legible('#'));
     checkSheep();
     checkTea();
     checkWeapons();
@@ -1211,7 +1541,7 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9));
+        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9 && g.level != 10));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

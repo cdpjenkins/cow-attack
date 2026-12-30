@@ -117,7 +117,7 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 
 | Line | Meaning |
 | --- | --- |
-| `hint Some words` | Shown on the start screen. Up to 45 letters, digits and spaces. A name can have 28. |
+| `hint Some words` | Shown on the start screen. Up to 45 characters: letters, digits, spaces and `-` `.` `'` `!` `?`. A name can have 28. Two hyphens make a dash. |
 | `hint-colour violet` | `gold`, `white` or `violet`. It is gold if you leave this out. |
 | `cow 160 92` | Where Mr Cow starts. Every level needs this. |
 | `calf 60 60` | A calf. From one to 8. |
@@ -128,8 +128,8 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 | `can 100 26 down` | A can of fizzy pop, rolling `left`, `right`, `up` or `down` |
 | `dog 24 26` | Any other foe, by name |
 
-The other foes are `stampeder`, `rustler`, `dog`, `snake`, `sheep`, `mandelbrot`, `zombie`, `zombiecalf`, `rat`, `bigrat`, `giantrat`, `triangle`, `fragment` and `shard`. A fragment is a medium triangle, and a shard is a small one.
+The other foes are `stampeder`, `rustler`, `dog`, `snake`, `sheep`, `mandelbrot`, `zombie`, `zombiecalf`, `rat`, `bigrat`, `giantrat`, `ai`, `triangle`, `fragment` and `shard`. An AI patrols up and down from wherever you put it. A fragment is a medium triangle, and a shard is a small one.
 
-A level needs at least one foe or buried zombie. It can have at most four sheep, and up to 31 foes in all. That total includes the ones that appear later: a triangle counts as nine and a fragment as three. Buried zombies count as 12, however many there are, and any zombies add one for each calf they could bite.
+A level needs at least one foe or buried zombie. It can have at most four sheep, or one AI and no sheep, as they share the same shrapnel. It can have up to 31 foes in all. That total includes the ones that appear later: a triangle counts as nine, an AI as five and a fragment as three. Buried zombies count as 12, however many there are, and any zombies add one for each calf they could bite.
 
 A level with many foes may run slowly on an STE. [README.md](README.md#atari-ste) shows how the standard levels do.

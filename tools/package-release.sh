@@ -29,6 +29,8 @@ anything in their path, including you.
 Zombies rise in waves and take two plasma shots each. Calves they
 catch come back as zombies.
 Triangles split into three smaller ones. Finish one family first.
+The AI throws grenades that roll and bounce. Shoot them from afar, or
+just as it throws them.
 Tea makes you bigger, faster and stronger for eight seconds. A hit
 while you are big costs you the tea. Any other hit costs a life and
 resets the current level and its points. You have three lives.

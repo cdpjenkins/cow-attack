@@ -257,6 +257,38 @@ def squeak(pitches, length, growl=0):
     return render
 
 
+def compute():
+    # Computer noises: short tones that hop about, which climb as it makes up its mind.
+    rng = Random(404)
+    tones = [round(330 * 2 ** ((rng.randrange(12) + 1.1 * i) / 12)) for i in range(14)]
+
+    def render(t, noise):
+        i = min(int(t / .06), len(tones) - 1)
+        age = t - i * .06
+        phase = tau * tones[i] * age
+        return (sin(phase) + sin(3 * phase) / 3 + sin(5 * phase) / 5) * min(1, age * 400) * exp(-16 * age)
+    return render
+
+
+def splat():
+    # A bang with its mouth full: a thump, a spray and falling dollops.
+    low = mid = 0
+
+    def render(t, noise):
+        nonlocal low, mid
+        low += .05 * (noise - low)
+        mid += .28 * (noise - mid)
+        thump = 1.8 * sin(sweep(t, 45, 260, .035)) * exp(-9 * t)
+        spray = 1.9 * mid * exp(-13 * t) * (.6 + .4 * sin(tau * 31 * t))
+        value = thump + spray + 3 * low * exp(-8 * t)
+        for start, pitch in ((.17, 210), (.27, 160), (.35, 240), (.46, 140)):
+            age = t - start
+            if age >= 0:
+                value += (.8 * sin(sweep(age, pitch, 330, .012)) + .8 * mid) * exp(-38 * age)
+        return tanh(value)
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -301,5 +333,7 @@ if __name__ == '__main__':
     save('chime', .34, chime)
     save('squeak', .27, squeak([1500, 1750, 1350], .09))
     save('squeal', .54, squeak([640, 520], .27, .6))
+    save('compute', .84, compute())
+    save('splat', .62, splat())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

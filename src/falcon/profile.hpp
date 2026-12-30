@@ -12,7 +12,7 @@ struct Workload {
     int level;
     Game game{};
 
-    // The variant is a rarer moment in levels 9 and 11.
+    // The variant is a rarer moment in levels 9 and 12.
     Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
@@ -58,6 +58,19 @@ struct Workload {
                       i % 6 ? 7 + i : 0);
             break;
         case 11:
+            // Three grenades on their way while a fourth goes off
+            game.foes[0].health = 8;
+            game.foes[0].wanderTicks = throwTicks - 1;
+            game.say(Phrase::Thinking);
+            for (int i = 1; i < 4; ++i)
+                place(i, at(200 - 30 * i, 40 * i), FoeType::Grenade, at(-3, 0),
+                      i < 3 ? fuseTicks + 9 : fuseTicks / 2);
+            for (int i = 0; i < shrapnelPieces; ++i)
+                game.shrapnel[i] = {at(60 + i * 18, 40), at(1, 0), 9, true};
+            game.foes[4].type = FoeType::Grenade;
+            game.blasts[4] = {at(80, 60), 4};
+            break;
+        case 12:
             // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             shots = 3;
@@ -91,8 +104,8 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     if (!file)
         return;
     static Workload workloads[] = {{"Split Herd", 2}, {"The Big Cheese", 6}, {"Grazing Dead", 9},
-                                   {"Wave Rising", 9, true}, {"Three Is a Herd", 10},
-                                   {"Final Iteration", 11}, {"Stress Test", 11, true}};
+                                   {"Wave Rising", 9, true}, {"Three Is a Herd", 10}, {"Not Slop", 11},
+                                   {"Final Iteration", 12}, {"Stress Test", 12, true}};
     static Game game;
     const Input input;
     // Painting the field for the first time is slow, so get it out of the way.
