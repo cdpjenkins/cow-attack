@@ -296,6 +296,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         if (!c.alive)
             continue;
         int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
+        if (g.space) // Turn head over heels.
+            d = (g.fieldAge / 10 + i * 3) % 8;
         sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });

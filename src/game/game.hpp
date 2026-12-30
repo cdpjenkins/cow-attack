@@ -270,6 +270,8 @@ struct Game {
     void split(const Foe &foe);
     void crumble(const Foe &rock);
     void coast(Point push);
+    void tumble(Calf &calf);
+    Point nearest(Point p) const;
     void raise(Point pos, FoeType type);
     void raiseWave();
     void burnFuses(const Roll &roll);

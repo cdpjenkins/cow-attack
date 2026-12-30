@@ -266,7 +266,9 @@ class Reader {
         return {message, lineNumber};
     }
 };
-bool blocked(Point p, int radius) { return blockedAcross(p.x, radius) || blockedDown(p.y, radius); }
+bool blocked(const Level &level, Point p, int radius) {
+    return !level.space && (blockedAcross(p.x, radius) || blockedDown(p.y, radius));
+}
 LevelSet chosen;
 } // namespace
 
@@ -282,7 +284,7 @@ Fault read(const char *text, long length, LevelSet &set) { return Reader(text, l
 const char *flaw(const Level &level) {
     if (!level.cow)
         return "Mr Cow has nowhere to start";
-    if (!level.calves && !level.space)
+    if (!level.calves)
         return "There are no calves";
     if (!level.foes && !level.buried)
         return "There are no foes";
@@ -305,21 +307,23 @@ const char *flaw(const Level &level) {
                 (row < 2 || row > tileRows - 3 || column < 2 || column > tileColumns - 3))
                 return "There is cheese beside a hedge";
         }
-    if (blocked(level.cow, bigBody))
+    if (blocked(level, level.cow, bigBody))
         return "Mr Cow starts in a hedge";
     for (int i = 0; i < level.calves; ++i)
-        if (blocked(level.herd[i], calfRadius))
+        if (blocked(level, level.herd[i], calfRadius))
             return "A calf starts in a hedge";
     for (const Spot &treat : {level.grass, level.tea, level.laser})
-        if (treat && blocked(treat, treatRadius))
+        if (treat && blocked(level, treat, treatRadius))
             return "The grass, tea or laser is in a hedge";
+    if (level.space && (level.grass || level.tea))
+        return "Grass and tea need the ground beneath them";
     int sheep = 0, robots = 0, most = 0;
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {
         const auto &foe = level.threats[i];
         if (isRock(foe.type) != level.space)
             return level.space ? "Only asteroids can be in space" : "Asteroids can only be in space";
-        if (blocked(foe.pos, radius(foe.type)))
+        if (blocked(level, foe.pos, radius(foe.type)))
             return "A foe starts in a hedge";
         if (touches(foe.pos, level.cow, radius(foe.type) + body))
             return "A foe starts on top of Mr Cow";
@@ -336,6 +340,8 @@ const char *flaw(const Level &level) {
     if (robots && sheep)
         return "A level with an AI cannot have sheep";
     // Leave room for every shard, zombie and bitten calf, and for the last blast.
+    if (level.space && level.buried)
+        return "Zombies cannot be buried in space";
     if (level.buried)
         most += maxCrowd;
     if (zombies)

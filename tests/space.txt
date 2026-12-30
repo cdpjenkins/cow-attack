@@ -16,6 +16,10 @@ map
 --+-+-*++--+-----*--
 -+-+---+-+*++--+----
 cow 160 92
+calf 100 100
+calf 220 130
+calf 160 30
+calf 220 40
 asteroid 50 40
 asteroid 270 50
 asteroid 60 150

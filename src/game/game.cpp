@@ -69,6 +69,25 @@ void Game::resize(unsigned cues) {
     resized = 0;
     sounds |= cues;
 }
+// Calves are as helpless in space as asteroids are, but slower.
+void Game::tumble(Calf &calf) {
+    constexpr int slowest = 8, range = 9;
+    while (!calf.velocity.x && !calf.velocity.y)
+        calf.velocity = motion(at(remainder(next(random), 65) - 32, remainder(next(random), 65) - 32),
+                               slowest + remainder(next(random), range));
+    calf.pos = wrap(calf.pos + calf.velocity, calfRadius);
+}
+// While Mr Cow crosses an edge, he can be touched on both sides of the screen. Move
+// something that he might touch to whichever side of him is closer.
+Point Game::nearest(Point p) const {
+    if (!space)
+        return p;
+    constexpr int across = width * scale, down = height * scale;
+    const Point d = p - player;
+    p.x += d.x > across / 2 ? -across : d.x < -across / 2 ? across : 0;
+    p.y += d.y > down / 2 ? -down : d.y < -down / 2 ? down : 0;
+    return p;
+}
 // Nothing slows him down but pushing the other way.
 void Game::coast(Point push) {
     if (push.x || push.y)
@@ -278,7 +297,7 @@ void Game::tick(Input in) {
         arsenal.cycle();
         flashAge = UINT32_MAX;
     }
-    if (pickup.available() && touches(player, pickup.pos, girth() + 6)) {
+    if (pickup.available() && touches(player, nearest(pickup.pos), girth() + 6)) {
         arsenal.owned[int(pickup.weapon)] = true;
         arsenal.selected = pickup.weapon;
         flashAge = UINT32_MAX;
@@ -299,8 +318,12 @@ void Game::tick(Input in) {
         player = clear(player, girth()); // He may have been right beside a hedge.
     }
     for (auto &c : calves)
-        if (c.alive)
-            roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
+        if (c.alive) {
+            if (space)
+                tumble(c);
+            else
+                roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
+        }
     Point delta = aim - player;
     if (square(delta))
         direction = motion(delta, plasmaSpeed);
@@ -322,8 +345,8 @@ void Game::tick(Input in) {
     Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);
     for (Foe *f : roll)
-        if (reach.contains(f->pos) && f->solid() && !f->airborne() &&
-            touches(player, f->pos, girth() + radius(f->type))) {
+        if (const Point p = nearest(f->pos); reach.contains(p) && f->solid() && !f->airborne() &&
+                                             touches(player, p, girth() + radius(f->type))) {
             struck = true;
             if (f->type == FoeType::Grenade)
                 burst = f;
@@ -368,7 +391,7 @@ void Game::tick(Input in) {
         Calf &c = calves[i];
         if (!c.alive)
             continue;
-        bool rescue = touches(player, c.pos, girth() + calfRadius);
+        bool rescue = touches(player, nearest(c.pos), girth() + calfRadius);
         bool trampled = false, bitten = false;
         const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {

@@ -1378,12 +1378,13 @@ static Game afloat(uint32_t seed = 1) {
         "--------------------\n--------------------\n--------------------\n--------------------\n"
         "--------------------\n--------------------\n--------------------\n--------------------\n"
         "--------------------\n--------------------\n--------------------\n--------------------\n"
-        "cow 160 92\nasteroid 40 40\nasteroid 270 40\nasteroid 40 150\nend\n";
+        "cow 160 92\ncalf 160 170\nasteroid 40 40\nasteroid 270 40\nasteroid 40 150\nend\n";
     static LevelSet set;
     CHECK(!read(text, sizeof text - 1, set) && !flaw(set.levels[0]));
     Game g(seed);
     g.begin(set.levels[0]);
     g.tick({.enter = true});
+    g.calves[0].alive = false;
     return g;
 }
 static void checkSpace() {
@@ -1445,7 +1446,7 @@ static void checkSpace() {
         Game g = afloat(seed);
         for (int i = 1; i < 3; ++i)
             g.foes[i].alive = false;
-        g.calves[0] = {at(160, 170), {}, 1000, true};
+        g.calves[0] = {at(160, 170), {1, 0}, 0, true}; // Keeps the level going
         const auto count = [&](FoeType type) {
             int n = 0;
             for (auto &f : g.foes)
@@ -1501,6 +1502,66 @@ static void checkSpace() {
                 }
         }
         CHECK(g.phase != Phase::Playing);
+    }
+    // While he crosses an edge, he can be touched and can catch calves on both sides.
+    for (int side = 0; side < 2; ++side) {
+        Game g = afloat();
+        for (int i = 1; i < 3; ++i)
+            g.foes[i].alive = false;
+        g.player = side ? at(2, 90) : at(160, 182);
+        g.foes[0].pos = side ? at(322, 90) : at(160, 0);
+        g.foes[0].wanderTicks = 1;
+        g.foes[0].velocity = at(0, 0);
+        g.foes[0].velocity.x = 1;
+        Game calf = g;
+        g.tick({});
+        CHECK(g.lives == 2);
+        calf.foes[0].pos = at(100, 60);
+        calf.calves[0] = {side ? at(317, 90) : at(160, 2), {1, 0}, 0, true};
+        calf.tick({});
+        CHECK(calf.saved == 1 && calf.lives == 3);
+    }
+    // Calves drift slowly and cross the edges too. An asteroid kills one.
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        Game g = afloat(seed);
+        for (int i = 1; i < 3; ++i)
+            g.foes[i].alive = false;
+        g.foes[0].rising = 100000;
+        g.player = at(160, 92);
+        g.calves[0] = {at(20, 20), {}, 0, true};
+        g.tick({});
+        const Point way = g.calves[0].velocity;
+        const int pace = root(square(way)) * 16 * hz / scale;
+        CHECK(pace >= 6 && pace <= 16);
+        for (int i = 0; i < 2000; ++i) {
+            g.player = {(g.calves[0].pos.x + 160 * scale) % (width * scale), g.player.y};
+            g.tick({});
+            CHECK(g.calves[0].alive && g.calves[0].velocity.x == way.x && g.calves[0].velocity.y == way.y);
+            CHECK(g.calves[0].pos.x >= -4 * scale && g.calves[0].pos.x <= (width + 4) * scale);
+            CHECK(g.calves[0].pos.y >= -4 * scale && g.calves[0].pos.y <= (height + 4) * scale);
+        }
+        g.foes[0].rising = 0;
+        g.foes[0].pos = g.calves[0].pos;
+        g.tick({});
+        CHECK(g.lost == 1 && !g.calves[0].alive);
+    }
+    // What needs the ground cannot be in space, nor asteroids over a field.
+    {
+        Level level = levels().levels[0];
+        level.threats[0].type = FoeType::Asteroid;
+        CHECK(!strcmp(flaw(level), "Asteroids can only be in space"));
+        level.space = true;
+        CHECK(!strcmp(flaw(level), "There can be no hedges or cheese in space"));
+        for (Tile &tile : level.field.tiles)
+            tile = Tile::Stars;
+        CHECK(!strcmp(flaw(level), "Only asteroids can be in space"));
+        level.foes = 1;
+        CHECK(!flaw(level));
+        level.tea = {60, 60};
+        CHECK(!strcmp(flaw(level), "Grass and tea need the ground beneath them"));
+        level.tea = {};
+        level.buried = 3;
+        CHECK(!strcmp(flaw(level), "Zombies cannot be buried in space"));
     }
     // Touching one costs a life, and he starts again at rest.
     Game g = afloat();
