@@ -105,6 +105,8 @@ template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
     start(Chime, chime);
     start(Squeak, squeak);
     start(Squeal, squeal);
+    start(Compute, compute);
+    start(Splat, splat);
 }
 
 template <typename T> void BasicMixer<T>::render(T *out, int frames, bool stereo) {

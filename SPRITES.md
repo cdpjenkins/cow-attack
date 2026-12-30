@@ -23,6 +23,9 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
 | Sierpinski triangles | 32 × 32, 16 × 16 and 8 × 8 | Blue glass, computed from Pascal's triangle. Every size repeats the same 8 × 8 shard, so a triangle matches the pieces that replace it exactly. Four frames move a glint and a fifth is the hit flash. A six-frame shatter. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
+| The AI | 32 × 32 | A boxy grey robot with red eyes, jagged teeth and "AI" on its chest. It faces the player instead of being seen from above, as it never turns and would lose its face. Four patrolling frames, three that count up dots as it thinks, one throwing and a hit flash. An 8 × 8 wisp of smoke rises from its head when its health is low. |
+| Slop grenade | 8 × 8 | Brown with a bright green edge. It flashes red, faster as the fuse burns down. |
+| Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
 | Cup of tea | 14 × 14 | Three frames of rising steam |
@@ -91,7 +94,7 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
 - **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the line around the field. Pasture and Blade must match the plain grass and the tufts in `tiles.png`.
-- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 89 entries and rejects artwork with more than 256.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 108 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
 The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.

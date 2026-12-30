@@ -297,9 +297,16 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             bar(p.x, p.y - (large ? 20 : 13), large ? 24 : 12, f.health, full, Ink::Coral);
         }
         if (f.type == FoeType::AI) {
-            sprite(*(f.hurt < 2     ? art::ai_hurt
-                     : f.thinking() ? art::ai_thinking
-                                    : art::ai).sample(0, f.gait), p);
+            if (f.failing())
+                sprite(*art::smoke.sample(0, f.gait), {p.x + 5, p.y - 19});
+            const auto *pose = art::ai.sample(0, f.gait);
+            if (f.hurt < 2)
+                pose = art::ai_hurt.sample(0, 0);
+            else if (f.thinking())
+                pose = art::ai_thinking.sample(0, thinkTicks - f.wanderTicks);
+            else if (f.throwing())
+                pose = art::ai_throwing.sample(0, 0);
+            sprite(*pose, p);
             continue;
         }
         if (f.type == FoeType::Grenade) {
@@ -338,7 +345,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
         most(most(art::can_burst.duration(), art::splat.duration()),
-             most(art::shatter.duration(), most(art::boom.duration(), art::explosion.duration())));
+             most(most(art::shatter.duration(), art::slop_burst.duration()), most(art::boom.duration(), art::explosion.duration())));
     const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
     for (const auto *burst : bursts) {
         const FoeType type = g.foes[burst - g.blasts].type;
@@ -346,14 +353,15 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                            : type == FoeType::Zombie || type == FoeType::ZombieCalf
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
-                           : type == FoeType::Grenade || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
+                           : type == FoeType::Grenade ? art::slop_burst
+                           : fullHealth(type) > 1 && !isRat(type) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
             sprite(*frame, burst->pos.pixels());
     }
     const InUse flying(g.shrapnel, [](const Shrapnel &s) { return s.ticksLeft > 0; });
     for (const auto *piece : flying)
-        sprite(*art::shrapnel.sample(0, piece->ticksLeft), piece->pos.pixels());
+        sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
             sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());

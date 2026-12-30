@@ -278,6 +278,8 @@ void moveAI(Foe &f, Game &game) {
     if (--f.wanderTicks == 0) {
         game.lob(f);
         f.wanderTicks = throwTicks;
+    } else if (f.wanderTicks == thinkTicks) {
+        game.sounds |= Compute;
     }
 }
 void moveGrenade(Foe &f, Game &game) {

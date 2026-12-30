@@ -100,7 +100,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
     f.health -= amount;
     if (f.health > 0) {
         f.hurt = 0;
-        sounds |= Wound;
+        sounds |= f.type == FoeType::AI ? Clank : Wound;
         if (f.type == FoeType::Zombie) {
             constexpr int shove = 5;
             f.pos = clear(f.pos + motion(direction, shove * hz), body);
@@ -108,7 +108,8 @@ void Game::damage(Foe &f, int amount, Point direction) {
         return;
     }
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
-               : f.type == FoeType::Grenade                                 ? Bang
+               : f.type == FoeType::Grenade                                 ? Splat
+               : f.type == FoeType::AI                                      ? Bang | Shrink
                : f.type == FoeType::Shard                                   ? Chime
                : splits(f.type)                                             ? Crack
                : fullHealth(f.type) > 1 && !isRat(f.type)                   ? Bang
@@ -152,7 +153,7 @@ void Game::lob(const Foe &ai) {
             room -= shrapnelPieces;
     const uint32_t luck = next(random);
     const Point side = at(luck & 1 ? spread : -spread, luck & 2 ? spread : -spread);
-    const int size = radius(FoeType::Grenade), count = 3 * ai.health <= fullHealth(ai.type) ? 3 : 2;
+    const int size = radius(FoeType::Grenade), count = ai.failing() ? 3 : 2;
     // Every grenade needs enough shrapnel for when it goes off.
     for (int i = 0; i < count && room >= shrapnelPieces; ++i, room -= shrapnelPieces) {
         const Point target = clear(!i ? player : i == 1 ? player + side : player - side, size);
@@ -168,7 +169,7 @@ void Game::lob(const Foe &ai) {
 void Game::burnFuses(const Roll &roll) {
     for (Foe *f : roll)
         if (f->type == FoeType::Grenade && f->alive && !f->wanderTicks)
-            destroy(*f, Bang);
+            destroy(*f, Splat);
 }
 
 void Game::explode(Point centre, bool slop) {

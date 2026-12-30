@@ -1125,6 +1125,8 @@ static void checkAI() {
                 CHECK(count(g, FoeType::Grenade) == ((tick >= 50 && tick < 75) || tick == 150 ? volley : 0));
             CHECK(g.foes[0].thinking() == ((tick >= 25 && tick < 50) || (tick >= 125 && tick < 150)));
             CHECK(g.enemies() == 1 && !g.score);
+            CHECK(bool(g.sounds & Compute) == (tick == 25 || tick == 125));
+            CHECK(g.foes[0].throwing() == (tick >= 50 && tick < 55) || tick >= 150);
         }
     }
     // It keeps to its side and goes all the way up and down. There is always enough
@@ -1196,6 +1198,7 @@ static void checkAI() {
         }
         g.tick({.dx = 1});
         CHECK(!g.foes[1].alive && flying(g) == 8 && g.lives == 3 && !g.score);
+        CHECK(g.sounds & Splat);
         for (int tick = 0; tick < 20; ++tick)
             g.tick({.dx = 1});
         CHECK(!flying(g) && g.lives == 3);

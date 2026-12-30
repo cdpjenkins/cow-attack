@@ -25,6 +25,9 @@ POP = {0x1107: 0, 0x428e: 7, 0x8d17: 7, 0xd8aa: 11, 0xfb12: 12}  # Cans of fizzy
 ZOMBIE = {0x95c6: 15, 0xbeca: 9, 0x63e5: 3, 0x3aa4: 3, 0x428e: 7, 0x8d17: 8, 0xd8aa: 11}
 RAT = {0xc679: 8, 0x5aeb: 1, 0xfc12: 12, 0xfcba: 12, 0xffde: 8}
 GLASS = {0x110b: 1, 0x3b98: 7, 0x3ebe: 14, 0xd8eb: 11, 0xfa2d: 11, 0xfcba: 12}
+ROBOT = {0x8c95: 7, 0xd6bc: 8, 0x4a8c: 1, 0x73d2: 7, 0x1083: 0, 0x2125: 0,
+         0xf9c6: 11, 0xffff: 8, 0xfe48: 9, 0x7711: 10, 0xfd14: 12, 0xfc46: 6}
+SLOP = {0x6a24: 4, 0xab87: 5, 0x4142: 4, 0xb687: 15, 0xf78b: 9, 0xffff: 8, 0xf9c6: 11, 0xfc46: 6}
 SHEETS = {
     'bolt.png': {}, 'calf.png': {}, 'cow.png': {}, 'crosshair.png': {0xffde: 8},
     'death.png': {}, 'explosion.png': {},
@@ -48,6 +51,8 @@ SHEETS = {
     'boom.png': {}, 'sheep.png': {}, 'shrapnel.png': {},
     'strong.png': {}, 'tea.png': {0x3c19: 7},
     'rat.png': RAT, 'rat_big.png': RAT, 'rat_giant.png': RAT,
+    'ai.png': ROBOT, 'grenade.png': SLOP, 'slop.png': SLOP, 'slop_burst.png': SLOP,
+    'smoke.png': {0x9cd5: 7, 0x632f: 1},
     'tiles.png': {0x126b: 2, 0x1acb: 3, 0x0968: 0, 0x3c8a: 3, 0x95c6: 15, 0x9d35: 7, 0xa523: 15,
                   0xa3a6: 5, 0xa34f: 5, 0x7328: 4, 0x2b13: 3, 0x2309: 3, 0x7986: 4, 0x3bcd: 3},
     'snake.png': {0x95c6: 15, 0xbeca: 15, 0x63e5: 3, 0xf752: 8},

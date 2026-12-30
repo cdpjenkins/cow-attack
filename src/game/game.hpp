@@ -70,7 +70,7 @@ constexpr int fullHealth(FoeType type) {
 }
 // The AI lobs grenades of slop at Mr Cow. They cannot touch anything until they land, and
 // then roll after him until the fuse runs out.
-constexpr int throwTicks = 4 * hz, thinkTicks = hz, lobTicks = hz, fuseTicks = 2 * hz;
+constexpr int throwTicks = 4 * hz, thinkTicks = hz, swingTicks = 5, lobTicks = hz, fuseTicks = 2 * hz;
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
     SnakeState state = SnakeState::Wandering;
@@ -113,7 +113,9 @@ struct Foe {
     int rising = 0;
     bool solid() const { return alive && !rising; }
     bool airborne() const { return type == FoeType::Grenade && wanderTicks > fuseTicks; }
+    bool failing() const { return 3 * health <= fullHealth(type); }
     bool thinking() const { return type == FoeType::AI && wanderTicks && wanderTicks <= thinkTicks; }
+    bool throwing() const { return type == FoeType::AI && wanderTicks > throwTicks - swingTicks; }
 };
 // The foes about in one tick, in spawn order, so that nested loops need not visit
 // empty slots. Check each with solid() or alive, as some die during the tick.

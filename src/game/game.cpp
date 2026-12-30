@@ -301,7 +301,7 @@ void Game::tick(Input in) {
     }
     // Tea or a recent hit has just saved him from it.
     if (burst)
-        destroy(*burst, Bang);
+        destroy(*burst, Splat);
     // Share one gallop rhythm across nearby Stampeders.
     if (remainder(fieldAge, 12) == 1)
         for (const Foe *f : roll)

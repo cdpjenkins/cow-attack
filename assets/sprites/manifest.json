@@ -120,12 +120,33 @@
   "ai.png": {
     "size": [32, 32],
     "origin": [16, 16],
-    "clips": {"ai": [0, 2, 6, true], "ai_thinking": [2, 2, 4, true], "ai_hurt": [4, 1, 1, true]}
+    "clips": {
+      "ai": [0, 4, 4, true],
+      "ai_thinking": [4, 3, 9, false],
+      "ai_throwing": [7, 1, 1, true],
+      "ai_hurt": [8, 1, 1, true]
+    }
   },
   "grenade.png": {
     "size": [8, 8],
     "origin": [4, 4],
     "clips": {"grenade": [0, 2, 3, true], "grenade_lit": [2, 2, 3, true]}
+  },
+  "slop.png": {
+    "size": [6, 6],
+    "origin": [3, 3],
+    "clips": {"slop": [0, 2, 2, true]},
+    "keyed": true
+  },
+  "slop_burst.png": {
+    "size": [32, 32],
+    "origin": [16, 16],
+    "clips": {"slop_burst": [0, 6, 2, false]}
+  },
+  "smoke.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "clips": {"smoke": [0, 4, 4, true]}
   },
   "triangle.png": {
     "size": [32, 32],
