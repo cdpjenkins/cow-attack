@@ -2,7 +2,7 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-Nothing here is built. Numbers are starting points. The decisions come first, then how he works, then a [plan in four stages](#plan).
+Stages 1 and 2 are built, with stand-in artwork and sounds, and no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the six levels. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -39,7 +39,7 @@ He does not chase rats, although he is a cat. A rat of any size is deadly to tou
 
 Good enough that his death feels like bad luck or the player's fault, and not his own stupidity. He should not be perfect, or he may as well be immortal. Let him notice hazards a moment late, as a person would.
 
-The scripted player already avoids hazards by comparing nine possible moves against every foe. Mr Cat can do the same, but only every fifth tick. That saves time on an STE and gives him his slower reactions.
+The scripted player already avoids hazards by comparing nine possible moves against every foe. Mr Cat can do the same, but only every eighth tick, which is a third of a second. That saves time on an STE and gives him his slower reactions.
 
 ## His weapon
 
@@ -80,21 +80,21 @@ He does not rescue calves. That is Mr Cow's job, and it would take away the main
 ## Things to watch
 
 - **Difficulty:** the standard levels are balanced for one gun. He appears only in levels that ask for him, with a line such as `cat 200 92` in the level file. The other levels play exactly as before.
-- **STE speed:** one more animal, its gun and two more shots. Not measured yet. The target is at most 2.5 ms a frame.
+- **STE speed:** he costs 1.9 to 2.4 ms a frame on average in scenes from real play. The ticks when he thinks take 4 to 6 ms.
 - **Artwork:** this is the biggest part of the work. He must not look like the dog.
 
 ## Plan
 
 One commit for each stage. Stop after stage 2 for a decision, because this idea depends on whether he is fun or annoying.
 
-### Stage 1: rules
+### Stage 1: rules (built)
 
 Everything he does, with a stand-in picture made from an existing sheet.
 
 **Movement**
-- He thinks every fifth tick and keeps to that choice in between. He runs at 88 pixels a second, slightly faster than Mr Cow's 80, so that he can keep up.
-- First he lists the hazards within about 70 pixels. Then he compares standing still and the eight directions, looking about 5 and 10 ticks ahead.
-- Staying clear of hazards counts most, then being 30 to 70 pixels from Mr Cow. Ties go to whatever he is already doing, so he does not jitter.
+- He thinks every eighth tick and keeps to that choice in between. He runs at 88 pixels a second, slightly faster than Mr Cow's 80, so that he can keep up.
+- First he lists the hazards within about 70 pixels. Then he compares standing still and the eight directions, looking 8 and 16 ticks ahead.
+- Staying clear of hazards counts most, then being 30 to 70 pixels from Mr Cow. He would rather not turn back on himself, or he would dither until he was caught.
 - Things he must understand: where a launched can or a rolling grenade is heading, where a snake is about to strike, a zombie that is still climbing out, and that a sheep's shrapnel flies 48 pixels.
 - He uses no random numbers, so he behaves the same on every machine.
 
@@ -113,12 +113,23 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 **Tests:** following without crowding, avoiding each kind of hazard, firing only with the button held, everything that kills him, the bonus, coming back after a retry, and levels without him staying exactly as they are. The recorded game must not change at all in this stage.
 
-### Stage 2: try him out
+### Stage 2: try him out (measured, still to be played)
 
 - Make `tests/cat.txt`, with copies of six existing levels that include him: Lunch Break, The Big Cheese, Baa Baa Boom, Fast Food, Three Is a Herd and Not Slop.
-- Teach the scripted player not to fire while a sheep is close to him, then play 300 games of each level with and without him.
-- Report how often he survives, what kills him, and how much easier he makes each level. He should survive about 60 to 80% of levels.
-- Measure his cost on an emulated STE.
+- Play 300 games of each level with and without him, using the scripted player.
+
+| Level | Wins | Saves every calf | He survives |
+| --- | ---: | ---: | ---: |
+| Lunch Break | 100%, same | 100%, same | 100% |
+| The Big Cheese | 100%, same | 100%, same | 100% |
+| Baa Baa Boom | 100%, same | 78%, was 76% | 100% |
+| Fast Food | 100%, same | 81%, was 74% | 99% |
+| Three Is a Herd | 99%, was 98% | 76%, was 69% | 96% |
+| Not Slop | 92%, was 87% | 56%, was 57% | 68% |
+
+- **He helps, but not too much.** The levels take 0 to 24% less time.
+- **He is hardly ever in danger, except from grenades.** Foes go after Mr Cow and the calves, so he only meets them by accident. Making him clumsier barely changed that. Any danger has to come from the level: shrapnel, grenades and shards work, but slow foes do not. Dogs that chase him were no threat either, as he runs more than twice as fast.
+- The scripted player does not need to hold its fire near a sheep for his sake, because he keeps away from them.
 - **Then you play it, and we decide whether to go on.** Likely changes: how close he stays, how careful he is, and how often he fires.
 
 ### Stage 3: artwork and sounds

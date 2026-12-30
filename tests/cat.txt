@@ -1,0 +1,172 @@
+cow-attack-levels 1
+
+# Six of the standard levels with Mr Cat, for trying him out.
+
+level Lunch Break
+hint Eat grass for a life   Stop for one second
+map
+##%#%%#%#%#%%%#%%%#%
+#.cc,.c....;`d'c...#
+%c.`.`.....,;...c..%
+%;.c....`.c...':d`.#
+#.'c.;.....,....d..%
+%;;;.'.,.'....'..cc%
+#';..,....;,`c..c:.%
+#.c.`:..,c..c,:,.c;#
+%:;;`,c.:,:c`d..,.d#
+%...:.....c......:c#
+%...,.'c.,:..cc.,.`%
+###%#%%%#%#%%###%#%#
+cow 160 92
+cat 120 92
+grass 124 92
+laser 200 92
+calf 68 92
+calf 245 92
+stampeder 296 26
+stampeder 26 160
+end
+
+level The Big Cheese
+hint Shoot rats early   Cheese makes them grow
+map
+#%##%%%#%%%%%#%%##%#
+#cc..:..,;..c.kk.c.%
+#..C.k.....k..,cC'.%
+#.'kk..:.'.c.k;...c%
+#.;.`.ck'',,:,k::..#
+%:`.c.....'..'..c..#
+%.k...;.,.k..:k::..%
+%..k`c.'.....k..c..#
+%..C.......k....C..#
+%k...::..'C.k.`..;.#
+#c....,..k;.'`k...:%
+#%%#%#%%#%%##%#%#%##
+cow 160 92
+cat 120 92
+calf 108 76
+calf 212 76
+calf 108 144
+calf 212 144
+rat 24 92
+rat 296 92
+rat 110 26
+rat 210 168
+rustler 250 24
+rustler 40 168
+end
+
+level Baa Baa Boom
+hint Dead sheep explode   Keep your distance
+map
+#%###%%%%#%##%#%%%%%
+#..::r;:mm...:.m'..#
+#....r,.,,....m.m`.#
+#.s;.rsm.`.....;...#
+%sm.,r..,`s.m.s.m'.%
+#..;.r..s,;'..,.m:.%
+%:m`.r;:..s...s...,%
+%....r.'......:.;..#
+#.:`:r,....,.;.....%
+#s.s.r..m';..,...m.%
+#.s,;r...:,.',.,m..#
+%%%#%#%#%##%%%###%%%
+cow 160 92
+cat 120 92
+tea 124 92
+calf 54 100
+calf 118 151
+calf 151 38
+calf 267 41
+calf 268 95
+sheep 26 26
+sheep 47 24
+sheep 290 168
+sheep 24 168
+end
+
+level Fast Food
+hint Snakes eat rats   So let them
+map
+#%##%%#%#%%#%##%#%%#
+%.b..kk..,...kk..b.#
+#.,..kk.C..C.kk.,..%
+%..c....,..'....c..%
+#s.....b...,.b....s#
+%.;.c...'..;....c..#
+#..C......,.....C;.%
+%s...c.;.b..'.c...s#
+#.,.....,...;....,.%
+%..b.kk.C..C.kk.b..#
+#....kk...'..kk.c..%
+%#%%##%#%%##%#%%#%##
+cow 160 92
+cat 120 92
+calf 112 62
+calf 208 62
+calf 112 130
+calf 208 130
+rat 77 37
+rat 243 37
+rat 77 155
+rat 243 155
+rat 26 28
+rat 294 28
+rat 26 164
+rat 294 164
+rat 30 92
+rat 290 92
+snake 160 30
+snake 160 162
+end
+
+level Three Is a Herd
+hint Triangles split in three   Finish one first
+map
+###%%%%%#%%%#%###%%%
+#.....tt...........%
+#...t........t.....#
+#..................#
+#........t.........#
+#...u........t.....%
+#t...t.............#
+#...t.........ttu..%
+%.....t........t.t.#
+#..t....t.......tu.#
+#................t.#
+%%#%####%#####%%%%%#
+cow 160 92
+cat 120 92
+laser 196 92
+calf 100 140
+calf 207 33
+calf 46 149
+calf 286 24
+triangle 34 33
+triangle 276 162
+end
+
+level Not Slop -- Load Bearing
+hint Keep moving   Shoot the grenades from afar
+hint-colour violet
+map
+%#%###%##%##%%%##%##
+#...g..........g.rm#
+#.x.......g......mr#
+#......g.........rr#
+%...........x....mr%
+%..g.............rm%
+%.......g........rr%
+%.....x......g...mr%
+#..........g.....rm#
+#.g..............mr#
+%.......x...g....rr#
+#%%##%%#%##%%##%%#%%
+cow 160 92
+cat 120 92
+calf 60 50
+calf 60 140
+calf 200 36
+calf 210 150
+ai 288 92
+end
