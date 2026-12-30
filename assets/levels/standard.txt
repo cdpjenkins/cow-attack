@@ -276,6 +276,31 @@ can 110 22 right
 buried 30
 end
 
+level The Milky Way
+hint Push to speed up   Push back to slow down
+space
+map
+-------++------+-+~~
+++-++--*---*-+-*~~~=
+--------+-*+--=~~~~~
+-+-----+---+~=~=~~+-
+---*-*-*---~~~~~~+--
+----*+--~~==~~-*+--+
+-*-++-=~~~~~++---*--
++*+-+~=~~~-+--+++++-
++-~~~~~=+---------++
+=~=~~~~-------*-----
+~~~~+--+--++--+---*-
+~~--++---+-------++-
+cow 160 92
+calf 120 70
+calf 205 80
+calf 155 140
+asteroid 40 40
+asteroid 280 40
+asteroid 40 150
+end
+
 level Three Is a Herd
 hint Triangles split in three   Finish one first
 map

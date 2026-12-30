@@ -192,6 +192,9 @@ class EditorWindow {
             danger = !danger;
             editor.message = danger ? "Mr Cow is hit if his middle crosses a red circle   Snakes strike to gold" : "";
             break;
+        case SDLK_X:
+            editor.launch();
+            break;
         case SDLK_S:
             editor.scatter();
             break;
@@ -235,7 +238,7 @@ class EditorWindow {
             if (help)
                 help = false;
             else if (x >= width && (SDL_GetModState() & SDL_KMOD_SHIFT)) {
-                const Tile tile = paletteTile(x - width, y);
+                const Tile tile = paletteTile(editor.level(), x - width, y);
                 if (tile != Tile::Count)
                     editor.stir(tile, event.button.button == SDL_BUTTON_RIGHT ||
                                               (SDL_GetModState() & SDL_KMOD_CTRL)

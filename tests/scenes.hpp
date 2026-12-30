@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 71 scenes covering every level, effect and weapon.
+// Show 76 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 12;
+    g.level = 13;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 12;
+    g.level = 13;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -163,7 +163,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Two triangles glide in, flash when hit and fall apart down to shards
-    g.level = 10;
+    g.level = 11;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -221,7 +221,7 @@ template <typename Record> void showScenes(Record record) {
             break;
         }
     // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
-    g.level = 11;
+    g.level = 12;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -254,5 +254,32 @@ template <typename Record> void showScenes(Record record) {
         if (i == 8 || i == 16 || i == 24)
             record(g);
     }
+    // Mr Cow drifts through space, crosses an edge, breaks two asteroids and saves a calf
+    g.level = 10;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (int i = 0; i < 12; ++i)
+        g.tick({.dx = 1, .dy = -1});
+    record(g);
+    g.player = at(318, 3);
+    g.tick({.dx = 1, .dy = -1});
+    record(g);
+    g.player = at(160, 92);
+    g.drift = {};
+    g.foes[0].pos = at(200, 60);
+    g.foes[1].pos = at(110, 120);
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.shots[1] = {g.foes[1].pos, at(1, 0), true};
+    for (int i = 1; i <= 14; ++i) {
+        g.tick({});
+        if (i == 5)
+            record(g);
+    }
+    g.calves[0].pos = g.player + at(6, 0);
+    for (int i = 0; i < 3; ++i)
+        g.tick({});
+    record(g);
 }
 } // namespace cow

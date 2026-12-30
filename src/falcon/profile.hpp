@@ -12,7 +12,7 @@ struct Workload {
     int level;
     Game game{};
 
-    // The variant is a rarer moment in levels 10 and 13.
+    // The variant is a rarer moment in levels 10 and 14.
     Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
@@ -50,6 +50,13 @@ struct Workload {
             }
             break;
         case 11:
+            // As many asteroids as real play ever has, in the usual mixture
+            for (int i = 0; i < 15; ++i)
+                place(i, at(14 + i % 5 * 70, 20 + i / 5 * 55),
+                      i < 1 ? FoeType::Asteroid : i < 4 ? FoeType::Boulder : FoeType::Pebble, at(1, 1), 1);
+            game.drift = at(2, 1);
+            break;
+        case 12:
             game.tea = teaTicks;
             // Every shard of both triangles, with a few choosing a direction. In real
             // play more than three hardly ever choose at once.
@@ -57,7 +64,7 @@ struct Workload {
                 place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard, at(1, 0),
                       i % 6 ? 7 + i : 0);
             break;
-        case 12:
+        case 13:
             // Three grenades on their way while a fourth goes off
             game.foes[0].health = 8;
             game.foes[0].wanderTicks = throwTicks - 1;
@@ -70,7 +77,7 @@ struct Workload {
             game.foes[4].type = FoeType::Grenade;
             game.blasts[4] = {at(80, 60), 4};
             break;
-        case 13:
+        case 14:
             // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             shots = 3;
@@ -104,8 +111,9 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     if (!file)
         return;
     static Workload workloads[] = {{"Split Herd", 2}, {"The Big Cheese", 6}, {"Fast Food", 8},
-                                   {"Grazing Dead", 10}, {"Wave Rising", 10, true}, {"Three Is a Herd", 11},
-                                   {"Not Slop", 12}, {"Final Iteration", 13}, {"Stress Test", 13, true}};
+                                   {"Grazing Dead", 10}, {"Wave Rising", 10, true}, {"Milky Way", 11},
+                                   {"Three Is a Herd", 12}, {"Not Slop", 13}, {"Final Iteration", 14},
+                                   {"Stress Test", 14, true}};
     static Game game;
     const Input input;
     // Painting the field for the first time is slow, so get it out of the way.

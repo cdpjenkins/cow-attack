@@ -31,6 +31,7 @@ enum class Tile : uint8_t {
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
 // Hedges surround every level, and only shots can cross them. Within lies a plain
 // rectangle, so anything that walks straight at its target can always get there.
+constexpr bool sky(Tile tile) { return tile >= Tile::Void && tile < Tile::Count; }
 constexpr bool solid(Tile tile) { return tile == Tile::Hedge || tile == Tile::ThickHedge; }
 constexpr int west = tileSize, east = width - tileSize;
 constexpr int north = tileSize, south = (tileRows - 1) * tileSize;
@@ -247,6 +248,7 @@ struct Game {
     int girth() const; // Mr Cow's collision radius
     int enemies() const; // Not counting grenades
     int exposed() const;
+    Point nearest(Point p) const; // To Mr Cow, who can be on both sides of space at once
     // Subtracting pointers would divide a 32-bit number.
     int slotOf(const Foe &foe) const {
         return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
@@ -271,7 +273,6 @@ struct Game {
     void crumble(const Foe &rock);
     void coast(Point push);
     void tumble(Calf &calf);
-    Point nearest(Point p) const;
     void raise(Point pos, FoeType type);
     void raiseWave();
     void burnFuses(const Roll &roll);

@@ -47,6 +47,20 @@ const char *nameOf(const Tool &tool) {
                                     : kindTitles[int(tool.kind)];
 }
 
+bool suits(const Tool &tool, bool space) {
+    switch (tool.kind) {
+    case Kind::Tile:
+        return sky(tool.tile) == space;
+    case Kind::Foe:
+        return isRock(tool.foe) == space;
+    case Kind::Grass:
+    case Kind::Tea:
+        return !space;
+    default:
+        return true;
+    }
+}
+
 bool Editor::open(const std::string &name) {
     path = name;
     now = {};
@@ -206,8 +220,8 @@ void Editor::shift(int step) {
     message = "Moved to number " + std::to_string(to + 1);
 }
 void Editor::stir(Tile tile, int more) {
-    if (tile == Tile::Grass) {
-        message = "Whatever is left over is plain grass";
+    if (tile == Tile::Grass || tile == Tile::Void) {
+        message = tile == Tile::Void ? "Whatever is left over is empty" : "Whatever is left over is plain grass";
         return;
     }
     // Those with no letter are cheese that a rat has started on.
@@ -216,8 +230,8 @@ void Editor::stir(Tile tile, int more) {
         return;
     }
     int total = 0;
-    for (int amount : mix)
-        total += amount;
+    for (int i = 0; i < int(Tile::Count); ++i)
+        total += sky(Tile(i)) == sky(tile) ? mix[i] : 0;
     if (more > 0 && total == 16) {
         message = "The mix is full";
         return;
@@ -235,16 +249,19 @@ void Editor::scatter() {
         past.pop_back();
     }
     start();
-    for (int row = 1; row < tileRows - 1; ++row)
-        for (int column = 1; column < tileColumns - 1; ++column) {
+    const bool space = level().space;
+    const int edge = !space;
+    for (int row = edge; row < tileRows - edge; ++row)
+        for (int column = edge; column < tileColumns - edge; ++column) {
             Tile &tile = edited().field.tiles[row * tileColumns + column];
             int pick = int(next(luck) >> 8) % 16;
             // Leave alone whatever was put there by hand.
-            if (tile > Tile::LastTuft && !mix[int(tile)])
+            const Tile plain = space ? Tile::Void : Tile::Grass;
+            if ((space ? tile != plain : tile > Tile::LastTuft) && !mix[int(tile)])
                 continue;
-            tile = Tile::Grass;
+            tile = plain;
             for (int i = 0; i < int(Tile::Count); ++i)
-                if ((pick -= mix[i]) < 0) {
+                if (sky(Tile(i)) == space && (pick -= mix[i]) < 0) {
                     tile = Tile(i);
                     break;
                 }
@@ -295,7 +312,8 @@ Editor::Thing Editor::under(int x, int y) const {
 // Put it as near as the hedges allow.
 void Editor::move(Thing thing, int x, int y) {
     Level &l = edited();
-    const Point p = clear(at(x, y), reach(thing.kind, l.threats[thing.index].type)).pixels();
+    const Point p = l.space ? Point{std::clamp(x, 1, width - 1), std::clamp(y, 1, height - 1)}
+                            : clear(at(x, y), reach(thing.kind, l.threats[thing.index].type)).pixels();
     const Spot spot{int16_t(p.x), int16_t(p.y)};
     switch (thing.kind) {
     case Kind::Cow:
@@ -377,7 +395,7 @@ void Editor::paint(int x, int y) {
     const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
     if (tile == tool.tile)
         return;
-    if (edge != solid(tool.tile)) {
+    if (!l.space && edge != solid(tool.tile)) {
         message = edge ? "Only hedges can go round the edge" : "Hedges can only go round the edge";
         return;
     }
@@ -411,6 +429,10 @@ void Editor::press(int x, int y, bool right) {
             remove(under(x, y));
             commit();
         }
+        return;
+    }
+    if (!suits(tool, level().space)) {
+        message = std::string(nameOf(tool)) + (level().space ? "   Not in space" : "   Only in space");
         return;
     }
     pressed = true;
@@ -481,6 +503,47 @@ void Editor::bury(int more) {
     start();
     edited().buried = std::clamp(level().buried + more, 0, mostBuried);
     commit();
+}
+void Editor::launch() {
+    if (pressed)
+        return;
+    start();
+    Level &l = edited();
+    l.space = !l.space;
+    const Level fresh = blankPage().level;
+    for (int i = 0; i < tileCount; ++i) {
+        const int pick = int(next(luck) >> 8) % 16;
+        l.field.tiles[i] = !l.space   ? fresh.field.tiles[i]
+                           : pick < 4 ? Tile::Stars
+                           : pick < 5 ? Tile::BrightStars
+                                      : Tile::Void;
+    }
+    // Leave behind whatever does not belong there.
+    int kept = 0;
+    for (int i = 0; i < l.foes; ++i)
+        if (isRock(l.threats[i].type) == l.space)
+            l.threats[kept++] = l.threats[i];
+    std::fill(l.threats + kept, l.threats + l.foes, Level::Start{});
+    l.foes = kept;
+    l.cheeses = l.buried = 0;
+    l.grass = l.tea = {};
+    // Keep everyone out of the hedges.
+    if (!l.space) {
+        const auto inside = [](Spot &spot, int radius) {
+            if (!spot)
+                return;
+            const Point p = clear(spot, radius).pixels();
+            spot = {int16_t(p.x), int16_t(p.y)};
+        };
+        inside(l.cow, bigBody);
+        inside(l.laser, treatRadius);
+        for (int i = 0; i < l.calves; ++i)
+            inside(l.herd[i], calfRadius);
+    }
+    if (!suits(tool, l.space))
+        tool = {Kind::Tile, l.space ? Tile::Stars : Tile::Daisies};
+    commit();
+    message = l.space ? "This level is in space   Add some asteroids" : "This level is on a field again";
 }
 void Editor::recolourHint() {
     if (pressed)

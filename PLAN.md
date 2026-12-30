@@ -83,4 +83,4 @@ Reading would take little more than copying, probably well under 50 ms for the s
 1. The editor is mainly for us, so it can stay simple. Level files can still be shared.
 2. One file holds a whole set of levels.
 3. `LEVELS.TXT` replaces the standard levels, so no menu is needed.
-4. Levels cannot change the rules, such as a foe's speed or the size of a zombie wave, for now.
+4. Levels cannot change the rules, such as a foe's speed or the size of a zombie wave, for now. The one exception is `space`, which moves a level into space.

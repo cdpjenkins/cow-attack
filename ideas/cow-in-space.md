@@ -4,7 +4,7 @@ Mr Cow is in space. The movement keys no longer walk him about: they accelerate 
 
 There are asteroids. A large one breaks into two or three medium ones when shot, a medium one into two or three small ones, and a small one is gone.
 
-The movement, the asteroids and the calves are built, along with their artwork, and the movement is fun. The level still has to join the main game. To try them, run `./build/cow_attack --levels tests/space.txt`.
+This is built. The Milky Way is level 11, so run `./build/cow_attack --level 11` to play it. The twists at the end are not built.
 
 ## Decisions
 
@@ -45,7 +45,7 @@ Shots stop at the edge, as they do now.
 - They drift in straight lines, tumble, and pass through each other.
 - One shot breaks any of them. The laser goes through several, which could fill the screen quickly.
 - **At most three large ones at once.** Each can become nine small ones, and the game has room for 32 foes. More could drift in as space is made.
-- Clearing one large asteroid takes about 10 shots on average, so three take about 29.
+- Clearing one large asteroid takes about 10 shots on average, so three take about 29. The scripted player never has more than 16 about at once.
 
 ## The calves
 
@@ -55,7 +55,7 @@ Calves drift about in space suits, which stops this from being just *Asteroids* 
 
 - **Rules that differ by level:** this is the main design decision. [PLAN.md](../PLAN.md) says that levels cannot change the rules for now. A single `space` line in the level file would be the smallest exception.
 - **Hedges:** the level reader insists on a hedge all round, and most of the movement code stops things there. Space levels need another way at each of those places.
-- **Scripted player:** it assumes that Mr Cow stops when told to. It needs a new way of steering for space, or it can neither estimate how hard a space level is nor complete the recorded game. This may be the hardest part.
+- **Scripted player:** it assumes that Mr Cow stops when told to. It has a new way of steering for space: it imagines each way to push, then compares how close that comes to every asteroid and to the nearest calf. It wins 99 times in 100 and saves every calf 62 times.
 - **Other foes:** cows' usual enemies do not belong in space. Start with asteroids only. The [UFO](../IDEAS.md#more-foes) is the obvious one to add next.
 - **Fairness:** wrapping can bring an asteroid in right on top of Mr Cow. Losing a life restarts the level, so that would hurt.
 - **Background:** stars and planets are tiles, which are painted once and cost nothing per frame. The 16-colour palette already has black and dark blue.
@@ -66,7 +66,7 @@ Calves drift about in space suits, which stops this from being just *Asteroids* 
 1. **Try the movement (built):** one space level with stand-in artwork, three large asteroids and no calves yet. Play it, and settle the acceleration and how wrapping feels before going on.
 2. **Rules (built):** calves, the level file and tests.
 3. **Artwork (built):** Mr Cow's helmet and jet, asteroids, calves in space suits and stars.
-4. **The level:** start with one, and add a second only if it is fun. This includes the scripted player, the editor, Atari timings and the documents.
+4. **The level (built):** start with one, and add a second only if it is fun. This includes the scripted player, the editor, Atari timings and the documents.
 
 ## Name
 

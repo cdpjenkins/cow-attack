@@ -31,6 +31,7 @@ catch come back as zombies.
 Triangles split into three smaller ones. Finish one family first.
 The AI throws grenades that roll and bounce. Shoot them from afar, or
 just as it throws them.
+In space, the keys push you about. Push the other way to slow down.
 Tea makes you bigger, faster and stronger for eight seconds. A hit
 while you are big costs you the tea. Any other hit costs a life and
 resets the current level and its points. You have three lives.

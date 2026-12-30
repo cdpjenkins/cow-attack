@@ -21,6 +21,7 @@ Pick a tile or a thing on the right, then use it on the field.
 | Right button, or Control and click | Pick up the tile under the mouse if you are painting. Otherwise remove the thing there. |
 | P | Play this level. Escape comes back to the editor. |
 | E | Estimate how hard the level is |
+| X | Move the level into space, or back to a field |
 | D | Show or hide the danger circles |
 | N, H | Type the name or the hint. Enter keeps it and Escape does not. |
 | K | Change the colour of the hint |
@@ -108,8 +109,18 @@ The map has 12 rows of 20 characters, one for each tile of 16 × 16 pixels. Only
 | `s` `m` `r` | Straw, dried mud, wheel ruts |
 | `g` `x` `l` | Dead grass, grave slab, fallen leaves |
 | `t` `o` `u` | Triangle, spiral, large triangle |
+| `-` `+` `*` | Empty space, stars, bright stars |
+| `~` `=` | The Milky Way, faint and bright |
 
 Rats eat cheese, and snakes eat all but giant rats. Everything else inside the hedge is only for show.
+
+## Levels in space
+
+Put a line that says `space` before the map. In space, Mr Cow drifts and there is nothing to stop anyone leaving the screen, as they come back on the other side. The map uses only the five tiles for space and needs no hedge.
+
+The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes. There can be no grass to eat, tea or buried zombies. A calf or the laser can go anywhere.
+
+In the editor, press **X** to move a level into space or back to a field. This gives it a new map and leaves behind anything that cannot follow. A single undo brings it all back.
 
 ## The other lines
 
@@ -130,6 +141,6 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 
 The other foes are `stampeder`, `rustler`, `dog`, `snake`, `sheep`, `mandelbrot`, `zombie`, `zombiecalf`, `rat`, `bigrat`, `giantrat`, `ai`, `triangle`, `fragment` and `shard`. An AI patrols up and down from wherever you put it. A fragment is a medium triangle, and a shard is a small one.
 
-A level needs at least one foe or buried zombie. It can have at most four sheep, or one AI and no sheep, as they share the same shrapnel. It can have up to 31 foes in all. That total includes the ones that appear later: a triangle counts as nine, an AI as five and a fragment as three. Buried zombies count as 12, however many there are, and any zombies add one for each calf they could bite.
+A level needs at least one foe or buried zombie. It can have at most four sheep, or one AI and no sheep, as they share the same shrapnel. It can have up to 31 foes in all. That total includes the ones that appear later: a triangle counts as nine, an asteroid as nine, an AI as five, and a fragment or a boulder as three. Buried zombies count as 12, however many there are, and any zombies add one for each calf they could bite.
 
 A level with many foes may run slowly on an STE. [README.md](README.md#atari-ste) shows how the standard levels do.

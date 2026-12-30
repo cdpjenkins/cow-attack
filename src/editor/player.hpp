@@ -1,6 +1,7 @@
 #pragma once
 #include "game/level.hpp"
 #include "game/movement.hpp"
+#include <algorithm>
 #include <initializer_list>
 
 // A scripted player. The replay test uses it to play the whole game, and the level editor
@@ -102,12 +103,95 @@ inline void keepClear(const Game &game, Input &in, int reach) {
         if (f.alive && f.type == FoeType::Sheep && squared(f.pos - game.player) < reach * reach)
             in.fire = false;
 }
+// In space, imagine each way to push for a third of a second and then drift, and compare how
+// close that comes to every asteroid and to the nearest calf. Once they are all safe, go
+// after the asteroids instead, but stop within range.
+inline Input fly(const Game &game) {
+    constexpr int push = 8, step = 4, steps = 8; // Ticks
+    Input in;
+    // The nearest copy of something, as Mr Cow can cross the edges
+    const auto offset = [&](Point p) { return game.nearest(p) - game.player; };
+    const Calf *calf = nullptr;
+    int best = 0x7fffffff;
+    for (const auto &c : game.calves)
+        if (c.alive)
+            if (const int d = squared(offset(c.pos)); d < best) {
+                best = d;
+                calf = &c;
+            }
+    struct Rock {
+        Point offset, velocity;
+        int reach;
+    } rocks[maxFoes];
+    int count = 0;
+    const Foe *target = nullptr;
+    const int range = game.arsenal.selected == Weapon::Laser ? laserRange : plasmaRange;
+    int closest = range * range;
+    const Foe *prey = nullptr;
+    int away = 0x7fffffff;
+    for (const auto &f : game.foes) {
+        if (!f.alive)
+            continue;
+        const Point d = offset(f.pos);
+        if (squared(d) < 150 * 150)
+            rocks[count++] = {d, f.velocity, radius(f.type) + 18};
+        // Shots cannot cross the edges.
+        const int far = squared(f.pos - game.player);
+        if (f.solid() && far < closest) {
+            closest = far;
+            target = &f;
+        }
+        if (!calf && far < away) {
+            away = far;
+            prey = &f;
+        }
+    }
+    int least = 0x7fffffff;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy) {
+            const int kick = dx && dy ? 34 : 49; // As much faster each tick
+            int cost = 0;
+            for (int i = 1; i <= steps; ++i) {
+                const int t = i * step;
+                const int pushed = t <= push ? t * (t + 1) / 2 : push * (push + 1) / 2 + push * (t - push);
+                const Point moved{game.drift.x * t + dx * kick * pushed, game.drift.y * t + dy * kick * pushed};
+                for (int n = 0; n < count; ++n) {
+                    const Rock &rock = rocks[n];
+                    const int d = squared(rock.offset + Point{rock.velocity.x * t, rock.velocity.y * t} - moved);
+                    if (d < rock.reach * rock.reach)
+                        cost += (rock.reach * rock.reach - d) * (steps + 3 - i);
+                }
+                if (i == steps) {
+                    constexpr int near = 60;
+                    if (calf)
+                        cost += squared(offset(calf->pos) + Point{calf->velocity.x * t, calf->velocity.y * t} - moved) / 8;
+                    else if (prey)
+                        cost += std::max(0, squared(prey->pos - game.player + Point{prey->velocity.x * t, prey->velocity.y * t} - moved) - near * near) / 8;
+                }
+            }
+            if (cost < least) {
+                least = cost;
+                in.dx = dx;
+                in.dy = dy;
+            }
+        }
+    if (target) {
+        int ticks = 0;
+        while (ticks * ticks * 64 < closest)
+            ++ticks;
+        in.aim = target->pos + Point{target->velocity.x * ticks, target->velocity.y * ticks};
+        in.fire = true;
+    }
+    return in;
+}
 inline Input steer(const Game &game, const Tactics &tactics) {
     Input in;
     if (game.phase != Phase::Playing) {
         in.enter = true;
         return in;
     }
+    if (game.space)
+        return fly(game);
     for (int i = 0; i < maxCalves; ++i) {
         const auto &c = game.calves[(i + tactics.first) % maxCalves];
         if (c.alive) {

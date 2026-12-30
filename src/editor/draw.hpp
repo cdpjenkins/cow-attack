@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <span>
 #include <string>
 
 // Draw the level editor with the game's own artwork: the field on one screen and the
@@ -18,6 +19,8 @@ constexpr Tile tilePalette[] = {
     Tile::Daisies, Tile::Buttercups, Tile::Clover,    Tile::Blanket, Tile::PicnicCrumbs, Tile::Cheese,
     Tile::Straw,   Tile::Mud,        Tile::Ruts,      Tile::DeadGrass, Tile::Slab, Tile::Leaves,
     Tile::Triangles, Tile::Spiral,   Tile::Dust,      Tile::Hedge,  Tile::ThickHedge};
+constexpr Tile skyPalette[] = {Tile::Void, Tile::Stars, Tile::BrightStars, Tile::MilkyWay,
+                               Tile::BrightMilkyWay};
 constexpr int thingsTop = 4 * tileSize;
 constexpr Tool thingPalette[] = {
     {Kind::Cow},
@@ -41,6 +44,20 @@ constexpr Tool thingPalette[] = {
     {Kind::Foe, {}, FoeType::Fragment},
     {Kind::Foe, {}, FoeType::Mandelbrot},
     {Kind::Foe, {}, FoeType::AI}};
+constexpr Tool spacePalette[] = {
+    {Kind::Cow},
+    {Kind::Calf},
+    {Kind::Laser},
+    {Kind::Foe, {}, FoeType::Pebble},
+    {Kind::Foe, {}, FoeType::Boulder},
+    {Kind::Foe, {}, FoeType::Asteroid}};
+// What there is to choose from depends on where the level is.
+inline std::span<const Tile> tilesFor(const Level &level) {
+    return level.space ? std::span<const Tile>(skyPalette) : tilePalette;
+}
+inline std::span<const Tool> thingsFor(const Level &level) {
+    return level.space ? std::span<const Tool>(spacePalette) : thingPalette;
+}
 static_assert(thingsTop + (int(std::size(thingPalette)) + thingsAcross - 1) / thingsAcross * thingRow <= height);
 constexpr const char *keys[] = {
     "LEFT BUTTON       PAINT   PLACE   DRAG",
@@ -48,6 +65,7 @@ constexpr const char *keys[] = {
     "P                 PLAY THIS LEVEL   ESCAPE RETURNS",
     "E                 ESTIMATE HOW HARD IT IS",
     "D                 DANGER CIRCLES",
+    "X                 INTO SPACE OR BACK TO A FIELD",
     "N                 NAME",
     "H                 HINT",
     "K                 COLOUR OF THE HINT",
@@ -68,26 +86,28 @@ constexpr const char *keys[] = {
     "CONTROL ALSO WORKS INSTEAD OF COMMAND"};
 
 // The tile at a point of the tools' own field, or Count if there is none
-inline Tile paletteTile(int x, int y) {
+inline Tile paletteTile(const Level &level, int x, int y) {
     if (x < 0 || y < 0 || x >= toolsWidth || y >= thingsTop)
         return Tile::Count;
     const int index = y / tileSize * tilesAcross + x / tileSize;
-    return index < int(std::size(tilePalette)) ? tilePalette[index] : Tile::Count;
+    const auto tiles = tilesFor(level);
+    return index < int(tiles.size()) ? tiles[index] : Tile::Count;
 }
 // Choose the tool at a point of the tools' own field.
 inline bool pickTool(Editor &editor, int x, int y) {
     if (x < 0 || y < 0 || x >= toolsWidth)
         return false;
     if (y < thingsTop) {
-        const Tile tile = paletteTile(x, y);
+        const Tile tile = paletteTile(editor.level(), x, y);
         if (tile == Tile::Count)
             return false;
         editor.tool = {Kind::Tile, tile};
     } else {
         const int index = (y - thingsTop) / thingRow * thingsAcross + x / thingSize;
-        if (index >= int(std::size(thingPalette)))
+        const auto things = thingsFor(editor.level());
+        if (index >= int(things.size()))
             return false;
-        editor.tool = thingPalette[index];
+        editor.tool = things[index];
     }
     editor.message.clear();
     return true;
@@ -198,11 +218,16 @@ template <int Colours> class EditorArt {
     }
 
     void tools(uint16_t *memory, const Editor &editor) {
+        const auto tiles = tilesFor(editor.level());
+        const auto things = thingsFor(editor.level());
         Level level;
-        for (int i = 0; i < int(std::size(tilePalette)); ++i)
-            level.field.tiles[i / tilesAcross * tileColumns + i % tilesAcross] = tilePalette[i];
-        for (int i = 0; i < int(std::size(thingPalette)); ++i) {
-            const Tool &tool = thingPalette[i];
+        level.space = editor.level().space;
+        if (level.space)
+            std::fill(std::begin(level.field.tiles), std::end(level.field.tiles), Tile::Void);
+        for (int i = 0; i < int(tiles.size()); ++i)
+            level.field.tiles[i / tilesAcross * tileColumns + i % tilesAcross] = tiles[i];
+        for (int i = 0; i < int(things.size()); ++i) {
+            const Tool &tool = things[i];
             const Spot spot{int16_t(i % thingsAcross * thingSize + thingSize / 2),
                             int16_t(thingsTop + i / thingsAcross * thingRow + thingRow / 2)};
             switch (tool.kind) {
@@ -233,22 +258,22 @@ template <int Colours> class EditorArt {
             foe.fleeing = true;
         show(memory, game);
         // How much of each tile is in the mix
-        for (int i = 0; i < int(std::size(tilePalette)); ++i)
-            if (const int amount = editor.mix[int(tilePalette[i])]) {
+        for (int i = 0; i < int(tiles.size()); ++i)
+            if (const int amount = editor.mix[int(tiles[i])]) {
                 const std::string digits = std::to_string(amount);
                 const int across = 4 * int(digits.size()) + 1;
                 const int right = (i % tilesAcross + 1) * tileSize, bottom = hud + (i / tilesAcross + 1) * tileSize;
                 surface.box(right - across, bottom - 7, across, 7, Ink::Panel);
                 text(right - across + 1, bottom - 6, digits, Ink::White);
             }
-        const auto tile = std::find(std::begin(tilePalette), std::end(tilePalette), editor.tool.tile);
-        if (editor.tool.kind == Kind::Tile) {
-            const int i = int(tile - tilePalette);
+        if (!suits(editor.tool, level.space)) {
+            // It was chosen for another level.
+        } else if (editor.tool.kind == Kind::Tile) {
+            const int i = int(std::find(tiles.begin(), tiles.end(), editor.tool.tile) - tiles.begin());
             outline(i % tilesAcross * tileSize, hud + i / tilesAcross * tileSize, tileSize, tileSize,
                     Ink::Mint);
         } else {
-            const int i = int(std::find(std::begin(thingPalette), std::end(thingPalette), editor.tool) -
-                              thingPalette);
+            const int i = int(std::find(things.begin(), things.end(), editor.tool) - things.begin());
             outline(i % thingsAcross * thingSize, hud + thingsTop + i / thingsAcross * thingRow, thingSize,
                     thingRow, Ink::Mint);
         }
