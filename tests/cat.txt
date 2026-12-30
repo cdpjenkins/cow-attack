@@ -1,6 +1,6 @@
 cow-attack-levels 1
 
-# Six of the standard levels with Mr Cat, for trying him out.
+# Six of the standard levels with Mr Cat, for trying him out, and a rough one with dogs.
 
 level Lunch Break
 hint Eat grass for a life   Stop for one second
@@ -169,4 +169,36 @@ calf 60 140
 calf 200 36
 calf 210 150
 ai 288 92
+end
+
+level Raining Cats and Dogs
+hint Dogs chase Mr Cat   Keep him close
+map
+###%#%%##%##%%#%#%#%
+#.;...,.;bc..c.cd..#
+%.;:..;.d.....,dd.:%
+%.`....b.d.,.',d.;.%
+%..d.,...:..dc...;.#
+%::.b;....dc...c...#
+%d`'.;.b....,c.d`d:%
+%c.c,..,...,:..,d`.#
+#d..;.c.....'.:.`;;%
+%.d'c..'.c;;c.b.c.c%
+#.d.....d...b;.....#
+######%%%%%#%%##%#%#
+cow 160 92
+cat 130 92
+calf 100 60
+calf 220 60
+calf 100 130
+calf 220 130
+snake 60 100
+snake 260 80
+dog 24 26
+dog 296 26
+dog 160 168
+dog 24 160
+dog 296 160
+dog 90 26
+dog 230 26
 end

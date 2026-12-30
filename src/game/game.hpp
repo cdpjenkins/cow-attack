@@ -256,6 +256,8 @@ struct Game {
     static int levelCount();
     void tick(Input input);
     const Calf *targetCalf(const Foe &foe) const;
+    Point quarry(Point from) const;    // Whichever of Mr Cow and Mr Cat is nearer
+    bool chasesCat(const Foe &dog) const;
     int girth() const; // Mr Cow's collision radius
     int enemies() const; // Not counting grenades
     int exposed() const;

@@ -1,12 +1,13 @@
 #include "movement.hpp"
 
-// Mr Cat goes where he likes, near Mr Cow but never right beside him, and keeps out of
-// trouble. He is only as good at that as his reactions are quick.
+// Mr Cat goes where he likes, near Mr Cow but never right beside him. He eats rats and keeps
+// out of trouble. He is only as good at that as his reactions are quick.
 namespace cow {
 namespace {
 constexpr int run = 88;
 constexpr unsigned ponder = 8; // Ticks between decisions
 constexpr int nearby = 30, astray = 66; // How close to Mr Cow is too close, or too far
+constexpr int leash = 100; // How far from Mr Cow he will go for a rat
 constexpr int sight = 72, horizon = 110; // How far away trouble can matter, and start
 
 // Sitting still comes first. It is often the best, so the rest are soon ruled out.
@@ -103,9 +104,18 @@ void Game::moveCat() {
     ++cat.gait;
     if (remainder(fieldAge, ponder) == 1) {
         Hazards hazards(cat.pos);
+        // Rats are not trouble but dinner. Go for the nearest, unless it would lead him astray.
+        const Foe *rat = nullptr;
+        int nearest = sight * sight * 256;
+        for (const auto &f : foes)
+            if (f.alive && isRat(f.type) && touches(f.pos, player, leash))
+                if (const int distance = square(f.pos - cat.pos); distance < nearest) {
+                    nearest = distance;
+                    rat = &f;
+                }
         const Box around(cat.pos, horizon), beside(cat.pos, shrapnelRange);
         for (const auto &f : foes)
-            if (f.alive && (around.contains(f.pos) || f.type == FoeType::Grenade))
+            if (f.alive && !isRat(f.type) && (around.contains(f.pos) || f.type == FoeType::Grenade))
                 notice(f, hazards);
         for (const auto &piece : shrapnel)
             if (piece.ticksLeft && beside.contains(piece.pos))
@@ -113,13 +123,16 @@ void Game::moveCat() {
         const Point friendly = player.pixels();
         Point choice{};
         int least = 0x7fffffff;
-        for (const Point &step : steps.of) {
+        for (int n = rat ? -1 : 0; n < 9; ++n) {
+            const bool pounce = n < 0;
+            const Point step = pounce ? motion(rat->pos + rat->velocity + rat->velocity - cat.pos, run) : steps.of[n];
             // Prefer to sit still, or else to carry on the same way.
-            int cost = !step.x && !step.y                                     ? 0
+            int cost = pounce                                                 ? -1
+                       : !step.x && !step.y                                   ? 0
                        : step.x == cat.velocity.x && step.y == cat.velocity.y ? 20
                                                                               : 60;
             // Turning back looks foolish, and gets him caught if he keeps doing it.
-            if (times(step.x / 16, cat.velocity.x / 16) + times(step.y / 16, cat.velocity.y / 16) < 0)
+            if (!pounce && times(step.x / 16, cat.velocity.x / 16) + times(step.y / 16, cat.velocity.y / 16) < 0)
                 cost += 500;
             Point p[2];
             for (int i = 0; i < 2; ++i) {
@@ -128,7 +141,9 @@ void Game::moveCat() {
             }
             const Point d = p[1] - friendly;
             const int away = times(d.x, d.x) + times(d.y, d.y);
-            if (away < nearby * nearby)
+            if (pounce)
+                ;
+            else if (away < nearby * nearby)
                 cost += (nearby * nearby - away) >> 1;
             else if (away > astray * astray)
                 cost += (away - astray * astray) >> 2;
@@ -176,7 +191,7 @@ void Game::fireCat(bool trigger) {
             return;
         }
 }
-// Whatever would hurt Mr Cow kills him.
+// Whatever would hurt Mr Cow kills him, except for rats, which he eats.
 void Game::endangerCat(const Roll &roll) {
     bool struck = false;
     const Box reach(cat.pos, catBody + widest);
@@ -184,6 +199,12 @@ void Game::endangerCat(const Roll &roll) {
         if (!reach.contains(f->pos) || !f->solid() || f->airborne() ||
             !touches(cat.pos, f->pos, catBody + radius(f->type)))
             continue;
+        if (isRat(f->type)) {
+            // Eaten, so nothing is left to explode.
+            destroy(*f, Chewing);
+            blasts[slotOf(*f)] = {};
+            continue;
+        }
         struck = true;
         if (f->type == FoeType::Grenade)
             destroy(*f, Splat);

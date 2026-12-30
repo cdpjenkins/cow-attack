@@ -15,12 +15,12 @@ using namespace cow;
         }                                                                                          \
     } while (0)
 // The first field with Mr Cat, and one foe far away to keep it going. The calf stays put.
-static Game together(Point cat = at(110, 92), FoeType type = FoeType::Rat) {
+static Game together(Point cat = at(110, 92), FoeType type = FoeType::Dog) {
     Level level = levels().levels[0];
     level.cat = {int16_t(cat.x / scale), int16_t(cat.y / scale)};
     level.foes = level.calves = 1;
     level.herd[0] = {30, 30};
-    level.threats[0] = {type, {290, 165}, 0, 0};
+    level.threats[0] = {type, {285, 160}, 0, 0};
     CHECK(!flaw(level));
     Game g;
     g.begin(level);
@@ -74,8 +74,8 @@ static void following() {
 static void avoiding() {
     // Something slow walks straight at him from any side. He gets out of the way for at least
     // two seconds, which is longer than anything in the game goes after him.
-    for (FoeType type : {FoeType::Stampeder, FoeType::Zombie, FoeType::GiantRat, FoeType::Mandelbrot,
-                         FoeType::Dog, FoeType::Shard, FoeType::BigRat})
+    for (FoeType type : {FoeType::Stampeder, FoeType::Zombie, FoeType::Sheep, FoeType::Mandelbrot,
+                         FoeType::Dog, FoeType::Shard, FoeType::Rustler})
         for (Point way : {Point{1, 0}, Point{0, 1}, Point{-1, 0}, Point{0, -1}, Point{1, 1}, Point{-1, 1}}) {
             Game g = together();
             g.player = at(160, 92);
@@ -182,14 +182,14 @@ static void shooting() {
     const int score = g.score;
     for (int i = 0; i < 8; ++i)
         g.tick({.aim = at(110, 60), .fire = i == 0});
-    CHECK(!g.foes[0].alive && g.score == score + 200);
+    CHECK(!g.foes[0].alive && g.score == score + 150);
 }
 
 static void dying() {
     // Anything that would hurt Mr Cow kills him. The level goes on without him.
     for (int i = 0; i <= int(FoeType::Shard); ++i) {
         const FoeType type = FoeType(i);
-        if (isRock(type))
+        if (isRock(type) || isRat(type))
             continue;
         Game g = together();
         hold(g);
@@ -236,6 +236,63 @@ static void dying() {
     g.foes[0].pos = g.foes[0].snake.start = g.cat.pos;
     g.tick({});
     CHECK(!g.cat.alive && g.foes[0].snake.state == SnakeState::Eating);
+}
+
+static void hunting() {
+    // He goes after a rat of any size and eats it, which scores the same as shooting it.
+    for (FoeType type : {FoeType::Rat, FoeType::BigRat, FoeType::GiantRat})
+        for (Point from : {at(160, 92), at(60, 92), at(110, 42), at(150, 132)}) {
+            Game g = together(at(110, 92), type);
+            g.foes[1] = {at(290, 165), {}, FoeType::Stampeder, true}; // Keeps the level going
+            g.player = at(140, 110);
+            g.foes[0].pos = from;
+            int ticks = 0;
+            for (; g.foes[0].alive && ticks < 3 * hz; ++ticks) {
+                g.safe = 10;
+                g.foes[1].pos = at(290, 165);
+                g.tick({});
+            }
+            CHECK(!g.foes[0].alive && g.cat.alive && (g.sounds & Chewing));
+            CHECK(g.score == (type == FoeType::Rat ? 200 : type == FoeType::BigRat ? 100 : 50));
+            CHECK(g.blasts[0].age > 1000); // Nothing explodes
+        }
+    // He does not follow one far from Mr Cow.
+    Game g = together(at(110, 92), FoeType::Rat);
+    g.player = at(180, 92);
+    for (int i = 0; i < 4 * hz; ++i) {
+        g.foes[0].pos = at(60, 92);
+        g.tick({});
+    }
+    CHECK(g.foes[0].alive && apart(g.cat.pos, g.player) < 90);
+}
+static void hunted() {
+    // A foe that chases Mr Cow goes for whichever of them is nearer.
+    for (FoeType type : {FoeType::Stampeder, FoeType::Sheep, FoeType::Mandelbrot, FoeType::Zombie, FoeType::Shard})
+        for (bool near : {false, true}) {
+            Game g = together(at(40, 92), type);
+            g.player = at(280, 92);
+            g.calves[0].pos = at(160, 30);
+            g.foes[0].pos = near ? at(130, 92) : at(190, 92);
+            const int x = g.foes[0].pos.x;
+            for (int i = 0; i < hz; ++i)
+                g.tick({});
+            CHECK(near ? g.foes[0].pos.x < x : g.foes[0].pos.x > x);
+        }
+    // A dog leaves a calf for him and runs, without a warning above the calf. Without him, it
+    // does not, and Mr Cow can still scare it off.
+    Game g = together(at(110, 92));
+    g.player = at(200, 160);
+    g.foes[0].pos = at(60, 40);
+    CHECK(g.chasesCat(g.foes[0]) && !g.targetCalf(g.foes[0]));
+    const Point before = g.foes[0].pos;
+    g.tick({});
+    CHECK(g.foes[0].pos.x > before.x && apart(g.foes[0].pos, before) >= 2);
+    g.cat.alive = false;
+    CHECK(g.targetCalf(g.foes[0]) == &g.calves[0]);
+    g.cat.alive = true;
+    g.player = at(60, 70);
+    g.tick({});
+    CHECK(g.foes[0].fleeing && !g.chasesCat(g.foes[0]));
 }
 
 static void surviving() {
@@ -302,6 +359,8 @@ int main() {
     avoiding();
     shooting();
     dying();
+    hunting();
+    hunted();
     surviving();
     drawing<16>();
     drawing<256>();

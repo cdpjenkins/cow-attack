@@ -215,9 +215,19 @@ int Game::exposed() const {
         n += c.alive;
     return n;
 }
+Point Game::quarry(Point from) const {
+    return cat.alive && square(cat.pos - from) < square(player - from) ? cat.pos : player;
+}
+// A dog forgets about calves when there is a cat to chase.
+bool Game::chasesCat(const Foe &dog) const {
+    constexpr int scent = 100;
+    return cat.alive && !dog.fleeing && touches(dog.pos, cat.pos, scent);
+}
 // Share the pursuit rule with the warning marker, including spawn-order ties.
 const Calf *Game::targetCalf(const Foe &foe) const {
     if (!foe.alive || (foe.type != FoeType::Rustler && foe.type != FoeType::Dog) || foe.fleeing)
+        return nullptr;
+    if (foe.type == FoeType::Dog && chasesCat(foe))
         return nullptr;
     const Calf *target = nullptr;
     int best = 0x7fffffff;

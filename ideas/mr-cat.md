@@ -2,17 +2,19 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-Stages 1 and 2 are built, with stand-in artwork and sounds, and no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the six levels. The decisions come first, then how he works, then a [plan in four stages](#plan).
+Stages 1 and 2 are built, with stand-in artwork and sounds, and no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the seven levels. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 
 1. He fires only while the player holds the fire button.
-2. He can be killed by anything that can kill Mr Cow, but he tries to avoid hazards.
+2. He can be killed by anything that can kill Mr Cow, except rats, but he tries to avoid hazards.
 3. If he dies, the level goes on without him. Only Mr Cow's death loses it.
 4. If he dies in one level, he can still appear in a later one.
 5. The player gets a bonus if he survives the level.
 6. He is in only a few levels: none of the early ones, then now and again later on. He starts with two, both new.
 7. He is a grey and white cat with amber eyes. See [how he looks](#how-he-looks).
+8. Foes go after him too, dogs above all. Rats do not.
+9. He eats rats. Any rat that he touches dies.
 
 ## Why it is worth doing
 
@@ -33,7 +35,7 @@ He should seem to have a mind of his own, but the player must be able to guess w
 2. **Avoid:** this comes before everything else. He keeps away from foes, shrapnel, rolling grenades and launched cans.
 3. **Idle:** if nothing is happening, he sits down and washes.
 
-He does not chase rats, although he is a cat. A rat of any size is deadly to touch, so he would soon be dead.
+**Rats:** he goes after the nearest one, but no further than 100 pixels from Mr Cow, and eats any he touches. That works on every size, even giants, and scores the same as shooting them.
 
 ### How good should he be at avoiding things?
 
@@ -70,7 +72,8 @@ The rats are grey with pink as well, so he needs to look different at a glance:
 - **What kills him:** touching a foe, shrapnel or a rolling grenade, or a snake's strike. One hit is enough.
 - **What happens:** a puff of fur and a yowl, and his gun is gone for the rest of the level. The level carries on, and Mr Cow loses no life or points.
 - **When he comes back:** in the next level that includes him, or if Mr Cow dies and the level starts again.
-- **Who hunts him:** foes that chase Mr Cow keep chasing Mr Cow. Snakes go for whatever is nearest, so they should go for Mr Cat too.
+- **Who hunts him:** stampeders, sheep, Mandelbrots, zombies and triangles go for whichever of him and Mr Cow is nearer. Snakes strike at whatever is nearest. Rustlers still prefer calves.
+- **Dogs:** within 100 pixels of him, a dog forgets about calves and sprints after him at 70 pixels a second. He runs at 88, so he can outrun one dog, but a pack corners him. Dogs still run from Mr Cow, so Mr Cow protects him.
 - **The fire button matters more:** if a sheep is beside him, shooting it kills him. His own shots can do that as well as Mr Cow's.
 
 **Bonus for keeping him alive:** 500 points at the end of the level. A calf is worth 250 and saving them all is worth 1000, so it matters, but not more than the calves.
@@ -80,7 +83,7 @@ He does not rescue calves. That is Mr Cow's job, and it would take away the main
 ## Things to watch
 
 - **Difficulty:** the standard levels are balanced for one gun. He appears only in levels that ask for him, with a line such as `cat 200 92` in the level file. The other levels play exactly as before.
-- **STE speed:** he costs 1.9 to 2.4 ms a frame on average in scenes from real play. The ticks when he thinks take 4 to 6 ms.
+- **STE speed:** he costs 1.9 to 2.7 ms a frame on average in scenes from real play. The ticks when he thinks take 4 to 7 ms.
 - **Artwork:** this is the biggest part of the work. He must not look like the dog.
 
 ## Plan
@@ -113,7 +116,7 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 **Tests:** following without crowding, avoiding each kind of hazard, firing only with the button held, everything that kills him, the bonus, coming back after a retry, and levels without him staying exactly as they are. The recorded game must not change at all in this stage.
 
-### Stage 2: try him out (measured, still to be played)
+### Stage 2: try him out (done)
 
 - Make `tests/cat.txt`, with copies of six existing levels that include him: Lunch Break, The Big Cheese, Baa Baa Boom, Fast Food, Three Is a Herd and Not Slop.
 - Play 300 games of each level with and without him, using the scripted player.
@@ -122,13 +125,15 @@ Everything he does, with a stand-in picture made from an existing sheet.
 | --- | ---: | ---: | ---: |
 | Lunch Break | 100%, same | 100%, same | 100% |
 | The Big Cheese | 100%, same | 100%, same | 100% |
-| Baa Baa Boom | 100%, same | 78%, was 76% | 100% |
-| Fast Food | 100%, same | 81%, was 74% | 99% |
-| Three Is a Herd | 99%, was 98% | 76%, was 69% | 96% |
+| Baa Baa Boom | 100%, same | 75%, was 76% | 100% |
+| Fast Food | 100%, same | 90%, was 74% | 100% |
+| Three Is a Herd | 99%, was 98% | 75%, was 69% | 95% |
 | Not Slop | 92%, was 87% | 56%, was 57% | 68% |
 
-- **He helps, but not too much.** The levels take 0 to 24% less time.
-- **He is hardly ever in danger, except from grenades.** Foes go after Mr Cow and the calves, so he only meets them by accident. Making him clumsier barely changed that. Any danger has to come from the level: shrapnel, grenades and shards work, but slow foes do not. Dogs that chase him were no threat either, as he runs more than twice as fast.
+- **He helps, but not too much.** The levels take 0 to 26% less time.
+- **He was hardly ever in danger, except from grenades,** because foes ignored him. So now they hunt him.
+- **Dogs are now the main danger.** With seven dogs about and no help from Mr Cow, he lasted 10 seconds in 92% of games before, and 5% now. The scripted player shoots so quickly that he still survives 97% of its wins there, and 87% with nine dogs.
+- **Rats are no danger, and he makes them easier.** On Fast Food, the scripted player now saves every calf in 90% of games.
 - The scripted player does not need to hold its fire near a sheep for his sake, because he keeps away from them.
 - **Then you play it, and we decide whether to go on.** Likely changes: how close he stays, how careful he is, and how often he fires.
 
@@ -151,13 +156,13 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 - **Which ones:** none of the early levels, then a few scattered among the later ones. The player should have learned the game before he turns up, and be pleased to see him again.
 - **How he arrives:** he is simply there when the level begins. He is not something to find.
-- **First appearance:** a new level just after The Milky Way, which makes it level 12. Suggested title: **Raining Cats and Dogs**. Dogs run away from Mr Cow, so he usually chases them off instead of shooting them. With Mr Cat somewhere else, they run into the crosshairs of a second gun. That shows off what he is for. Start with about seven dogs, two snakes and four calves.
-- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. Suggested title: **When the Cat's Away**. Rats grow into giants that hunt Mr Cow and ignore Mr Cat, so he can shoot them from the side while Mr Cow leads them about. If he dies, the player has to finish them alone, which is what the title warns of. Start with about eight rats, five pieces of cheese, one snake and four calves.
+- **First appearance:** a new level just after The Milky Way, which makes it level 12. Suggested title: **Raining Cats and Dogs**. Dogs chase Mr Cat but run away from Mr Cow, so the player has to protect him by staying close. In return, he draws the dogs away from the calves and shoots at them from a second place. `tests/cat.txt` has a rough version. Start with about seven dogs, two snakes and four calves.
+- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. Suggested title: **When the Cat's Away**. The level swarms with rats, and he is the best answer to them, as he eats even the giants. But there are snakes and dogs about that want to eat him. If he dies, the rats grow unchecked, which is what the title warns of. Start with about twelve rats, six pieces of cheese, two snakes, two dogs and four calves.
 - **Existing levels:** he does not join any, so none of them needs rebalancing.
 
 ## Twists to add later
 
-- He pounces on tiny rats and brings them to Mr Cow, expecting praise. He would need to be safe from them first.
+- He brings the rats he catches to Mr Cow, expecting praise.
 - He knocks over the cup of tea. The [farm cat](../IDEAS.md#more-foes) was going to do this, and Mr Cat could take over that idea.
 - If a level also has [snakes that eat rats](snakes-eat-rats.md), he and the snakes would then compete for them.
 - He has nine lives, and the game counts them down over all the levels.
