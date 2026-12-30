@@ -4,7 +4,7 @@ namespace {
 constexpr int charge = 30, hunt = 24, trot = 26, creep = 12;
 constexpr int shamble = 11, scamper = 24;
 constexpr int detection = 40, strikeSpeed = 180;
-constexpr unsigned warning = 12;
+constexpr unsigned warning = 12, tastes = 4; // Take turns to look for rats.
 
 void moveSnake(Foe &f, Game &game) {
     auto &s = f.snake;
@@ -28,6 +28,17 @@ void moveSnake(Foe &f, Game &game) {
                 nearest = calf.pos;
             }
         }
+        // Giants are too big to swallow.
+        if ((game.slotOf(f) + game.fieldAge) % tastes == 0)
+            for (const auto &rat : game.foes) {
+                if (!rat.alive || !hungry(rat.type))
+                    continue;
+                int distance = square(rat.pos - f.pos);
+                if (distance < best) {
+                    best = distance;
+                    nearest = rat.pos;
+                }
+            }
         if (!touches(f.pos, nearest, detection)) {
             roam(f.pos, f.velocity, f.wanderTicks, 6, body, game.random);
             return;

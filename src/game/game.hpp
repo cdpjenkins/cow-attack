@@ -266,5 +266,6 @@ struct Game {
     void burnFuses(const Roll &roll);
     void explode(Point centre, bool slop);
     void moveShrapnel(const Roll &roll);
+    void feedSnakes(const Roll &roll);
 };
 } // namespace cow

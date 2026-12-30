@@ -653,7 +653,7 @@ static void checkZombies() {
     // Waves come up clear of Mr Cow and the calves until the ground is empty.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         g = Game(seed);
-        g.level = 8;
+        g.level = 9;
         g.load();
         CHECK(g.buried == 30 && g.enemies() == 31);
         g.tick({.enter = true});
@@ -697,7 +697,7 @@ static void checkZombies() {
     CHECK(g.phase == Phase::Playing && g.enemies() == 1);
     // Dying puts them all back.
     g = Game(3);
-    g.level = 8;
+    g.level = 9;
     g.load();
     g.tick({.enter = true});
     g.tick({});
@@ -1025,7 +1025,7 @@ static void checkTriangles() {
 
 static void checkHerdOfThree() {
     Game g;
-    g.level = 9;
+    g.level = 10;
     g.load();
     CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
     CHECK(g.pickup.weapon == Weapon::Laser);
@@ -1541,7 +1541,8 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9 && g.level != 10));
+        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 8 && g.level != 10 &&
+                                  g.level != 11));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

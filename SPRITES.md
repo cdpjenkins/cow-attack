@@ -84,11 +84,11 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 | Levels | Scenery |
 | --- | --- |
 | 1 to 5 | Daisies, buttercups and clover, in a different mix each time. Level 4 has fallen leaves too. |
-| 6 and 8 | Scraps of checked blanket, with clover on level 6 and crumbs on level 8. Among the rats, crumbs would look like eaten cheese. |
+| 6, 8 and 9 | Scraps of checked blanket, with clover on levels 6 and 8 and crumbs on level 9. Among the rats, crumbs would look like eaten cheese. |
 | 7 | Straw, dried mud and a cart track |
-| 9 | Dead grass, fallen leaves and grave slabs lying flat |
-| 10 and 12 | Triangles, with spirals on level 12 |
-| 11 | Dead grass and grave slabs, with a muddy track where the AI patrols |
+| 10 | Dead grass, fallen leaves and grave slabs lying flat |
+| 11 and 13 | Triangles, with spirals on level 13 |
+| 12 | Dead grass and grave slabs, with a muddy track where the AI patrols |
 
 ### Colour modes
 
@@ -289,6 +289,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 14 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 67 320 × 200 screens exactly as they appear in Falcon memory. They cover all twelve levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. The expected file sizes are 8,576,000, 4,288,000 and 2,144,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 16 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 71 320 × 200 screens exactly as they appear in Falcon memory. They cover all thirteen levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. Scenes 68–71 show Fast Food at Ready, then a snake coiling beside a rat, striking and feeding. The expected file sizes are 9,088,000, 4,544,000 and 2,272,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

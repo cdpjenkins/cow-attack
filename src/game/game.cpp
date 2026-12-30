@@ -282,6 +282,7 @@ void Game::tick(Input in) {
     moveCans(roll);
     burnFuses(roll);
     moveShrapnel(roll);
+    feedSnakes(roll);
     bool struck = false, flying = false;
     Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);

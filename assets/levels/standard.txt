@@ -190,6 +190,40 @@ sheep 290 168
 sheep 24 168
 end
 
+level Fast Food
+hint Snakes eat rats   So let them
+map
+#%##%%#%#%%#%##%#%%#
+%.b..kk..,...kk..b.#
+#.,..kk.C..C.kk.,..%
+%..c....,..'....c..%
+#s.....b...,.b....s#
+%.;.c...'..;....c..#
+#..C......,.....C;.%
+%s...c.;.b..'.c...s#
+#.,.....,...;....,.%
+%..b.kk.C..C.kk.b..#
+#....kk...'..kk.c..%
+%#%%##%#%%##%#%%#%##
+cow 160 92
+calf 112 62
+calf 208 62
+calf 112 130
+calf 208 130
+rat 77 37
+rat 243 37
+rat 77 155
+rat 243 155
+rat 26 28
+rat 294 28
+rat 26 164
+rat 294 164
+rat 30 92
+rat 290 92
+snake 160 30
+snake 160 162
+end
+
 level Shaken Not Stirred
 hint Shoot a can to launch it   Then stand clear
 map

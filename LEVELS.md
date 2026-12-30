@@ -109,7 +109,7 @@ The map has 12 rows of 20 characters, one for each tile of 16 × 16 pixels. Only
 | `g` `x` `l` | Dead grass, grave slab, fallen leaves |
 | `t` `o` `u` | Triangle, spiral, large triangle |
 
-Rats eat cheese. Everything else inside the hedge is only for show.
+Rats eat cheese, and snakes eat all but giant rats. Everything else inside the hedge is only for show.
 
 ## The other lines
 

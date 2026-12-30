@@ -241,6 +241,27 @@ void Game::moveShrapnel(const Roll &roll) {
     }
 }
 
+// A snake that strikes a rat eats it, which scores nothing. This comes after the shots, so
+// that shooting the rat in the same tick still counts.
+void Game::feedSnakes(const Roll &roll) {
+    for (Foe *hunter : roll) {
+        Foe &snake = *hunter;
+        if (!snake.alive || snake.type != FoeType::Snake ||
+            snake.snake.state != SnakeState::Striking)
+            continue;
+        for (Foe *f : roll)
+            if (f->alive && hungry(f->type) &&
+                touches(snake.pos, f->pos, body + radius(f->type))) {
+                f->alive = false;
+                snake.snake.state = SnakeState::Eating;
+                snake.snake.age = 0;
+                snake.velocity = {};
+                sounds |= Chewing;
+                break;
+            }
+    }
+}
+
 void Game::resolveShots(const Roll &roll) {
     // The laser fires half as often as the plasma gun, so each pulse does
     // twice the damage. Tea doubles both.
