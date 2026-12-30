@@ -1027,7 +1027,7 @@ static void checkTriangles() {
 
 static void checkHerdOfThree() {
     Game g;
-    g.level = 11;
+    g.level = 12;
     g.load();
     CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
     CHECK(g.pickup.weapon == Weapon::Laser);
@@ -1764,7 +1764,8 @@ int main() {
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
         CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 8 && g.level != 10 &&
-                                  g.level != 11 && g.level != 12));
+                                  g.level != 11 && g.level != 12 && g.level != 13 &&
+                                  g.level != 14));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

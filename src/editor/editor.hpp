@@ -4,7 +4,7 @@
 // What the level editor does, without any window. Positions are in pixels from the top
 // left of the field.
 namespace cow {
-enum class Kind { Tile, Cow, Calf, Grass, Tea, Laser, Foe };
+enum class Kind { Tile, Cow, Cat, Calf, Grass, Tea, Laser, Foe };
 struct Tool {
     Kind kind = Kind::Tile;
     Tile tile = Tile::Grass;

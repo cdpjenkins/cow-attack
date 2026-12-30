@@ -57,7 +57,7 @@ Mr Cow is hit if his middle crosses a red circle. The circles show where each fo
 
 ### Estimating how hard a level is
 
-A scripted player tries the level 300 times without a laser from earlier levels. The top of the window then says how often it wins, how often it also saves every calf, and how long it takes. If you change the level and try again, it shows the previous result too.
+A scripted player tries the level 300 times without a laser from earlier levels. The top of the window then says how often it wins, how often it also saves every calf, and how long it takes. If Mr Cat is there, it also says how often you win and he survives. If you change the level and try again, it shows the previous result too.
 
 The scripted player doesn't play like a person, and it wins the standard levels nearly every time. Saving every calf says more: it manages that every time on Home Field, but only 42 times in 100 on Final Iteration. Use the numbers to compare two versions of a level, not to decide whether it is fair.
 
@@ -118,7 +118,7 @@ Rats eat cheese, and snakes eat all but giant rats. Everything else inside the h
 
 Put a line that says `space` before the map. In space, Mr Cow drifts and there is nothing to stop anyone leaving the screen, as they come back on the other side. The map uses only the five tiles for space and needs no hedge.
 
-The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes. There can be no grass to eat, tea or buried zombies. A calf or the laser can go anywhere.
+The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes. There can be no Mr Cat, grass to eat, tea or buried zombies. A calf or the laser can go anywhere.
 
 In the editor, press **X** to move a level into space or back to a field. This gives it a new map and leaves behind anything that cannot follow. A single undo brings it all back.
 
@@ -134,6 +134,7 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 | `calf 60 60` | A calf. From one to 8. |
 | `grass 124 92` | Grass that gives an extra life |
 | `tea 124 92` | A cup of tea |
+| `cat 124 96` | Mr Cat, who follows Mr Cow and helps him |
 | `laser 200 92` | The laser. It only appears if Mr Cow does not have it yet. |
 | `buried 30` | Zombies in the ground, up to 60. They rise in waves. |
 | `can 100 26 down` | A can of fizzy pop, rolling `left`, `right`, `up` or `down` |

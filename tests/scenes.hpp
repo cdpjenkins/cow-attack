@@ -1,8 +1,10 @@
 #pragma once
 #include "game/game.hpp"
+#include <algorithm>
+#include <iterator>
 
 namespace cow {
-// Show 76 scenes covering every level, effect and weapon.
+// Show 83 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +92,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 13;
+    g.level = 15;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +111,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 13;
+    g.level = 15;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -163,7 +165,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Two triangles glide in, flash when hit and fall apart down to shards
-    g.level = 11;
+    g.level = 12;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -221,7 +223,7 @@ template <typename Record> void showScenes(Record record) {
             break;
         }
     // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
-    g.level = 12;
+    g.level = 13;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -280,6 +282,51 @@ template <typename Record> void showScenes(Record record) {
     g.calves[0].pos = g.player + at(6, 0);
     for (int i = 0; i < 3; ++i)
         g.tick({});
+    record(g);
+    // Mr Cat runs from a dog, shoots, sits down to wash and is caught
+    g.level = 11;
+    g.arsenal.selected = Weapon::Plasma;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (Foe &foe : g.foes)
+        foe.alive &= &foe == &g.foes[0];
+    for (Calf &calf : g.calves)
+        calf.velocity = {}, calf.turns = 400;
+    g.foes[0].pos = g.cat.pos + at(-50, 30);
+    for (int i = 0; i < 9; ++i)
+        g.tick({.aim = g.foes[0].pos, .fire = true});
+    record(g);
+    g.foes[0].alive = false;
+    g.foes[1].alive = true;
+    for (int i = 0; i < 60; ++i) {
+        g.foes[1].pos = at(290, 24);
+        g.tick({});
+    }
+    record(g);
+    g.foes[1].pos = g.cat.pos;
+    for (int i = 0; i < 4; ++i)
+        g.tick({});
+    record(g);
+    // He eats a giant rat, and survives the level
+    g.level = 14;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (Foe &foe : g.foes)
+        foe.alive &= foe.type == FoeType::GiantRat;
+    const auto giant = std::find_if(std::begin(g.foes), std::end(g.foes), [](const Foe &foe) { return foe.alive; });
+    giant->pos = g.cat.pos + at(-6, 0);
+    for (int i = 0; i < 3; ++i)
+        g.tick({});
+    record(g);
+    for (Foe &foe : g.foes)
+        foe.alive = false;
+    for (Calf &calf : g.calves)
+        calf.pos = g.player;
+    g.tick({});
     record(g);
 }
 } // namespace cow

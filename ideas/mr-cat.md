@@ -2,7 +2,7 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-Stages 1 to 3 are built, but no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the seven levels. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
+All four stages are built. He is in level 12, Raining Cats and Dogs, and level 15, When the Cat's Away. `tests/cat.txt` has seven trial levels: run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of them. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -144,7 +144,7 @@ Everything he does, with a stand-in picture made from an existing sheet.
 - A yowl when he dies. All 32 sound slots were taken, because the sounds for each tick are the bits of one number. It now has 64 bits, so there is room for 31 more. His gun shares Mr Cow's zap, which plays once if they fire together.
 - "Mr Cat survived 500" on the screen that ends a level, or "Mr Cat will be back" if he did not.
 
-### Stage 4: his levels
+### Stage 4: his levels (built)
 
 - Build his two levels. See [below](#his-levels).
 - **Editor:** a Mr Cat to place, one for each level. The estimate also says how often he survives.
@@ -156,8 +156,8 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 - **Which ones:** none of the early levels, then a few scattered among the later ones. The player should have learned the game before he turns up, and be pleased to see him again.
 - **How he arrives:** he is simply there when the level begins. He is not something to find.
-- **First appearance:** a new level just after The Milky Way, which makes it level 12. Suggested title: **Raining Cats and Dogs**. Dogs chase Mr Cat but run away from Mr Cow, so the player has to protect him by staying close. In return, he draws the dogs away from the calves and shoots at them from a second place. `tests/cat.txt` has a rough version. Start with about seven dogs, two snakes and four calves.
-- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. Suggested title: **When the Cat's Away**. The level swarms with rats, and he is the best answer to them, as he eats even the giants. But there are snakes and dogs about that want to eat him. If he dies, the rats grow unchecked, which is what the title warns of. Start with about twelve rats, six pieces of cheese, two snakes, two dogs and four calves.
+- **First appearance:** a new level just after The Milky Way, which makes it level 12. It is called **Raining Cats and Dogs**. Dogs chase Mr Cat but run away from Mr Cow, so the player has to protect him by staying close. In return, he draws the dogs away from the calves and shoots at them from a second place. It has seven dogs, four small rats and four calves. The scripted player always wins it, saves every calf in 62% of games and keeps Mr Cat alive in 79%.
+- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. It is called **When the Cat's Away**. The level swarms with rats, and he is the best answer to them, as he eats even the giants. But there are snakes and dogs about that want to eat him. If he dies, the rats grow unchecked, which is what the title warns of. It has ten small rats, three giants, six pieces of cheese, two snakes, two dogs and three calves. The scripted player always wins it, saves every calf in 57% of games and keeps Mr Cat alive in 82%. Without him it never saves them all.
 - **Existing levels:** he does not join any, so none of them needs rebalancing.
 
 ## Twists to add later

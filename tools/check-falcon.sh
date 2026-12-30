@@ -28,16 +28,16 @@ run() {
 }
 # Emulate everything at once. Timings use the emulated clock, so they do not
 # depend on how busy the host is.
-run REPLAY vga 4200 &
-run FRAMES vga 4900 &
-run REPLAY ste 36000 &
-run FRAMES ste 4600 &
-run PROFSTE ste 27500 &
+run REPLAY vga 4500 &
+run FRAMES vga 5400 &
+run REPLAY ste 39000 &
+run FRAMES ste 5100 &
+run PROFSTE ste 33000 &
 run EDGES ste 14000 &
 run BLEND ste 8000 &
 for monitor in vga rgb; do
     for app in $profiles; do
-        run "$app" "$monitor" 7600 &
+        run "$app" "$monitor" 9200 &
     done
 done
 (cd "$work" && "$root/build/cow_frames")

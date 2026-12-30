@@ -23,10 +23,11 @@ constexpr const char *foeTitles[] = {
     "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Asteroid",   "Boulder", "Pebble", "Triangle",
     "Fragment",  "Shard"};
 static_assert(std::size(foeTitles) == size_t(FoeType::Shard) + 1);
-constexpr const char *kindTitles[] = {"", "Mr Cow", "Calf", "Grass to eat", "Tea", "Laser"};
+constexpr const char *kindTitles[] = {"", "Mr Cow", "Mr Cat", "Calf", "Grass to eat", "Tea", "Laser"};
 
 int reach(Kind kind, FoeType foe) {
     return kind == Kind::Cow    ? bigBody
+           : kind == Kind::Cat  ? catBody
            : kind == Kind::Calf ? calfRadius
            : kind == Kind::Foe  ? radius(foe)
                                 : treatRadius;
@@ -53,6 +54,7 @@ bool suits(const Tool &tool, bool space) {
         return sky(tool.tile) == space;
     case Kind::Foe:
         return isRock(tool.foe) == space;
+    case Kind::Cat:
     case Kind::Grass:
     case Kind::Tea:
         return !space;
@@ -275,6 +277,8 @@ Spot Editor::where(Thing thing) const {
     switch (thing.kind) {
     case Kind::Cow:
         return l.cow;
+    case Kind::Cat:
+        return l.cat;
     case Kind::Calf:
         return l.herd[thing.index];
     case Kind::Grass:
@@ -301,7 +305,7 @@ Editor::Thing Editor::under(int x, int y) const {
             nearest = thing;
         }
     };
-    for (Kind kind : {Kind::Cow, Kind::Grass, Kind::Tea, Kind::Laser})
+    for (Kind kind : {Kind::Cow, Kind::Cat, Kind::Grass, Kind::Tea, Kind::Laser})
         consider({kind, 0});
     for (int i = 0; i < level().calves; ++i)
         consider({Kind::Calf, i});
@@ -318,6 +322,9 @@ void Editor::move(Thing thing, int x, int y) {
     switch (thing.kind) {
     case Kind::Cow:
         l.cow = spot;
+        break;
+    case Kind::Cat:
+        l.cat = spot;
         break;
     case Kind::Calf:
         l.herd[thing.index] = spot;
@@ -338,7 +345,7 @@ void Editor::move(Thing thing, int x, int y) {
         break;
     }
 }
-// There is only one Mr Cow and one of each treat, so using that tool again moves it.
+// There is only one Mr Cow, one Mr Cat and one of each treat, so using that tool again moves it.
 Editor::Thing Editor::add() {
     Level &l = edited();
     if (tool.kind == Kind::Calf) {
@@ -364,6 +371,9 @@ void Editor::remove(Thing thing) {
     switch (thing.kind) {
     case Kind::Cow:
         message = "Every level needs Mr Cow";
+        break;
+    case Kind::Cat:
+        l.cat = {};
         break;
     case Kind::Grass:
         l.grass = {};

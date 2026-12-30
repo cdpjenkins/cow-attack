@@ -19,6 +19,8 @@ int main() {
                 game.score, game.saved, game.lost, game.enemies());
         auto point = [log](Point p) { fprintf(log, " %d %d", p.x, p.y); };
         point(game.player);
+        if (game.cat.alive)
+            point(game.cat.pos);
         for (auto &c : game.calves)
             if (c.alive)
                 point(c.pos);
@@ -32,7 +34,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 37760)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 44960)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.
