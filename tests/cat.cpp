@@ -198,7 +198,7 @@ static void dying() {
         g.foes[0].health = 99;
         g.tick({});
         CHECK(!g.cat.alive && g.lives == 3 && g.phase == Phase::Playing && !g.catDeath.age);
-        CHECK(g.sounds & Squeal);
+        CHECK(g.sounds & Yowl);
         for (int n = 0; n < hz; ++n) {
             hold(g);
             g.foes[0].alive = true;

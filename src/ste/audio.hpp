@@ -59,7 +59,7 @@ class SteAudio {
     // Rules, sound and drawing together can outlast what is queued.
     static constexpr bool refillAfterDrawing = true;
 
-    explicit SteAudio(unsigned cues) {
+    explicit SteAudio(Cues cues) {
         long address = stRam(capacity);
         if (address <= 0)
             return;
@@ -76,7 +76,7 @@ class SteAudio {
             Mfree(buffer);
         }
     }
-    void play(unsigned cues, bool prompt = true) {
+    void play(Cues cues, bool prompt = true) {
         if (!buffer)
             return;
         mixer.trigger(cues);

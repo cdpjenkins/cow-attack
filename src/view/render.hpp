@@ -417,7 +417,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         const auto muzzle = drawRider(*this, cat.pos.pixels(), *pose, art::cat_gun, aim);
         if (auto flash = art::flash.sample(0, cat.flash))
             sprite(*flash, muzzle);
-    } else if (auto frame = art::loss.sample(0, g.catDeath.age)) {
+    } else if (auto frame = art::cat_puff.sample(0, g.catDeath.age)) {
         sprite(*frame, g.catDeath.pos.pixels());
     }
     const Frame<Colours> *impact = nullptr;
@@ -554,9 +554,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         int n = 0;
         while (title[n])
             ++n;
-        box(54, 71, 216, 76, Ink::Shadow);
-        box(52, 68, 216, 76, Ink::Mint);
-        box(54, 70, 212, 72, Ink::Panel);
+        // One more line if this level has Mr Cat
+        const bool feline = g.phase != Phase::Over && levels().levels[g.level].cat;
+        const int extra = feline ? 11 : 0;
+        box(54, 71, 216, 76 + extra, Ink::Shadow);
+        box(52, 68, 216, 76 + extra, Ink::Mint);
+        box(54, 70, 212, 72 + extra, Ink::Panel);
+        if (feline && g.cat.alive) {
+            text(110, 125, "MR CAT SURVIVED", Ink::White);
+            number(174, 125, catBonus, 3, Ink::Gold);
+        } else if (feline) {
+            text(118, 125, "MR CAT WILL BE BACK", Ink::Pink);
+        }
         text(162 - 8 * n, 77, title, Ink::Gold, 4);
         if (g.phase != Phase::Over) {
             text(98, 103, "SAVED", Ink::White);
@@ -571,7 +580,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                 text(132, 114, "PERFECT RESCUE", Ink::Mint);
         } else
             text(118, 107, "THE HERD NEEDS YOU", Ink::Pink);
-        text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
+        text(104, 125 + extra, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
     }
     if (g.phase == Phase::Playing || g.phase == Phase::Ready)
         sprite(*art::crosshair.sample(0, 0), g.aim.pixels());

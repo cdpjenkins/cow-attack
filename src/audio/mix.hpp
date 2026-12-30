@@ -63,7 +63,7 @@ template <int Count> void blend(int8_t *out, const int8_t *const *inputs, int fr
     }
 }
 
-template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
+template <typename T> void BasicMixer<T>::trigger(Cues cues) {
     if (!cues)
         return;
     // Death interrupts grazing and combat. A new run cuts off the game-over moo.
@@ -71,9 +71,12 @@ template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
         for (auto &voice : voices)
             voice = {};
 
-    auto start = [&](Sound cue, const auto &clip) {
-        if (cues & cue)
-            voices[std::countr_zero(unsigned(cue))] = {clip, sizeof clip / sizeof *clip};
+    // Each cue is a constant, so only one half of the 64 bits needs testing. Unless this is
+    // inlined, a 68000 does all the arithmetic the long way.
+    const uint32_t low = cues, high = cues >> 32;
+    auto start = [&](Sound cue, const auto &clip) __attribute__((always_inline)) {
+        if (uint32_t(cue) ? low & uint32_t(cue) : high & uint32_t(cue >> 32))
+            voices[std::countr_zero(Cues(cue))] = {clip, sizeof clip / sizeof *clip};
     };
     start(Moo, moo);
     start(Rescue, rescue);
@@ -107,6 +110,7 @@ template <typename T> void BasicMixer<T>::trigger(unsigned cues) {
     start(Squeal, squeal);
     start(Compute, compute);
     start(Splat, splat);
+    start(Yowl, yowl);
 }
 
 template <typename T> void BasicMixer<T>::render(T *out, int frames, bool stereo) {

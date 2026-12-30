@@ -2,7 +2,7 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-Stages 1 and 2 are built, with stand-in artwork and sounds, and no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the seven levels. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
+Stages 1 to 3 are built, but no level in the main game has him yet. To try him, run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of the seven levels. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -64,7 +64,7 @@ The rats are grey with pink as well, so he needs to look different at a glance:
 
 - **Full colour:** make him a darker, warmer grey than the rats.
 - **16 colours:** the palette has only one grey, and the rats use it. Make his white and amber parts larger than life, and try shading the grey with a darker colour.
-- **Shape:** pointed ears, and a thick dark tail with a hook at the end, where a rat's is thin and pink. From above, let the tail trail behind him and sway. Small rats are 8 × 8 and medium ones 16 × 16, so at 12 × 12 he is between the two and size alone will not do.
+- **Shape:** pointed ears, and a thick dark tail with a hook at the end, where a rat's is thin and pink. From above, let the tail trail behind him and sway. Small rats are 8 × 8 and medium ones 16 × 16, so he is between the two and size alone will not do.
 - **If that is not enough:** give him a bright collar.
 
 ## Dying
@@ -137,12 +137,12 @@ Everything he does, with a stand-in picture made from an existing sheet.
 - The scripted player does not need to hold its fire near a sheep for his sake, because he keeps away from them.
 - **Then you play it, and we decide whether to go on.** Likely changes: how close he stays, how careful he is, and how often he fires.
 
-### Stage 3: artwork and sounds
+### Stage 3: artwork and sounds (built)
 
-- A 12 × 12 cat facing eight ways: running (4 frames), sitting and washing (4) and a puff of fur when he dies. A small gun at 32 angles. Shots in their own colour.
+- A cat facing eight ways: running (4 frames), sitting and washing (4) and a puff of fur when he dies. He is about 12 pixels long, in a 16 × 16 frame that leaves room for his tail. A small gun at 32 angles. Shots in their own colour.
 - All of it in full colour and in 16 colours, following [how he looks](#how-he-looks). Compare him side by side with the rats, dogs and calves before going further.
-- A yowl when he dies. All 32 sound slots are taken, because the sounds for each tick are the bits of one 32-bit number. Widen it to 64 bits, which touches the mixer and the sound code for each machine. His gun shares Mr Cow's zap, which plays once if they fire together.
-- "MR CAT SURVIVED 500" on the screen that ends a level.
+- A yowl when he dies. All 32 sound slots were taken, because the sounds for each tick are the bits of one number. It now has 64 bits, so there is room for 31 more. His gun shares Mr Cow's zap, which plays once if they fire together.
+- "Mr Cat survived 500" on the screen that ends a level, or "Mr Cat will be back" if he did not.
 
 ### Stage 4: his levels
 

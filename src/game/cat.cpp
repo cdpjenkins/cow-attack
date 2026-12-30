@@ -223,6 +223,6 @@ void Game::endangerCat(const Roll &roll) {
         return;
     cat.alive = false;
     catDeath = {cat.pos, 0};
-    sounds |= Squeal;
+    sounds |= Yowl;
 }
 } // namespace cow

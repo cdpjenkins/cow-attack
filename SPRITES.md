@@ -28,6 +28,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
 | Mr Cow in space | 16 × 16 | A white suit with orange braces, and his own face behind a glass helmet with a glint on it. A 12 × 12 jet has three flickering frames for each way he can be pushed. |
 | Calf in space | 8 × 8 | A white suit and a tiny helmet. It turns head over heels as it drifts. |
+| Mr Cat | 16 × 16 | Slate grey, with a white blaze and muzzle, amber eyes, a pink nose, white paws and a thick dark tail hooked at the tip. Four running frames. When he sits, his tail curls round him and he washes his face. A dark edge sets him apart from the rats, which have pink ones. His gun is 14 × 14 at 32 angles, with a pink tip to match his shots. He vanishes in a 20 × 20 puff of fur. |
 | Asteroids | 32 × 32, 16 × 16 and 8 × 8 | Grey, lumpy and cratered. They tumble in 16, 16 and 8 frames, but the light always comes from the top left. In 16 colours the shaded side is a chequered pattern, as plain dark blue vanishes against black. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |

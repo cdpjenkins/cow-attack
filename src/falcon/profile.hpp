@@ -167,7 +167,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
                               game = busy;
                               game.tick(input);
                           }) - copy;
-        const unsigned cues = game.sounds;
+        const Cues cues = game.sounds;
         using Mixer = typename Audio::Mixer;
         constexpr bool stereo = Mixer::rate == sampleRate; // The STE plays mono
         static typename Mixer::Sample sound[2 * (Mixer::rate / hz + 1)];

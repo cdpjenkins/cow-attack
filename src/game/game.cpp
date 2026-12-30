@@ -70,7 +70,7 @@ void Game::begin(const Level &l) {
         e = {};
 }
 int Game::girth() const { return tea ? bigBody : body; }
-void Game::resize(unsigned cues) {
+void Game::resize(Cues cues) {
     resized = 0;
     sounds |= cues;
 }

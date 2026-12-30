@@ -8,7 +8,7 @@ using namespace cow;
 template <typename Mixer> int checkClips(bool stereo) {
     using Sample = typename Mixer::Sample;
     constexpr int rate = Mixer::rate;
-    for (unsigned cue = Moo; cue; cue *= 2) {
+    for (Cues cue = Moo; cue < Cues(1) << soundCount; cue *= 2) {
         Mixer mixer;
         mixer.trigger(cue);
         int last = 0;
@@ -124,7 +124,7 @@ int main() {
         return 1;
 
     // Mixing in blocks must match mixing one sample at a time, even when loud.
-    for (unsigned cues : {unsigned(Moo), unsigned(Bark | Hiss | Bang | Explosion), ~0u}) {
+    for (Cues cues : {Cues(Moo), Cues(Bark | Hiss | Bang | Yowl), ~Cues(0)}) {
         SteMixer blocks, single;
         blocks.trigger(cues);
         single.trigger(cues);

@@ -220,7 +220,7 @@ struct Cat {
 constexpr int catBonus = 500; // For bringing him through a level alive
 struct Level;
 struct Game {
-    unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
+    Cues sounds = Moo; // Initial Ready screen, then one mask per tick.
     Arsenal arsenal{};
     Pickup pickup{};
     Beam beam{};
@@ -275,14 +275,14 @@ struct Game {
     void say(Phrase phrase);
 
   private:
-    void resize(unsigned cues);
+    void resize(Cues cues);
     void fire();
     void moveCat();
     void fireCat(bool trigger);
     void endangerCat(const Roll &roll);
     void resolveShots(const Roll &roll);
     void damage(Foe &foe, int amount, Point direction);
-    void destroy(Foe &foe, unsigned cues);
+    void destroy(Foe &foe, Cues cues);
     void moveCans(const Roll &roll);
     Foe *spawn(Point pos, FoeType type);
     void split(const Foe &foe);

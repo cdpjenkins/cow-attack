@@ -25,7 +25,7 @@ class FalconAudio {
     using Mixer = cow::Mixer;
     static constexpr bool refillAfterDrawing = false;
 
-    explicit FalconAudio(unsigned cues) {
+    explicit FalconAudio(Cues cues) {
         if (Locksnd() != 1)
             return;
         long address = Mxalloc(capacity * 4, 0);
@@ -51,7 +51,7 @@ class FalconAudio {
             Mfree(buffer);
         }
     }
-    void play(unsigned cues, bool prompt = true) {
+    void play(Cues cues, bool prompt = true) {
         if (!buffer)
             return;
         mixer.trigger(cues);
