@@ -12,6 +12,7 @@
 namespace cow {
 constexpr int toolsWidth = 96;
 constexpr int tilesAcross = toolsWidth / tileSize, thingSize = 24, thingsAcross = toolsWidth / thingSize;
+constexpr int thingRow = 20; // Closer together, to fit them all in
 constexpr Tile tilePalette[] = {
     Tile::Grass,   Tile(1),          Tile(2),         Tile(3),      Tile(4),      Tile::LastTuft,
     Tile::Daisies, Tile::Buttercups, Tile::Clover,    Tile::Blanket, Tile::PicnicCrumbs, Tile::Cheese,
@@ -35,10 +36,12 @@ constexpr Tool thingPalette[] = {
     {Kind::Foe, {}, FoeType::Rat},
     {Kind::Foe, {}, FoeType::BigRat},
     {Kind::Foe, {}, FoeType::GiantRat},
+    {Kind::Foe, {}, FoeType::Shard}, // Leaves room below for the AI
     {Kind::Foe, {}, FoeType::Triangle},
     {Kind::Foe, {}, FoeType::Fragment},
-    {Kind::Foe, {}, FoeType::Shard},
-    {Kind::Foe, {}, FoeType::Mandelbrot}};
+    {Kind::Foe, {}, FoeType::Mandelbrot},
+    {Kind::Foe, {}, FoeType::AI}};
+static_assert(thingsTop + (int(std::size(thingPalette)) + thingsAcross - 1) / thingsAcross * thingRow <= height);
 constexpr const char *keys[] = {
     "LEFT BUTTON       PAINT   PLACE   DRAG",
     "RIGHT BUTTON      REMOVE A THING   PICK UP A TILE",
@@ -81,7 +84,7 @@ inline bool pickTool(Editor &editor, int x, int y) {
             return false;
         editor.tool = {Kind::Tile, tile};
     } else {
-        const int index = (y - thingsTop) / thingSize * thingsAcross + x / thingSize;
+        const int index = (y - thingsTop) / thingRow * thingsAcross + x / thingSize;
         if (index >= int(std::size(thingPalette)))
             return false;
         editor.tool = thingPalette[index];
@@ -201,7 +204,7 @@ template <int Colours> class EditorArt {
         for (int i = 0; i < int(std::size(thingPalette)); ++i) {
             const Tool &tool = thingPalette[i];
             const Spot spot{int16_t(i % thingsAcross * thingSize + thingSize / 2),
-                            int16_t(thingsTop + i / thingsAcross * thingSize + thingSize / 2)};
+                            int16_t(thingsTop + i / thingsAcross * thingRow + thingRow / 2)};
             switch (tool.kind) {
             case Kind::Cow:
                 level.cow = spot;
@@ -246,8 +249,8 @@ template <int Colours> class EditorArt {
         } else {
             const int i = int(std::find(std::begin(thingPalette), std::end(thingPalette), editor.tool) -
                               thingPalette);
-            outline(i % thingsAcross * thingSize, hud + thingsTop + i / thingsAcross * thingSize, thingSize,
-                    thingSize, Ink::Mint);
+            outline(i % thingsAcross * thingSize, hud + thingsTop + i / thingsAcross * thingRow, thingSize,
+                    thingRow, Ink::Mint);
         }
         text(4, 2, nameOf(editor.tool), Ink::Gold);
         text(4, 9, "SLASH SHOWS THE KEYS", Ink::Mint);

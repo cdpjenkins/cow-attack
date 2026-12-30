@@ -1,6 +1,6 @@
 # Ideas
 
-The tile map, the cheese, the rat and their level are built, and so are the hedges and each level's scenery. The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
+The tile map, the cheese, the rat and their level are built, and so are the hedges, each level's scenery and the [AI](#the-ai). The rest is not. Numbers are starting points to play with, unless they are listed under [Decisions](#decisions).
 
 - [Background tiles](#background-tiles)
 - [Ideas that tiles make possible](#ideas-that-tiles-make-possible)
@@ -91,12 +91,12 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 - **Shrapnel limit:** the pool holds 32 pieces, enough for four explosions. Count the grenades that are about and the explosions still in the air, and never let them pass four between them. If there is no room, the AI throws fewer.
 - **Other levels:** level files can put any foes together. A level can have one AI, and no sheep with it, because they share the shrapnel.
 - **Damage to the AI:** sheep shrapnel does 3 damage a piece, which would destroy the AI too quickly. Slop shrapnel needs its own value.
-- **Editor:** it needs the AI as something to place, with a danger circle. The scripted player has to learn to dodge grenades, for both the replay test and the difficulty estimate.
-- **STE speed:** the most it can put on screen is less than the Stress Test, which runs at about 12 fps. Measure a typical moment of the fight.
+- **Difficulty:** the scripted player wins the level 86 times in 100, and saves every calf 61 times. That is between Three Is a Herd (70) and Final Iteration (42). It already kept away from other foes, so it did not need new tactics. Slower grenades made little difference to it.
+- **STE speed:** about 21 fps with four explosions' worth of grenades and slop, much like Three Is a Herd.
 
 ### Its level
 
-Put it just before Final Iteration, with three or four calves and no other foes at first.
+It comes just before Final Iteration, with four calves and no other foes.
 
 It is called **Not Slop -- Load Bearing**. Two hyphens in a row are drawn as one long dash.
 
@@ -113,10 +113,10 @@ A boxy grey robot with a square head, angry red eyes, jagged teeth and a red bal
 
 ### Stages
 
-1. **Rules (built):** the AI, its grenades and their tests, with stand-in artwork. To play it, run `./build/cow_attack --levels tests/ai.txt`.
+1. **Rules (built):** the AI, its grenades and their tests, with stand-in artwork. `tests/ai.txt` has a simpler level to try them on.
 2. **Artwork and sounds (built):** the AI, grenades and slop in all three colour modes.
 3. **Phrases (built):** the punctuation and the text in the bottom hedge.
-4. **The level:** its map, the editor, the scripted player, Atari timings and the documents.
+4. **The level (built):** its map, the editor, the scripted player, Atari timings and the documents.
 
 ### Twists to add later
 
@@ -164,6 +164,5 @@ The first seven came from an earlier discussion.
 
 ## Suggested order
 
-1. Build the core version of the AI.
-2. Try one tile that affects movement, probably mud.
-3. Teach foes to find a way round, then put hedges inside the field.
+1. Try one tile that affects movement, probably mud.
+2. Teach foes to find a way round, then put hedges inside the field.

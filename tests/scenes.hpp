@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 60 scenes covering every level, effect and weapon.
+// Show 67 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 10;
+    g.level = 11;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 10;
+    g.level = 11;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -220,5 +220,26 @@ template <typename Record> void showScenes(Record record) {
             record(g);
             break;
         }
+    // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
+    g.level = 10;
+    g.arsenal.selected = Weapon::Plasma;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (int i = 1; i <= 92; ++i) {
+        g.tick({.dx = i < 12 ? 1 : 0});
+        if (i == 45 || i == 53 || i == 66 || i == 92)
+            record(g);
+    }
+    g.foes[0].health = 9;
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.tick({});
+    record(g);
+    g.foes[0].health = 1;
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    for (int i = 0; i < 6; ++i)
+        g.tick({});
+    record(g);
 }
 } // namespace cow

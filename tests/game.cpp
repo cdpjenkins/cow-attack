@@ -1515,7 +1515,7 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9));
+        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9 && g.level != 10));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;
