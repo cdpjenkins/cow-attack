@@ -2,7 +2,7 @@ CROSS ?= m68k-atari-mintelf-
 BUILD = build-falcon
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
-GAME = $(addprefix $(BUILD)/src/game/,level.o game.o foes.o weapons.o)
+GAME = $(addprefix $(BUILD)/src/game/,level.o game.o cat.o foes.o weapons.o)
 AUDIO = $(BUILD)/src/audio/mixer16.o
 FONT = $(BUILD)/src/view/font.o
 DEPTHS = 16 256 65536

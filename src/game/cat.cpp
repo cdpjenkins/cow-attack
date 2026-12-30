@@ -1,0 +1,194 @@
+#include "movement.hpp"
+
+// Mr Cat goes where he likes, near Mr Cow but never right beside him, and keeps out of
+// trouble. He is only as good at that as his reactions are quick.
+namespace cow {
+namespace {
+constexpr int run = 88;
+constexpr unsigned ponder = 5; // Ticks between decisions
+constexpr int nearby = 30, astray = 66; // How close to Mr Cow is too close, or too far
+constexpr int sight = 72;
+
+// Somewhere to keep away from, soon and a little later, in pixels
+struct Hazard {
+    int16_t x[2], y[2];
+    int16_t reach, weight;
+};
+struct Hazards {
+    static constexpr int most = 48;
+    Hazard list[most];
+    int count = 0;
+    const Point centre;
+    const Box view;
+    explicit Hazards(Point cat) : centre(cat), view(cat, sight) {}
+    void add(Point now, Point velocity, int reach, int weight) {
+        if (count == most)
+            return;
+        Hazard &h = list[count];
+        bool seen = false;
+        for (int i = 0; i < 2; ++i) {
+            const int ticks = i ? 2 * ponder : ponder;
+            const Point p{now.x + times(velocity.x, ticks), now.y + times(velocity.y, ticks)};
+            seen |= view.contains(p);
+            h.x[i] = p.x / scale;
+            h.y[i] = p.y / scale;
+        }
+        h.reach = reach;
+        h.weight = weight;
+        count += seen;
+    }
+    // Something too quick to dodge once it is close, so keep off its whole path.
+    void lane(Point from, Point velocity, int stride, int steps, int reach) {
+        for (int i = 0; i < steps; ++i) {
+            add(from, {}, reach, 4);
+            from = from + Point{times(velocity.x, stride), times(velocity.y, stride)};
+        }
+    }
+};
+void notice(const Foe &f, Hazards &hazards) {
+    constexpr int room = 14; // Between him and anything dangerous
+    const int reach = radius(f.type) + catBody + room;
+    switch (f.type) {
+    case FoeType::Snake:
+        if (f.snake.state == SnakeState::Preparing || f.snake.state == SnakeState::Striking) {
+            hazards.lane(f.snake.start, motion(f.snake.lock - f.snake.start, strikeRange * hz / 4), 1,
+                         5, reach);
+            return;
+        }
+        hazards.add(f.pos, f.velocity, reach + 10, 2);
+        return;
+    case FoeType::Can:
+        if (f.can.state != CanState::Rolling) {
+            hazards.lane(f.pos, f.velocity, 3, 4, reach);
+            return;
+        }
+        break;
+    case FoeType::Grenade:
+        if (f.airborne()) {
+            const int left = f.wanderTicks - fuseTicks;
+            hazards.add(f.pos + Point{times(f.velocity.x, left), times(f.velocity.y, left)}, {},
+                        reach + 10, 3);
+            return;
+        }
+        // Get well away before it goes off.
+        if (f.wanderTicks < hz / 2)
+            hazards.add(f.pos, f.velocity, shrapnelRange, 2);
+        hazards.lane(f.pos, f.velocity, 4, 4, reach);
+        return;
+    case FoeType::Sheep:
+        // Somebody may shoot it at any moment.
+        hazards.add(f.pos, f.velocity, shrapnelRange + catBody, 1);
+        break;
+    default:
+        break;
+    }
+    if (f.rising)
+        hazards.add(f.pos, {}, reach, 4);
+    else
+        hazards.add(f.pos, f.velocity, reach, 4);
+}
+} // namespace
+
+void Game::moveCat() {
+    ++cat.gait;
+    if (remainder(fieldAge, ponder) == 1) {
+        Hazards hazards(cat.pos);
+        for (const auto &f : foes)
+            if (f.alive)
+                notice(f, hazards);
+        for (const auto &piece : shrapnel)
+            if (piece.ticksLeft)
+                hazards.lane(piece.pos, piece.velocity, 3, 3, catBody + 6);
+        const Point friendly = player.pixels();
+        Point choice{};
+        int least = 0x7fffffff;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx) {
+                const Point step = motion(at(32 * dx, 32 * dy), run);
+                // Prefer to sit still, or else to carry on the same way.
+                int cost = !dx && !dy ? 0 : step.x == cat.velocity.x && step.y == cat.velocity.y ? 20 : 60;
+                Point p{};
+                for (int i = 0; i < 2; ++i) {
+                    const int ticks = i ? 2 * ponder : ponder;
+                    p = clear(cat.pos + Point{times(step.x, ticks), times(step.y, ticks)}, catBody)
+                            .pixels();
+                    for (int n = 0; n < hazards.count; ++n) {
+                        const Hazard &h = hazards.list[n];
+                        const int x = p.x - h.x[i], y = p.y - h.y[i];
+                        if (!within(x, h.reach) || !within(y, h.reach))
+                            continue;
+                        const int deep = times(h.reach, h.reach) - times(x, x) - times(y, y);
+                        if (deep > 0)
+                            cost += times(deep, h.weight) << (i ? 1 : 2);
+                    }
+                }
+                const Point d = p - friendly;
+                const int away = times(d.x, d.x) + times(d.y, d.y);
+                if (away < nearby * nearby)
+                    cost += (nearby * nearby - away) >> 1;
+                else if (away > astray * astray)
+                    cost += (away - astray * astray) >> 2;
+                if (cost < least) {
+                    least = cost;
+                    choice = step;
+                }
+            }
+        const bool still = !choice.x && !choice.y;
+        if (still != (!cat.velocity.x && !cat.velocity.y))
+            cat.gait = 0;
+        cat.velocity = choice;
+        if (!still)
+            cat.facing = choice;
+    }
+    cat.pos = clear(cat.pos + cat.velocity, catBody);
+}
+// He fires where the player is aiming, but only half as often as Mr Cow and always plasma.
+void Game::fireCat(bool trigger) {
+    if (cat.flash != UINT32_MAX)
+        ++cat.flash;
+    const Point delta = aim - cat.pos;
+    if (square(delta))
+        cat.direction = motion(delta, plasmaSpeed);
+    if (cat.cooldown)
+        --cat.cooldown;
+    if (!trigger || cat.cooldown)
+        return;
+    for (auto &s : shots)
+        if (!s.active) {
+            s = {cat.pos, cat.direction, true};
+            s.feline = true;
+            sounds |= Plasma;
+            cat.flash = 0;
+            cat.cooldown = 2 * hz / 5;
+            return;
+        }
+}
+// Whatever would hurt Mr Cow kills him.
+void Game::endangerCat(const Roll &roll) {
+    bool struck = false;
+    const Box reach(cat.pos, catBody + widest);
+    for (Foe *f : roll) {
+        if (!reach.contains(f->pos) || !f->solid() || f->airborne() ||
+            !touches(cat.pos, f->pos, catBody + radius(f->type)))
+            continue;
+        struck = true;
+        if (f->type == FoeType::Grenade)
+            destroy(*f, Splat);
+        if (f->type == FoeType::Snake && f->snake.state == SnakeState::Striking) {
+            f->snake.state = SnakeState::Eating;
+            f->snake.age = 0;
+            f->velocity = {};
+        }
+    }
+    for (auto &piece : shrapnel)
+        if (piece.ticksLeft && !struck && touches(cat.pos, piece.pos, catBody + 1)) {
+            piece.ticksLeft = 0;
+            struck = true;
+        }
+    if (!struck)
+        return;
+    cat.alive = false;
+    catDeath = {cat.pos, 0};
+    sounds |= Squeal;
+}
+} // namespace cow

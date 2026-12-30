@@ -30,7 +30,7 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/levels.inc"
         "${levels}" "${CMAKE_CURRENT_BINARY_DIR}/levels.inc"
     DEPENDS tools/levels.py "${levels}"
     VERBATIM)
-add_library(cow_core ${mixers} "${CMAKE_CURRENT_BINARY_DIR}/levels.inc" src/game/level.cpp src/game/game.cpp src/game/foes.cpp src/game/weapons.cpp src/view/font.cpp ${views})
+add_library(cow_core ${mixers} "${CMAKE_CURRENT_BINARY_DIR}/levels.inc" src/game/level.cpp src/game/game.cpp src/game/cat.cpp src/game/foes.cpp src/game/weapons.cpp src/view/font.cpp ${views})
 target_include_directories(cow_core PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
 find_package(SDL3 CONFIG REQUIRED)
 add_library(cow_editor src/editor/document.cpp src/editor/editor.cpp)
@@ -51,6 +51,9 @@ if(BUILD_TESTING)
     target_link_libraries(colour_tests PRIVATE cow_core)
     add_test(NAME colours COMMAND colour_tests)
     add_test(NAME converter COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/converter.py")
+    add_executable(cat_tests tests/cat.cpp)
+    target_link_libraries(cat_tests PRIVATE cow_core)
+    add_test(NAME cat COMMAND cat_tests)
     add_executable(snake_tests tests/snake.cpp)
     target_link_libraries(snake_tests PRIVATE cow_core)
     add_test(NAME snake COMMAND snake_tests)

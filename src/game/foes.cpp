@@ -28,6 +28,13 @@ void moveSnake(Foe &f, Game &game) {
                 nearest = calf.pos;
             }
         }
+        if (game.cat.alive) {
+            const int distance = square(game.cat.pos - f.pos);
+            if (distance < best) {
+                best = distance;
+                nearest = game.cat.pos;
+            }
+        }
         // Giants are too big to swallow.
         if ((game.slotOf(f) + game.fieldAge) % tastes == 0)
             for (const auto &rat : game.foes) {

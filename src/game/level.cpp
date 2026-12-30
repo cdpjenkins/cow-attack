@@ -204,6 +204,9 @@ class Reader {
             } else if (same(key, "cow")) {
                 once(bool(level.cow));
                 level.cow = spot();
+            } else if (same(key, "cat")) {
+                once(bool(level.cat));
+                level.cat = spot();
             } else if (same(key, "grass")) {
                 once(bool(level.grass));
                 level.grass = spot();
@@ -309,6 +312,10 @@ const char *flaw(const Level &level) {
         }
     if (blocked(level, level.cow, bigBody))
         return "Mr Cow starts in a hedge";
+    if (level.cat && level.space)
+        return "Mr Cat cannot go into space";
+    if (level.cat && blocked(level, level.cat, catBody))
+        return "Mr Cat starts in a hedge";
     for (int i = 0; i < level.calves; ++i)
         if (blocked(level, level.herd[i], calfRadius))
             return "A calf starts in a hedge";
@@ -327,6 +334,8 @@ const char *flaw(const Level &level) {
             return "A foe starts in a hedge";
         if (touches(foe.pos, level.cow, radius(foe.type) + body))
             return "A foe starts on top of Mr Cow";
+        if (level.cat && touches(foe.pos, level.cat, radius(foe.type) + catBody))
+            return "A foe starts on top of Mr Cat";
         sheep += foe.type == FoeType::Sheep;
         robots += foe.type == FoeType::AI;
         most += offspring(foe.type);

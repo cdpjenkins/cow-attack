@@ -407,7 +407,19 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
-            sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
+            sprite(*(s.feline ? art::cat_bolt : s.strong ? art::strong : art::bolt).sample(0, 0),
+                   s.pos.pixels());
+    if (g.cat.alive) {
+        const Cat &cat = g.cat;
+        const bool still = !cat.velocity.x && !cat.velocity.y;
+        const auto *pose = (still ? art::cat_sitting : art::cat_running).sample(heading(cat.facing, 8), cat.gait);
+        const Point aim = g.phase == Phase::Ready ? g.aim - cat.pos : cat.direction;
+        const auto muzzle = drawRider(*this, cat.pos.pixels(), *pose, art::cat_gun, aim);
+        if (auto flash = art::flash.sample(0, cat.flash))
+            sprite(*flash, muzzle);
+    } else if (auto frame = art::loss.sample(0, g.catDeath.age)) {
+        sprite(*frame, g.catDeath.pos.pixels());
+    }
     const Frame<Colours> *impact = nullptr;
     if (g.death.age < art::hit.duration() + art::death.duration()) {
         int d = heading(g.lastFacing, 8);

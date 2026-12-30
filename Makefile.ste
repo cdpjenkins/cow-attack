@@ -2,7 +2,7 @@
 CROSS ?= m68k-atari-mintelf-
 BUILD = build-ste
 CXXFLAGS = -std=c++20 -m68000 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -DCOW_STE -DCOW_COLOURS=16 -Isrc -I$(BUILD)
-GAME = $(addprefix $(BUILD)/src/game/,level.o game.o foes.o weapons.o)
+GAME = $(addprefix $(BUILD)/src/game/,level.o game.o cat.o foes.o weapons.o)
 VIEW = $(addprefix $(BUILD)/src/view/,font.o colour16.o)
 AUDIO = $(BUILD)/src/audio/mixer8.o
 HEADERS = $(wildcard src/*/*.hpp tests/*.hpp)

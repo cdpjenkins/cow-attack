@@ -163,6 +163,7 @@ struct Shot {
     bool active;
     int ticksLeft = plasmaRange * hz / plasmaSpeed;
     bool strong = false; // Fired under the influence of tea
+    bool feline = false; // Fired by Mr Cat
 };
 constexpr int maxShrapnel = 32, shrapnelPieces = 8;
 constexpr int shrapnelSpeed = 120, shrapnelRange = 48;
@@ -208,6 +209,15 @@ struct Speech {
     int quiet = 0;       // Until it can chat again
     bool faltered = false; // Whether it has said that its health is low
 };
+// Mr Cow's sidekick. The player only decides where he shoots.
+struct Cat {
+    Point pos{}, velocity{}, facing = {0, scale};
+    Point direction = {8 * scale, 0}; // Of his gun
+    bool alive = false;
+    int cooldown = 0;
+    unsigned gait = 0, flash = UINT32_MAX; // Ticks since he set off or sat down, and since he fired
+};
+constexpr int catBonus = 500; // For bringing him through a level alive
 struct Level;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
@@ -237,7 +247,8 @@ struct Game {
     Foe foes[maxFoes]{};
     Shot shots[maxShots]{};
     Shrapnel shrapnel[maxShrapnel]{};
-    VisualEvent blasts[maxFoes]{}, death{};
+    Cat cat{};
+    VisualEvent blasts[maxFoes]{}, death{}, catDeath{};
     unsigned flashAge = UINT32_MAX;
     Point lastFacing{};
     Effect effects[maxCalves]{};
@@ -264,6 +275,9 @@ struct Game {
   private:
     void resize(unsigned cues);
     void fire();
+    void moveCat();
+    void fireCat(bool trigger);
+    void endangerCat(const Roll &roll);
     void resolveShots(const Roll &roll);
     void damage(Foe &foe, int amount, Point direction);
     void destroy(Foe &foe, unsigned cues);

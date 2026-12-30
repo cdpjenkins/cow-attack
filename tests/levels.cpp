@@ -98,7 +98,7 @@ static void mistakes() {
     change("#..................#", "#........ .........#", 6, "There is no tile with this letter");
     change("#..................#\n", "#..CCCCCCC.........#\n", 6,
            "A level can have at most six pieces of cheese");
-    change("dog", "cat", 19, "The game does not know this word");
+    change("dog", "fox", 19, "The game does not know this word");
     change("cow 160 92", "cow 160", 17, "A number is missing");
     change("cow 160 92", "cow 160 92 1", 17, "There is something extra on this line");
     change("cow 160 92", "cow -4 92", 17, "This should be a whole number");
@@ -133,6 +133,9 @@ static void mistakes() {
     change("#..................#", "#.......C..........#", 2, "There is cheese beside a hedge");
     change("cow 160 92", "cow 23 92", 2, "Mr Cow starts in a hedge");
     change("calf 60 60", "calf 60 173", 2, "A calf starts in a hedge");
+    change("cow 160 92", "cow 160 92\ncat 20 92", 2, "Mr Cat starts in a hedge");
+    change("cow 160 92", "cow 160 92\ncat 245 60", 2, "A foe starts on top of Mr Cat");
+    change("cow 160 92", "cow 160 92\ncat 60 92\ncat 60 99", 19, "The level already has one of these");
     change("dog 250 60", "dog 299 60", 2, "A foe starts in a hedge");
     change("dog 250 60", "dog 165 92", 2, "A foe starts on top of Mr Cow");
     change("dog 250 60", "dog 250 60\ntea 10 60", 2, "The grass, tea or laser is in a hedge");

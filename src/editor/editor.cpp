@@ -526,7 +526,7 @@ void Editor::launch() {
     std::fill(l.threats + kept, l.threats + l.foes, Level::Start{});
     l.foes = kept;
     l.cheeses = l.buried = 0;
-    l.grass = l.tea = {};
+    l.grass = l.tea = l.cat = {};
     // Keep everyone out of the hedges.
     if (!l.space) {
         const auto inside = [](Spot &spot, int radius) {
