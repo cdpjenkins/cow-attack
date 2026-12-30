@@ -26,6 +26,7 @@ void Game::begin(const Level &l) {
     neighbour = 0;
     death = {};
     grazing = tea = safe = 0;
+    speech = {};
     resized = UINT32_MAX;
     extraLife = {};
     flashAge = UINT32_MAX;
@@ -141,6 +142,16 @@ void Game::raiseWave() {
         sounds |= Groan;
     }
 }
+void Game::say(Phrase phrase) {
+    constexpr int chat = 3 * hz / 2, gap = 2 * hz;
+    // Hits and explosions are too common to remark on every time.
+    const bool idle = phrase <= Phrase::Right;
+    if (speech.phrase > phrase || (idle && speech.quiet))
+        return;
+    speech.phrase = phrase;
+    speech.ticks = phrase == Phrase::Thinking ? thinkTicks : phrase >= Phrase::Again ? 3 * hz : chat;
+    speech.quiet = speech.ticks + gap;
+}
 int Game::exposed() const {
     int n = 0;
     for (auto &c : calves)
@@ -183,12 +194,17 @@ void Game::tick(Input in) {
     for (auto &e : effects)
         if (e.ticks)
             --e.ticks;
+    if (speech.quiet)
+        --speech.quiet;
+    if (speech.ticks && --speech.ticks == 0)
+        speech.phrase = Phrase::None;
     aim = in.aim;
     if (phase != Phase::Playing) {
         if (!in.enter)
             return;
         if (phase == Phase::Ready) {
             death = {};
+            speech = {};
             phase = Phase::Playing;
         } else if (phase == Phase::Clear) {
             ++level;
@@ -292,9 +308,14 @@ void Game::tick(Input in) {
         lastFacing = facing;
         // A retry resets the herd but never replaces a bitten tuft.
         Treat remaining = grass;
+        bool gloating = false;
+        for (const Foe *f : roll)
+            gloating |= f->alive && f->type == FoeType::AI;
         load();
         grass = remaining;
         death = {impact, 0};
+        if (gloating)
+            say(Phrase::Again);
         if (!lives)
             phase = Phase::Over;
         return;
@@ -336,6 +357,8 @@ void Game::tick(Input in) {
                 if (piece.ticksLeft && touches(piece.pos, c.pos, calfRadius + 1)) {
                     piece.ticksLeft = 0;
                     trampled = true;
+                    if (piece.slop)
+                        say(Phrase::Sorry);
                     break;
                 }
         if (!rescue && !trampled)

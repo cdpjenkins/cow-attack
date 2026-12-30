@@ -1,3 +1,4 @@
+#include "game/level.hpp"
 #include "game/movement.hpp"
 #include "view/view.hpp"
 #include <cstdio>
@@ -1282,6 +1283,105 @@ static void checkAI() {
     }
 }
 
+static void checkPhrases() {
+    // It announces each throw, whatever else is going on.
+    Game g = facingAI();
+    g.say(Phrase::Sorry);
+    for (int tick = 1; tick <= 50; ++tick) {
+        g.safe = 2;
+        g.tick({});
+        if (tick >= 25 && tick < 50)
+            CHECK(g.speech.phrase == Phrase::Thinking);
+    }
+    CHECK(g.speech.phrase == Phrase::None);
+    // It only remarks on some of the hits.
+    g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    int remarks = 0;
+    for (int tick = 0; tick < 200; ++tick) {
+        const Phrase before = g.speech.phrase;
+        g.foes[0].health = 24;
+        if (tick % 5 == 0)
+            g.shots[0] = {g.foes[0].pos - at(4, 0), at(8, 0), true};
+        g.tick({});
+        remarks += g.speech.phrase == Phrase::Right && before != Phrase::Right;
+    }
+    CHECK(remarks == 3);
+    // It falters once, when its health runs low.
+    g = facingAI(8);
+    g.tick({});
+    CHECK(g.speech.phrase == Phrase::StepBack && g.speech.faltered);
+    g.foes[0].wanderTicks = 1000;
+    for (int tick = 0; tick < 100; ++tick) {
+        g.tick({});
+        CHECK(tick < 40 || g.speech.phrase == Phrase::None);
+    }
+    // It apologises for the calves, and gloats over Mr Cow until he starts again.
+    g = grenadeAt(at(100, 100), 1);
+    g.calves[1] = {at(110, 100), {}, 1000, true};
+    for (int tick = 0; tick < 4; ++tick)
+        g.tick({});
+    CHECK(g.lost == 1 && g.speech.phrase == Phrase::Sorry);
+    for (int lives : {3, 1}) {
+        g = grenadeAt(at(160, 92), 40);
+        g.lives = lives;
+        g.player = g.foes[1].pos;
+        g.tick({});
+        CHECK(g.lives == lives - 1 && g.speech.phrase == Phrase::Again);
+        g.tick({.enter = true});
+        CHECK(g.speech.phrase == Phrase::None);
+    }
+    // It has the last word.
+    g = facingAI(1);
+    g.shots[0] = {g.foes[0].pos - at(4, 0), at(8, 0), true};
+    g.tick({});
+    CHECK(!g.foes[0].alive && g.speech.phrase == Phrase::Done);
+    g.say(Phrase::Kicker);
+    CHECK(g.speech.phrase == Phrase::Done);
+    // Other foes have nothing to say.
+    g = playing();
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.lives == 2 && g.speech.phrase == Phrase::None);
+}
+// Two pages take turns, as on a real machine. Words must come and go without a trace,
+// even where something passes over them.
+template <int Colours> static void checkWords() {
+    static uint16_t pages[2][Surface<Colours>::words], clean[Surface<Colours>::words];
+    static Canvas<Colours> turns[2], fresh;
+    turns[0].init(pages[0]);
+    turns[1].init(pages[1]);
+    Game g = facingAI();
+    g.foes[0].wanderTicks = 1000;
+    constexpr int row = Surface<Colours>::words / 200, bottom = 192 * row;
+    int page = 0;
+    const auto matches = [&] {
+        for (int i = 0; i < 2; ++i, page ^= 1)
+            turns[page].render(g);
+        fresh.init(clean);
+        fresh.render(g);
+        fresh.render(g);
+        return !memcmp(pages[page], clean, sizeof clean) && !memcmp(pages[page ^ 1], clean, sizeof clean);
+    };
+    CHECK(matches());
+    static uint16_t hedge[Surface<Colours>::words];
+    memcpy(hedge, clean, sizeof clean);
+    for (int i = 1; i < int(Phrase::Count); ++i) {
+        g.speech.phrase = Phrase(i);
+        turns[page].render(g);
+        page ^= 1;
+        g.aim = at(100 + 10 * i, 180); // The crosshair crosses the words.
+        CHECK(matches());
+        CHECK(memcmp(hedge + bottom, clean + bottom, 8 * row * 2));
+        g.aim = at(220, 92);
+        if (i % 2)
+            continue; // Straight on to the next
+        g.speech.phrase = Phrase::None;
+        CHECK(matches());
+        CHECK(!memcmp(hedge, clean, sizeof clean));
+    }
+}
+
 int main() {
     // The shortcuts for a 68000 must agree with ordinary arithmetic.
     for (int r = 1; r < 8192; ++r)
@@ -1300,6 +1400,13 @@ int main() {
     checkHerdOfThree();
     checkMandelbrot();
     checkAI();
+    checkPhrases();
+    checkWords<16>();
+    checkWords<256>();
+    checkWords<65536>();
+    for (char c : {'-', '.', '\'', '!', '?'})
+        CHECK(glyph(c) && legible(c));
+    CHECK(!legible(',') && !legible('#'));
     checkSheep();
     checkTea();
     checkWeapons();

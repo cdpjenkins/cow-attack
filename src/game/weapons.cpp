@@ -101,6 +101,8 @@ void Game::damage(Foe &f, int amount, Point direction) {
     if (f.health > 0) {
         f.hurt = 0;
         sounds |= f.type == FoeType::AI ? Clank : Wound;
+        if (f.type == FoeType::AI)
+            say(Phrase::Right);
         if (f.type == FoeType::Zombie) {
             constexpr int shove = 5;
             f.pos = clear(f.pos + motion(direction, shove * hz), body);
@@ -136,8 +138,12 @@ void Game::destroy(Foe &f, unsigned cues) {
                  : 100;
     if (f.type == FoeType::Sheep)
         explode(f.pos, false);
-    if (f.type == FoeType::Grenade)
+    if (f.type == FoeType::Grenade) {
         explode(f.pos, true);
+        say(Phrase::Kicker);
+    }
+    if (f.type == FoeType::AI)
+        say(Phrase::Done);
     if (splits(f.type))
         split(f);
 }

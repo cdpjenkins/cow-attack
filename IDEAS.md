@@ -78,9 +78,9 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 
 - **Choosing:** show one phrase at a time, and speak on every few hits and explosions rather than all of them. "THINKING..." overrides the rest, because it is the only one the player must see.
 - **Place:** write them in the bottom hedge, where they cover none of the action. The longest is 123 pixels wide, so they all fit.
-- **Drawing:** text in the field is normally drawn again every frame, which is slow on the Atari. Keep the phrase from frame to frame like the status bar, and draw it again only when it changes or something passes over it.
-- **Start screen:** its tips use the same place. "WOULD YOU LIKE ME TO TRY AGAIN?" shows while Mr Cow's death plays, then makes way for them.
-- **Font:** it has only A–Z and 0–9, so it needs an apostrophe, a full stop, an exclamation mark and a question mark. The level's name also needs a hyphen.
+- **Drawing:** text in the field is normally drawn again every frame, which is slow on the Atari. A phrase goes on the clean copy of the field instead, as tiles do, so it takes no time until it changes.
+- **Dying:** "WOULD YOU LIKE ME TO TRY AGAIN?" stays on the start screen for three seconds, or until Enter is pressed.
+- **Font:** it now has a hyphen, a full stop, an apostrophe, an exclamation mark and a question mark. Level names and hints can use them too.
 
 ### Things to watch
 
@@ -98,7 +98,7 @@ The AI talks in phrases that give it away. Each belongs to an event, so the joke
 
 Put it just before Final Iteration, with three or four calves and no other foes at first.
 
-It is called **Not Slop -- Load Bearing**. That is 24 characters, and the start screen has room for 28. Level names can only use letters, digits and spaces so far, so the level files, the editor and the font all need a hyphen. Two in a row should look like one long dash.
+It is called **Not Slop -- Load Bearing**. Two hyphens in a row are drawn as one long dash.
 
 ### Appearance
 
@@ -115,7 +115,7 @@ A boxy grey robot with a square head, angry red eyes, jagged teeth and a red bal
 
 1. **Rules (built):** the AI, its grenades and their tests, with stand-in artwork. To play it, run `./build/cow_attack --levels tests/ai.txt`.
 2. **Artwork and sounds (built):** the AI, grenades and slop in all three colour modes.
-3. **Phrases:** the punctuation and the text in the bottom hedge.
+3. **Phrases (built):** the punctuation and the text in the bottom hedge.
 4. **The level:** its map, the editor, the scripted player, Atari timings and the documents.
 
 ### Twists to add later

@@ -280,6 +280,10 @@ void moveAI(Foe &f, Game &game) {
         f.wanderTicks = throwTicks;
     } else if (f.wanderTicks == thinkTicks) {
         game.sounds |= Compute;
+        game.say(Phrase::Thinking);
+    } else if (f.failing() && !game.speech.faltered && !f.thinking()) {
+        game.speech.faltered = true;
+        game.say(Phrase::StepBack);
     }
 }
 void moveGrenade(Foe &f, Game &game) {

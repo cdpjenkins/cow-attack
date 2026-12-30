@@ -1,5 +1,5 @@
 cow-attack-levels 1
-level Not Slop Load Bearing
+level Not Slop -- Load Bearing
 hint Shoot the grenades before they reach you
 map
 %#%###%##%##%%%##%##

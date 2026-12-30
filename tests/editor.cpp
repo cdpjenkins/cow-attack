@@ -196,7 +196,7 @@ static void tools() {
     editor.type(" 2, the \xc3\xa9nd!                          x");
     CHECK(editor.typed.size() == 28);
     editor.finish(true);
-    CHECK(std::string(editor.level().name) == "New Level 2 the nd");
+    CHECK(std::string(editor.level().name) == "New Level 2 the nd!");
     editor.enter(Editor::Entry::Hint);
     editor.type("Mind out");
     editor.finish(false);

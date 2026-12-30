@@ -194,6 +194,14 @@ struct Treat {
 // and then nothing can touch him for a moment.
 constexpr int teaTicks = 8 * hz, safeTicks = hz;
 constexpr unsigned resizeTicks = hz / 2; // Flicker between sizes
+// What the AI says. A later one can interrupt those before it.
+enum class Phrase : uint8_t { None, Kicker, Right, Sorry, StepBack, Thinking, Again, Done, Count };
+struct Speech {
+    Phrase phrase = Phrase::None;
+    int ticks = 0;       // Until it stops talking
+    int quiet = 0;       // Until it can chat again
+    bool faltered = false; // Whether it has said that its health is low
+};
 struct Level;
 struct Game {
     unsigned sounds = Moo; // Initial Ready screen, then one mask per tick.
@@ -208,6 +216,7 @@ struct Game {
     int grazing = 0, tea = 0, safe = 0; // Ticks left
     unsigned resized = UINT32_MAX;       // Ticks since Mr Cow grew or shrank
     VisualEvent extraLife{};
+    Speech speech{};
     Phase phase = Phase::Ready;
     int level = 0, lives = 3, score = 0, checkpoint = 0, saved = 0, lost = 0, cooldown = 0;
     uint32_t seed = 1, random = 1;
@@ -241,6 +250,7 @@ struct Game {
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
     void serve(int tile);
     void lob(const Foe &ai);
+    void say(Phrase phrase);
 
   private:
     void resize(unsigned cues);

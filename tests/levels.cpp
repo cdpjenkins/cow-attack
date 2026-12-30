@@ -85,7 +85,7 @@ static void mistakes() {
     refuse("cow-attack-levels 2\n", 1, "This is not a file of levels for this version of Cow Attack");
     refuse("cow-attack-levels 1\n\n", 2, "There are no levels in this file");
     refuse(plain + "hello\n", 21, "This is not part of a level");
-    change("Test 1", "Test, 1", 2, "Names and hints can only use letters, digits and spaces");
+    change("Test 1", "Test, 1", 2, "Names and hints can only use letters, digits, spaces and - . ' ! ?");
     change("Test 1", "", 2, "Some text is missing");
     change("Test 1", "A name that has too many letters in it", 2, "A name can have at most 28 characters");
     change("hint Try", "hint 0123456789012345678901234567890123456789 Try", 3,

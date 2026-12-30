@@ -111,8 +111,8 @@ class Reader {
             fail("Some text is missing");
         for (; *rest; ++rest) {
             const char c = *rest;
-            if (!(c == ' ' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
-                return fail("Names and hints can only use letters, digits and spaces");
+            if (!legible(c))
+                return fail("Names and hints can only use letters, digits, spaces and - . ' ! ?");
             if (!most--)
                 return fail(tooLong);
             *to++ = c;
@@ -267,6 +267,10 @@ bool blocked(Point p, int radius) { return blockedAcross(p.x, radius) || blocked
 LevelSet chosen;
 } // namespace
 
+bool legible(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == ' ' ||
+           c == '-' || c == '.' || c == '\'' || c == '!' || c == '?';
+}
 const char *nameOf(FoeType type) { return foeNames[int(type)]; }
 const char *nameOf(HintColour colour) { return colourNames[int(colour)]; }
 char letterOf(Tile tile) { return tileLetters[int(tile)]; }

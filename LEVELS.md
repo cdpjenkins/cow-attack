@@ -117,7 +117,7 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 
 | Line | Meaning |
 | --- | --- |
-| `hint Some words` | Shown on the start screen. Up to 45 letters, digits and spaces. A name can have 28. |
+| `hint Some words` | Shown on the start screen. Up to 45 characters: letters, digits, spaces and `-` `.` `'` `!` `?`. A name can have 28. Two hyphens make a dash. |
 | `hint-colour violet` | `gold`, `white` or `violet`. It is gold if you leave this out. |
 | `cow 160 92` | Where Mr Cow starts. Every level needs this. |
 | `calf 60 60` | A calf. From one to 8. |

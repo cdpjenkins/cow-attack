@@ -502,9 +502,7 @@ void Editor::type(const char *letters) {
     const size_t longest = entry == Entry::Name ? Level::longestName : Level::longestHint;
     for (; *letters; ++letters) {
         const char c = *letters;
-        const bool fine = c == ' ' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
-                          (c >= 'A' && c <= 'Z');
-        if (entry != Entry::None && fine && typed.size() < longest)
+        if (entry != Entry::None && legible(c) && typed.size() < longest)
             typed += c;
     }
 }

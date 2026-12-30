@@ -122,6 +122,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
     // What the status bar shows on this page
     int prevScore, prevLives, prevEnemies, prevLost, prevSaved, prevLevel, prevExposed;
     Field shown; // The tiles on this page
+    Phrase spoken; // And what the AI says at the bottom
     void init(uint16_t *buffer);
     void render(const Game &g);
     // Change the tiles that differ, before the next restore. Pages that take turns
@@ -134,6 +135,7 @@ template <int Colours> struct Canvas : Surface<Colours> {
   private:
     using Surface<Colours>::box, Surface<Colours>::text;
     void tile(int column, int row, Tile kind);
+    void speak(Phrase phrase);
     void border(int x, int y, int w, int h);
     void number(int x, int y, int value, int digits, Ink ink);
     void status(const Game &g);
