@@ -123,4 +123,11 @@ inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius,
         velocity.y = -velocity.y;
     pos = pos + velocity;
 }
+// Any direction. Each number has its own statement, because compilers differ in which argument
+// of a call they work out first, and every machine must play the same game.
+inline Point anyWay(uint32_t &random) {
+    const int x = remainder(next(random), 65) - 32;
+    const int y = remainder(next(random), 65) - 32;
+    return at(x, y);
+}
 } // namespace cow

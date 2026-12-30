@@ -74,9 +74,10 @@ void Game::resize(unsigned cues) {
 // Calves are as helpless in space as asteroids are, but slower.
 void Game::tumble(Calf &calf) {
     constexpr int slowest = 8, range = 9;
-    while (!calf.velocity.x && !calf.velocity.y)
-        calf.velocity = motion(at(remainder(next(random), 65) - 32, remainder(next(random), 65) - 32),
-                               slowest + remainder(next(random), range));
+    while (!calf.velocity.x && !calf.velocity.y) {
+        const Point way = anyWay(random);
+        calf.velocity = motion(way, slowest + remainder(next(random), range));
+    }
     calf.pos = wrap(calf.pos + calf.velocity, calfRadius);
 }
 // While Mr Cow crosses an edge, he can be touched on both sides of the screen. Move
@@ -153,7 +154,7 @@ void Game::crumble(const Foe &rock) {
     const int pieces = 2 + (next(random) >> 4 & 1);
     Point way{};
     while (square(way) < 16 * 16 * 256)
-        way = at(remainder(next(random), 65) - 32, remainder(next(random), 65) - 32);
+        way = anyWay(random);
     for (int i = 0; i < pieces; ++i) {
         Foe *piece = spawn(centre, type);
         if (!piece)

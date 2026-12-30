@@ -313,7 +313,7 @@ void moveRock(Foe &f, Game &game) {
     const int size = int(f.type) - int(FoeType::Asteroid);
     ++f.gait;
     while (!f.velocity.x && !f.velocity.y)
-        f.velocity = at(remainder(next(game.random), 65) - 32, remainder(next(game.random), 65) - 32);
+        f.velocity = anyWay(game.random);
     if (!f.wanderTicks) {
         // It has a direction, but not yet a speed.
         f.wanderTicks = 1;
