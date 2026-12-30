@@ -31,8 +31,10 @@ template <int Colours> Ending play(SDL_Renderer *renderer, Game &game, bool smok
             if (event.type == SDL_EVENT_QUIT)
                 return Ending::Close;
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+#ifndef __EMSCRIPTEN__ // Quitting would leave a dead canvas on the page.
                 if (event.key.key == SDLK_ESCAPE)
                     return Ending::Escape;
+#endif
                 if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)
                     in.enter = true;
                 if (event.key.key == SDLK_SPACE)
