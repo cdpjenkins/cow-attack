@@ -34,6 +34,9 @@ while you are big costs you the tea. Any other hit costs a life and
 resets the current level and its points. You have three lives.
 Save every calf for a 1000 point bonus.
 
+To play other levels, put them beside the program as LEVELS.TXT. The
+file LEVELS.md at the address below explains how to write them.
+
 Copyright (C) 2026 Chris Jenkins. Free software under the GNU General
 Public License version 3, with no warranty. See LICENCE.TXT.
 Source: https://github.com/cdpjenkins/cow-attack

@@ -125,8 +125,10 @@ template <int Colours> struct Canvas : Surface<Colours> {
     void init(uint16_t *buffer);
     void render(const Game &g);
     // Change the tiles that differ, before the next restore. Pages that take turns
-    // to be drawn on must be given the same field.
-    void lay(const Field &field);
+    // to be drawn on must be given the same field. Stop when the limit is reached,
+    // and carry on next time.
+    void lay(const Field &field, int limit = tileCount);
+    static constexpr int tilesPerFrame = 2 * tileColumns;
     using Surface<Colours>::sprite;
 
   private:

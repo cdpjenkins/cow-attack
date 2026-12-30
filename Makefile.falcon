@@ -2,7 +2,7 @@ CROSS ?= m68k-atari-mintelf-
 BUILD = build-falcon
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
-GAME = $(addprefix $(BUILD)/src/game/,game.o foes.o weapons.o)
+GAME = $(addprefix $(BUILD)/src/game/,level.o game.o foes.o weapons.o)
 AUDIO = $(BUILD)/src/audio/mixer16.o
 FONT = $(BUILD)/src/view/font.o
 DEPTHS = 16 256 65536
@@ -48,5 +48,10 @@ $(BUILD)/src/audio/mixer16.o: $(BUILD)/sounds16.inc
 $(BUILD)/sounds16.inc: tools/sounds.py $(wildcard assets/audio/*.wav)
 	mkdir -p $(@D)
 	python3 tools/sounds.py 16 $@
+
+$(BUILD)/src/game/level.o: $(BUILD)/levels.inc
+$(BUILD)/levels.inc: tools/levels.py assets/levels/standard.txt
+	mkdir -p $(@D)
+	python3 tools/levels.py assets/levels/standard.txt $@
 
 .PHONY: all

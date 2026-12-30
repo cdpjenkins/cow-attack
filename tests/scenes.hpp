@@ -145,6 +145,7 @@ template <typename Record> void showScenes(Record record) {
     g.load();
     record(g);
     g.tick({.enter = true});
+    g.safe = 400; // Watch without being caught
     for (int i = 0; i < 18; ++i)
         g.tick({});
     record(g);
@@ -156,7 +157,6 @@ template <typename Record> void showScenes(Record record) {
             g.calves[0] = {f.pos, {}, 50, true};
             break;
         }
-    g.safe = 200; // Watch without being caught
     for (int i = 0; i < 40; ++i) {
         g.tick({.dx = i % 16 < 8 ? 1 : -1, .aim = g.foes[2].pos, .fire = true});
         if (i == 12 || i == 36)

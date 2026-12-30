@@ -7,7 +7,8 @@ namespace cow {
 // 8-bit mono DMA sound. The STE's XBIOS has no sound calls, so use the chip.
 class SteAudio {
     // Keep up to 123 ms ahead of the DMA reader, as busy frames take that long.
-    static constexpr int capacity = 4096, ahead = 1536;
+    // Panels and new fields take longer still, but a delay does not matter there.
+    static constexpr int capacity = 8192, ahead = 1536, farAhead = 3584;
     int8_t *buffer = nullptr;
     int write = 0;
     SteMixer mixer;
@@ -66,7 +67,7 @@ class SteAudio {
         base = address;
         memset(buffer, 0, capacity);
         mixer.trigger(cues);
-        fill(ahead);
+        fill(farAhead);
         Supexec(start);
     }
     ~SteAudio() {
@@ -75,7 +76,7 @@ class SteAudio {
             Mfree(buffer);
         }
     }
-    void play(unsigned cues) {
+    void play(unsigned cues, bool prompt = true) {
         if (!buffer)
             return;
         mixer.trigger(cues);
@@ -83,12 +84,12 @@ class SteAudio {
         if (read >= capacity)
             read = 0; // Just about to repeat
         int queued = (write - int(read) + capacity) % capacity;
-        if (queued > ahead) {
+        if (queued > farAhead) {
             // Underrun. Resume just beyond the current DMA position.
             write = (read + 64) % capacity;
             queued = 64;
         }
-        fill(ahead - queued);
+        fill((prompt ? ahead : farAhead) - queued);
     }
 };
 } // namespace cow

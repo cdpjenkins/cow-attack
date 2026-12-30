@@ -13,7 +13,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
-| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. |
+| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
@@ -76,14 +76,22 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 
 ### Background tiles
 
-`tiles.png` is one row of 16 × 16 tiles without transparency, in the same order as `Tile` in `src/game/game.hpp`. It is not in the manifest. The field is 20 tiles across and 11½ down, so only the top half of the last row shows. Each level gives the game a map of tile numbers. The renderer paints them on a clean copy of the field, then draws the line around the edge on top. Each screen buffer remembers which tiles it shows and repaints only those that change.
+`tiles.png` is one row of 16 × 16 tiles without transparency, in the same order as `Tile` in `src/game/game.hpp`. It is not in the manifest. The field is 20 tiles across and 11½ down, so only the top half of the last row shows. Hedges fill the outermost tiles. Each level has a [map](LEVELS.md#the-map) with a letter for each tile. The renderer paints them on a clean copy of the field, then draws the line around the edge on top. Each screen buffer remembers which tiles it shows and repaints only those that change. When a new level changes most of them, it repaints up to four rows a frame before play starts and two during play, so the new field wipes in from the top. Painting it all in one frame would interrupt the sound.
+
+| Levels | Scenery |
+| --- | --- |
+| 1 to 5 | Daisies, buttercups and clover, in a different mix each time. Level 4 has fallen leaves too. |
+| 6 and 8 | Scraps of checked blanket, with clover on level 6 and crumbs on level 8. Among the rats, crumbs would look like eaten cheese. |
+| 7 | Straw, dried mud and a cart track |
+| 9 | Dead grass, fallen leaves and grave slabs lying flat |
+| 10 and 11 | Triangles, with spirals on level 11 |
 
 ### Colour modes
 
 All modes share `manifest.json`, so matching sheets must have the same size and layout.
 
 - **65536 colours** converts the RGBA sheets to RGB565. `inks.json` holds the colours used for text, panels and the line around the field. Pasture and Blade must match the plain grass and the tufts in `tiles.png`.
-- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 78 entries and rejects artwork with more than 256.
+- **256 colours** uses the same sheets and inks. The converter collects every RGB565 colour into a palette, so nothing is lost. It currently needs 89 entries and rejects artwork with more than 256.
 - **16 colours** has its own indexed sheets. `assets/sprites/16/palette.json` lists the 16 colours in STE `#rgb` form and assigns an index to each ink. Colour 0 is also the screen border.
 
 The 16-colour sheets have an extra transparent entry, which leaves all 16 colours available for drawing. Save them as non-interlaced indexed or RGBA PNGs using only colours from the palette. The converter matches pixels by colour, so your editor may reorder the palette. After changing a palette colour, update the sheets to match.

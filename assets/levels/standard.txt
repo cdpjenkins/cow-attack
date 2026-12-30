@@ -1,0 +1,297 @@
+cow-attack-levels 1
+
+# The standard levels. LEVELS.md describes the format.
+
+level Home Field
+hint Touch calves to save them   Click to shoot
+hint-colour white
+map
+%%%#%%%%%##%###%#%##
+#c.c......cd,..:..d%
+#.;.'.dd..d`...dd..%
+%,.`.....;.....c'd.#
+%c.dd.,......d....d#
+%:';...'d.cd.:,..:`%
+#'.....'d,.d.'.d.:.%
+#.dd....d..d,d`,...%
+%..d;d.:'d.d.:.c;`.%
+%.`c.cd.d;...:.....%
+%.;:d.d..:.d,.....d#
+%#%#%%#%#%%%##%%%#%%
+cow 160 92
+calf 90 80
+calf 230 80
+calf 160 148
+stampeder 26 26
+stampeder 294 26
+stampeder 26 166
+end
+
+level Split Herd
+hint Purple marks show which calves to guard
+hint-colour violet
+map
+##%%##%###%%#%#%####
+%';.b;,.:..b`bb....#
+%.'.,;..,.`,.,;.'..#
+#db..b.b...........%
+%;.,b:dbbb`.......:#
+#.,.....,;......d.'#
+#`b`b,..bdd..:..d.'%
+%:,,;d....b;:.b;.:.#
+%:......''....b.d.,#
+#...:......`....:..%
+#.b.d.,.b,..bb;....%
+%%###%%#%%##%%%%#%%#
+cow 160 92
+laser 196 92
+calf 68 60
+calf 252 60
+calf 104 146
+calf 216 146
+stampeder 160 24
+stampeder 160 168
+rustler 24 152
+rustler 296 152
+end
+
+level Off the Lead
+hint Dogs chase calves   Move in to scare them
+map
+###%#%%##%##%%#%#%#%
+#.;...,.;bc..c.cd..#
+%.;:..;.d.....,dd.:%
+%.`....b.d.,.',d.;.%
+%..d.,...:..dc...;.#
+%::.b;....dc...c...#
+%d`'.;.b....,c.d`d:%
+%c.c,..,...,:..,d`.#
+#d..;.c.....'.:.`;;%
+%.d'c..'.c;;c.b.c.c%
+#.d.....d...b;.....#
+######%%%%%#%%##%#%#
+cow 160 92
+laser 116 92
+calf 96 76
+calf 224 76
+calf 105 143
+calf 215 143
+calf 160 28
+dog 24 26
+dog 296 26
+dog 160 168
+end
+
+level Snake in the Grass
+hint Dodge the mark   Shoot the coiled snake
+map
+##%%%#%%####%###%#%%
+#b..,b...,.....::l'%
+%.:..cc;.;.:....:l.#
+#.....'.:..:b;lb..,%
+%.,b.c:;.;.l....:.l#
+%c..b;b,........'.l%
+#..lcl',l:;.;.b:,..#
+%.........l..b..`l.%
+#....l.b..;..;.`.`.%
+%`.,:,.b....ll..;;:#
+#bbb..;.......',..,#
+##%#%%%%%%%%#%%%#%#%
+cow 160 92
+calf 166 144
+calf 81 86
+calf 79 31
+calf 232 33
+calf 245 92
+snake 90 143
+snake 30 64
+snake 296 52
+snake 40 156
+snake 272 163
+end
+
+level Lunch Break
+hint Eat grass for a life   Stop for one second
+map
+##%#%%#%#%#%%%#%%%#%
+#.cc,.c....;`d'c...#
+%c.`.`.....,;...c..%
+%;.c....`.c...':d`.#
+#.'c.;.....,....d..%
+%;;;.'.,.'....'..cc%
+#';..,....;,`c..c:.%
+#.c.`:..,c..c,:,.c;#
+%:;;`,c.:,:c`d..,.d#
+%...:.....c......:c#
+%...,.'c.,:..cc.,.`%
+###%#%%%#%#%%###%#%#
+cow 160 92
+grass 124 92
+laser 200 92
+calf 68 92
+calf 245 92
+stampeder 296 26
+stampeder 26 160
+end
+
+level The Big Cheese
+hint Shoot rats early   Cheese makes them grow
+map
+#%##%%%#%%%%%#%%##%#
+#cc..:..,;..c.kk.c.%
+#..C.k.....k..,cC'.%
+#.'kk..:.'.c.k;...c%
+#.;.`.ck'',,:,k::..#
+%:`.c.....'..'..c..#
+%.k...;.,.k..:k::..%
+%..k`c.'.....k..c..#
+%..C.......k....C..#
+%k...::..'C.k.`..;.#
+#c....,..k;.'`k...:%
+#%%#%#%%#%%##%#%#%##
+cow 160 92
+calf 108 76
+calf 212 76
+calf 108 144
+calf 212 144
+rat 24 92
+rat 296 92
+rat 110 26
+rat 210 168
+rustler 250 24
+rustler 40 168
+end
+
+level Baa Baa Boom
+hint Dead sheep explode   Keep your distance
+map
+#%###%%%%#%##%#%%%%%
+#..::r;:mm...:.m'..#
+#....r,.,,....m.m`.#
+#.s;.rsm.`.....;...#
+%sm.,r..,`s.m.s.m'.%
+#..;.r..s,;'..,.m:.%
+%:m`.r;:..s...s...,%
+%....r.'......:.;..#
+#.:`:r,....,.;.....%
+#s.s.r..m';..,...m.%
+#.s,;r...:,.',.,m..#
+%%%#%#%#%##%%%###%%%
+cow 160 92
+tea 124 92
+calf 54 100
+calf 118 151
+calf 151 38
+calf 267 41
+calf 268 95
+sheep 26 26
+sheep 47 24
+sheep 290 168
+sheep 24 168
+end
+
+level Shaken Not Stirred
+hint Shoot a can to launch it   Then stand clear
+map
+#%%%%#%#%%#%#%%%#%#%
+%..:.....,.`,,..p..#
+%...:k,.,.:..;;...'#
+#.p.k..`kpk;.;...:.#
+#..:.`.;'...`k;:;..#
+%.,.k..:.`.....;,.`#
+%...:`k`.;p.`;:;.`:#
+%p...:;..;..;;,,..'%
+%...p.p..;,...k.,`.#
+%k....'..k:..;.p...#
+#.,.'p.p....pp:..;'#
+%#%##%#%#%##%###%%%#
+cow 160 92
+calf 36 40
+calf 284 144
+calf 284 40
+calf 36 144
+can 100 26 down
+can 220 164 up
+can 290 92 left
+rustler 160 24
+rustler 160 168
+end
+
+level Night of the Grazing Dead
+hint Zombies take two shots   Save calves early
+map
+#%#%###%%#%#%%%##%##
+#...g......gx.l...x%
+#..........g..g....#
+#.......l........x.#
+#..gx..............#
+#.g...g.......x....%
+%..lx..gg...x....x.#
+#.......g..g.......#
+#x.x.g...........g.#
+%.gg.....gx..x.....#
+%..............l...#
+##%##%%###%%%##%%%%#
+cow 160 92
+tea 160 140
+calf 64 48
+calf 256 48
+calf 64 140
+calf 256 140
+can 110 22 right
+buried 30
+end
+
+level Three Is a Herd
+hint Triangles split in three   Finish one first
+map
+###%%%%%#%%%#%###%%%
+#.....tt...........%
+#...t........t.....#
+#..................#
+#........t.........#
+#...u........t.....%
+#t...t.............#
+#...t.........ttu..%
+%.....t........t.t.#
+#..t....t.......tu.#
+#................t.#
+%%#%####%#####%%%%%#
+cow 160 92
+laser 196 92
+calf 100 140
+calf 207 33
+calf 46 149
+calf 286 24
+triangle 34 33
+triangle 276 162
+end
+
+level Final Iteration
+hint The Mandelbrot takes many hits   Keep moving
+hint-colour violet
+map
+%#%###%##%##%%%##%##
+#.t.....o.o...o...t#
+#......o.......u...#
+#...o.u.o...o......%
+%o.....o......o...o%
+%..............u...%
+%.u.......t...o...t%
+%.........t...t....%
+#......t..o....o...%
+#..o......o.....u.t#
+%..................#
+#%%##%%#%##%%##%%#%%
+cow 160 92
+tea 200 92
+calf 60 92
+calf 104 24
+calf 264 40
+calf 264 158
+mandelbrot 292 104
+sheep 26 26
+sheep 26 166
+can 200 40 up
+fragment 294 72
+end

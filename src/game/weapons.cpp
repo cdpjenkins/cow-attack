@@ -103,9 +103,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
         sounds |= Wound;
         if (f.type == FoeType::Zombie) {
             constexpr int shove = 5;
-            f.pos = f.pos + motion(direction, shove * hz);
-            f.pos.x = clamp(f.pos.x, body * scale, (width - body) * scale);
-            f.pos.y = clamp(f.pos.y, body * scale, (height - body) * scale);
+            f.pos = clear(f.pos + motion(direction, shove * hz), body);
         }
         return;
     }

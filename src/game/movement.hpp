@@ -5,6 +5,7 @@ namespace cow {
 constexpr int body = 6, bigBody = 8;
 constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
+constexpr int strikeRange = 48; // How far a snake lunges
 constexpr int radiusOf(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::Triangle ? 12
            : type == FoeType::GiantRat                              ? 10
@@ -77,6 +78,17 @@ constexpr Point stepTowards(Point d, int stride) {
 }
 constexpr Point motion(Point d, int speed) { return stepTowards(d, stride(speed)); }
 inline int clamp(int v, int low, int high) { return v < low ? low : v > high ? high : v; }
+// Whether something of this radius would be in a hedge, and where it would stop.
+constexpr bool blockedAcross(int x, int radius) {
+    return x < (west + radius) * scale || x > (east - radius) * scale;
+}
+constexpr bool blockedDown(int y, int radius) {
+    return y < (north + radius) * scale || y > (south - radius) * scale;
+}
+inline Point clear(Point p, int radius) {
+    return {clamp(p.x, (west + radius) * scale, (east - radius) * scale),
+            clamp(p.y, (north + radius) * scale, (south - radius) * scale)};
+}
 // Wander about, turning every so often: after two calm spells on average.
 inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng,
                  int calm = hz) {
@@ -92,9 +104,9 @@ inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius,
     }
     --turns;
     Point p = pos + velocity;
-    if (p.x < radius * scale || p.x > (width - radius) * scale)
+    if (blockedAcross(p.x, radius))
         velocity.x = -velocity.x;
-    if (p.y < radius * scale || p.y > (height - radius) * scale)
+    if (blockedDown(p.y, radius))
         velocity.y = -velocity.y;
     pos = pos + velocity;
 }
