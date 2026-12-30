@@ -301,17 +301,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         sprite(*(g.space ? art::calf_floating : art::calf).sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
-    for (const Foe *foe : foes) {
-        const Foe &f = *foe;
-        if (const Calf *target = g.targetCalf(f)) {
-            auto [x, y] = target->pos.pixels();
+    // Mark each calf that is a target, only once however many foes are after it.
+    enum : uint8_t { Unmarked, DogMark, RustlerMark };
+    uint8_t marks[maxCalves]{};
+    for (const Foe *foe : foes)
+        if (const Calf *target = g.targetCalf(*foe))
+            marks[target - g.calves] = foe->type == FoeType::Dog ? DogMark : RustlerMark;
+    for (int i = 0; i < maxCalves; ++i)
+        if (marks[i]) {
+            auto [x, y] = g.calves[i].pos.pixels();
             // Keep the warning inside the pasture even at the top edge.
-            int top = y + hud + (y < 15 ? 6 : -13);
-            box(x - 2, top - 1, 5, 9, Ink::Panel);
-            box(x - 1, top, 3, 4, f.type == FoeType::Dog ? Ink::Gold : Ink::Violet);
-            box(x - 1, top + 5, 3, 2, Ink::White);
+            sprite(*art::mark.sample(0, marks[i] - DogMark), {x, y + (y < 15 ? 6 : -13)});
         }
-    }
     for (const Foe *foe : foes) {
         const Foe &f = *foe;
         if (f.type == FoeType::Snake) {
@@ -561,10 +562,10 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         box(52, 68, 216, 76 + extra, Ink::Mint);
         box(54, 70, 212, 72 + extra, Ink::Panel);
         if (feline && g.cat.alive) {
-            text(110, 125, "MR CAT SURVIVED", Ink::White);
-            number(174, 125, catBonus, 3, Ink::Gold);
+            text(122, 125, "MR CAT SURVIVED", Ink::White);
+            number(186, 125, catBonus, 3, Ink::Gold);
         } else if (feline) {
-            text(118, 125, "MR CAT WILL BE BACK", Ink::Pink);
+            text(122, 125, "MR CAT WILL BE BACK", Ink::Pink);
         }
         text(162 - 8 * n, 77, title, Ink::Gold, 4);
         if (g.phase != Phase::Over) {
