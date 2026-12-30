@@ -2,7 +2,7 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-Nothing here is built. Numbers are starting points.
+Nothing here is built. Numbers are starting points. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -11,7 +11,8 @@ Nothing here is built. Numbers are starting points.
 3. If he dies, the level goes on without him. Only Mr Cow's death loses it.
 4. If he dies in one level, he can still appear in a later one.
 5. The player gets a bonus if he survives the level.
-6. He is in only a few levels: none of the early ones, then now and again later on.
+6. He is in only a few levels: none of the early ones, then now and again later on. He starts with two, both new.
+7. He is a grey and white cat with amber eyes. See [how he looks](#how-he-looks).
 
 ## Why it is worth doing
 
@@ -38,7 +39,7 @@ He does not chase rats, although he is a cat. A rat of any size is deadly to tou
 
 Good enough that his death feels like bad luck or the player's fault, and not his own stupidity. He should not be perfect, or he may as well be immortal. Let him notice hazards a moment late, as a person would.
 
-The scripted player already avoids hazards by comparing nine possible moves against every foe. That is a good start, but probably too slow to do every tick on an STE. He can think again every four or five ticks, which also gives him his slower reactions.
+The scripted player already avoids hazards by comparing nine possible moves against every foe. Mr Cat can do the same, but only every fifth tick. That saves time on an STE and gives him his slower reactions.
 
 ## His weapon
 
@@ -47,6 +48,22 @@ The scripted player already avoids hazards by comparing nine possible moves agai
 - **While Mr Cow grazes:** Mr Cow cannot shoot then, but Mr Cat still can. That makes him good cover.
 - **Crosshair right on top of him:** he keeps his last direction.
 - **Looks:** his shots need a different colour, so that the player can tell them apart.
+
+## How he looks
+
+He is based on a real cat, from two photographs.
+
+- **Body:** a sturdy cat with a plain slate grey back, broad shoulders and a round head. No stripes or patches.
+- **Tail:** thick and darker than the rest of him. He holds it straight up, with the tip curled over like a hook.
+- **White:** a narrow blaze from between his eyes that widens over his muzzle, and a white chest. All four paws are white.
+- **Eyes and nose:** amber eyes and a pink nose, with long white whiskers.
+
+The rats are grey with pink as well, so he needs to look different at a glance:
+
+- **Full colour:** make him a darker, warmer grey than the rats.
+- **16 colours:** the palette has only one grey, and the rats use it. Make his white and amber parts larger than life, and try shading the grey with a darker colour.
+- **Shape:** pointed ears, and a thick dark tail with a hook at the end, where a rat's is thin and pink. From above, let the tail trail behind him and sway. Small rats are 8 × 8 and medium ones 16 × 16, so at 12 × 12 he is between the two and size alone will not do.
+- **If that is not enough:** give him a bright collar.
 
 ## Dying
 
@@ -62,26 +79,70 @@ He does not rescue calves. That is Mr Cow's job, and it would take away the main
 
 ## Things to watch
 
-- **Difficulty:** the standard levels are balanced for one gun. He should appear only in levels that ask for him, with a line such as `cat 200 92` in the level file. The other levels and the recorded game would then play exactly as before.
-- **Shots:** there is room for 16 at once. Mr Cow has about three in flight and Mr Cat would have two, so that is enough.
-- **Artwork:** a 12 × 12 cat facing eight ways, with running, sitting and dying frames, plus a small gun at 32 angles. This is the biggest part of the work. He must not look like the dog.
-- **Sounds:** all 32 sound slots are taken. His gun can share Mr Cow's zap, but a yowl when he dies needs a change to the sound code first.
-- **STE speed:** one more animal, its gun and two more shots. It should be modest, but needs measuring.
-- **Scripted player:** it must allow for his shots near sheep, or its estimates will be wrong.
+- **Difficulty:** the standard levels are balanced for one gun. He appears only in levels that ask for him, with a line such as `cat 200 92` in the level file. The other levels play exactly as before.
+- **STE speed:** one more animal, its gun and two more shots. Not measured yet. The target is at most 2.5 ms a frame.
+- **Artwork:** this is the biggest part of the work. He must not look like the dog.
 
-## Stages
+## Plan
 
-1. **Rules:** following, avoiding, firing and dying, with stand-in artwork.
-2. **Try it:** play it on several existing levels before drawing anything. This idea depends on whether he is fun or annoying, and only playing will tell. Also measure how often he survives a level.
-3. **Artwork and sounds.**
-4. **His first level,** the editor, the scripted player and Atari timings.
+One commit for each stage. Stop after stage 2 for a decision, because this idea depends on whether he is fun or annoying.
+
+### Stage 1: rules
+
+Everything he does, with a stand-in picture made from an existing sheet.
+
+**Movement**
+- He thinks every fifth tick and keeps to that choice in between. He runs at 88 pixels a second, slightly faster than Mr Cow's 80, so that he can keep up.
+- First he lists the hazards within about 70 pixels. Then he compares standing still and the eight directions, looking about 5 and 10 ticks ahead.
+- Staying clear of hazards counts most, then being 30 to 70 pixels from Mr Cow. Ties go to whatever he is already doing, so he does not jitter.
+- Things he must understand: where a launched can or a rolling grenade is heading, where a snake is about to strike, a zombie that is still climbing out, and that a sheep's shrapnel flies 48 pixels.
+- He uses no random numbers, so he behaves the same on every machine.
+
+**Shooting**
+- One plasma shot every 10 ticks while the fire button is held. Mr Cow's is every 5. Mr Cat keeps to plasma even when Mr Cow has the laser.
+- He uses the same 16 shot slots. Mr Cow has at most 3 in flight and Mr Cat 2, so there is room.
+- Tea does nothing for him.
+
+**Dying and the bonus**
+- Whatever would hurt Mr Cow kills him in one hit. Shrapnel and grenades are used up when they hit him.
+- Snakes count him when they look for whatever is nearest. One that catches him lies still to eat, as it does after a calf.
+- New zombies come up clear of him, as they already do for Mr Cow and the calves.
+- He is back whenever the level starts again. If he is alive when it is cleared, that is worth 500 points.
+
+**Level files:** `cat x y`, at most one. He cannot be in a hedge or in space.
+
+**Tests:** following without crowding, avoiding each kind of hazard, firing only with the button held, everything that kills him, the bonus, coming back after a retry, and levels without him staying exactly as they are. The recorded game must not change at all in this stage.
+
+### Stage 2: try him out
+
+- Make `tests/cat.txt`, with copies of six existing levels that include him: Lunch Break, The Big Cheese, Baa Baa Boom, Fast Food, Three Is a Herd and Not Slop.
+- Teach the scripted player not to fire while a sheep is close to him, then play 300 games of each level with and without him.
+- Report how often he survives, what kills him, and how much easier he makes each level. He should survive about 60 to 80% of levels.
+- Measure his cost on an emulated STE.
+- **Then you play it, and we decide whether to go on.** Likely changes: how close he stays, how careful he is, and how often he fires.
+
+### Stage 3: artwork and sounds
+
+- A 12 × 12 cat facing eight ways: running (4 frames), sitting and washing (4) and a puff of fur when he dies. A small gun at 32 angles. Shots in their own colour.
+- All of it in full colour and in 16 colours, following [how he looks](#how-he-looks). Compare him side by side with the rats, dogs and calves before going further.
+- A yowl when he dies. All 32 sound slots are taken, because the sounds for each tick are the bits of one 32-bit number. Widen it to 64 bits, which touches the mixer and the sound code for each machine. His gun shares Mr Cow's zap, which plays once if they fire together.
+- "MR CAT SURVIVED 500" on the screen that ends a level.
+
+### Stage 4: his levels
+
+- Build his two levels. See [below](#his-levels).
+- **Editor:** a Mr Cat to place, one for each level. The estimate also says how often he survives.
+- **Recorded game:** include his position, then record it again. It must stay the same up to his first level.
+- Test pictures, a profiler scene, the documents and the package's readme.
+- The full checks: desktop, memory, and emulated Falcon and STE.
 
 ## His levels
 
 - **Which ones:** none of the early levels, then a few scattered among the later ones. The player should have learned the game before he turns up, and be pleased to see him again.
 - **How he arrives:** he is simply there when the level begins. He is not something to find.
-- **First appearance:** a new level designed around him. After that, he can join one or two more.
-- **Existing levels:** adding him to one makes it easier, so it may need more foes. It also changes the recorded game from that point on.
+- **First appearance:** a new level just after The Milky Way, which makes it level 12. Suggested title: **Raining Cats and Dogs**. Dogs run away from Mr Cow, so he usually chases them off instead of shooting them. With Mr Cat somewhere else, they run into the crosshairs of a second gun. That shows off what he is for. Start with about seven dogs, two snakes and four calves.
+- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. Suggested title: **When the Cat's Away**. Rats grow into giants that hunt Mr Cow and ignore Mr Cat, so he can shoot them from the side while Mr Cow leads them about. If he dies, the player has to finish them alone, which is what the title warns of. Start with about eight rats, five pieces of cheese, one snake and four calves.
+- **Existing levels:** he does not join any, so none of them needs rebalancing.
 
 ## Twists to add later
 
