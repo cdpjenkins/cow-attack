@@ -148,6 +148,9 @@
     "origin": [4, 4],
     "clips": {"smoke": [0, 4, 4, true]}
   },
+  "asteroid.png": {"size": [32, 32], "origin": [16, 16], "clips": {"asteroid": [0, 8, 7, true]}},
+  "boulder.png": {"size": [16, 16], "origin": [8, 8], "clips": {"boulder": [0, 8, 5, true]}},
+  "pebble.png": {"size": [8, 8], "origin": [4, 4], "clips": {"pebble": [0, 8, 3, true]}},
   "triangle.png": {
     "size": [32, 32],
     "origin": [16, 16],

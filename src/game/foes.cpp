@@ -304,6 +304,26 @@ void moveGrenade(Foe &f) {
         f.velocity = motion({16 * f.velocity.x, 16 * f.velocity.y}, roll);
     bounce(f);
 }
+// Out of sight before it comes back, so that it never has to be in two places.
+void moveRock(Foe &f, Game &game) {
+    struct Pace {
+        int slowest, range;
+    };
+    constexpr Pace paces[] = {{15, 11}, {25, 21}, {40, 31}};
+    const int size = int(f.type) - int(FoeType::Asteroid);
+    ++f.gait;
+    while (!f.velocity.x && !f.velocity.y)
+        f.velocity = at(remainder(next(game.random), 65) - 32, remainder(next(game.random), 65) - 32);
+    if (!f.wanderTicks) {
+        // It has a direction, but not yet a speed.
+        f.wanderTicks = 1;
+        f.gait = next(game.random);
+        f.velocity = motion(f.velocity, paces[size].slowest + remainder(next(game.random), paces[size].range));
+    }
+    if (f.rising)
+        --f.rising;
+    f.pos = wrap(f.pos + f.velocity, 16 >> size);
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -329,6 +349,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Grenade) {
         moveGrenade(f);
+        return;
+    }
+    if (isRock(f.type)) {
+        moveRock(f, game);
         return;
     }
     if (sierpinski(f.type)) {

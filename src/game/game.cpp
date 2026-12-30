@@ -3,6 +3,8 @@
 namespace cow {
 namespace {
 constexpr int walk = 80, briskWalk = 104, wander = 8;
+// In space: how much faster he goes for each second of pushing, and how fast he can go
+constexpr int thrust = 120, topSpeed = 120;
 } // namespace
 int Game::levelCount() { return levels().count; }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
@@ -21,6 +23,8 @@ void Game::begin(const Level &l) {
     player = l.cow;
     direction = {8 * scale, 0};
     facing = {0, 1};
+    space = l.space;
+    drift = {};
     walking = false;
     poseAge = fieldAge = 0;
     neighbour = 0;
@@ -64,6 +68,14 @@ int Game::girth() const { return tea ? bigBody : body; }
 void Game::resize(unsigned cues) {
     resized = 0;
     sounds |= cues;
+}
+// Nothing slows him down but pushing the other way.
+void Game::coast(Point push) {
+    if (push.x || push.y)
+        drift = drift + stepTowards(at(32 * push.x, 32 * push.y), stride(thrust) / hz);
+    if (!touches(drift, {}, 0) && square(drift) > times(stride(topSpeed) / 16, stride(topSpeed) / 16))
+        drift = motion(drift, topSpeed);
+    player = wrap(player + drift, 0);
 }
 int Game::enemies() const {
     int n = buried;
@@ -111,6 +123,26 @@ void Game::split(const Foe &foe) {
         piece->velocity = motion(at(32 * corner.x, 32 * corner.y), partSpeed);
         piece->rising = partTicks;
         piece->gait = gait;
+    }
+}
+// Two or three pieces fly apart, in directions as different as possible.
+void Game::crumble(const Foe &rock) {
+    const FoeType type = FoeType(int(rock.type) + 1);
+    const Point centre = rock.pos;
+    const int pieces = 2 + (next(random) >> 4 & 1);
+    Point way{};
+    while (square(way) < 16 * 16 * 256)
+        way = at(remainder(next(random), 65) - 32, remainder(next(random), 65) - 32);
+    for (int i = 0; i < pieces; ++i) {
+        Foe *piece = spawn(centre, type);
+        if (!piece)
+            return;
+        piece->velocity = way;
+        piece->rising = partTicks;
+        piece->gait = next(random);
+        // Turn half way round, or a third.
+        way = pieces == 2 ? Point{-way.x, -way.y}
+                          : Point{(-4 * way.x - 7 * way.y) / 8, (7 * way.x - 4 * way.y) / 8};
     }
 }
 // Come up near all four hedges in turn, clear of Mr Cow and the calves.
@@ -238,7 +270,10 @@ void Game::tick(Input in) {
     walking = moving;
     if (walking)
         facing = {in.dx, in.dy};
-    player = clear(player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk), girth());
+    if (space)
+        coast({in.dx, in.dy});
+    else
+        player = clear(player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk), girth());
     if (in.cycle) {
         arsenal.cycle();
         flashAge = UINT32_MAX;

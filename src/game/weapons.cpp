@@ -113,6 +113,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
                : f.type == FoeType::Grenade                                 ? Splat
                : f.type == FoeType::AI                                      ? Bang | Shrink
                : f.type == FoeType::Shard                                   ? Chime
+               : f.type == FoeType::Asteroid                                ? Bang
                : splits(f.type)                                             ? Crack
                : fullHealth(f.type) > 1 && !isRat(f.type)                   ? Bang
                                                                             : Explosion);
@@ -124,6 +125,8 @@ void Game::destroy(Foe &f, unsigned cues) {
     f.alive = false;
     // Grenades never run out, so they are worth nothing.
     score += f.type == FoeType::Grenade                             ? 0
+             : f.type == FoeType::Asteroid                          ? 20
+             : f.type == FoeType::Boulder                           ? 50
              : f.type == FoeType::Mandelbrot || f.type == FoeType::AI ? 500
              : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
                        f.type == FoeType::Shard || f.type == FoeType::GiantRat
@@ -146,6 +149,8 @@ void Game::destroy(Foe &f, unsigned cues) {
         say(Phrase::Done);
     if (splits(f.type))
         split(f);
+    if (f.type == FoeType::Asteroid || f.type == FoeType::Boulder)
+        crumble(f);
 }
 
 // Aim the first grenade at Mr Cow and the others to either side of him.

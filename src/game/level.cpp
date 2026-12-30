@@ -9,7 +9,7 @@ const char standard[] =
 #include "levels.inc"
     ;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
-constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou";
+constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou-+*";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
 // The tile for each character, or Count if there is none. Searching the letters for every
 // tile took an STE a third of the time it needs to read a file.
@@ -26,7 +26,7 @@ struct TileTable {
 constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
-                                    "bigrat",    "giantrat", "ai",         "grenade", "triangle", "fragment", "shard"};
+                                    "bigrat",    "giantrat", "ai",         "grenade", "asteroid", "boulder", "pebble", "triangle", "fragment", "shard"};
 static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
 struct Direction {
     const char *name;
@@ -213,6 +213,9 @@ class Reader {
             } else if (same(key, "laser")) {
                 once(bool(level.laser));
                 level.laser = spot();
+            } else if (same(key, "space")) {
+                once(level.space);
+                level.space = true;
             } else if (same(key, "buried")) {
                 once(level.buried);
                 level.buried = number(mostBuried);
@@ -279,7 +282,7 @@ Fault read(const char *text, long length, LevelSet &set) { return Reader(text, l
 const char *flaw(const Level &level) {
     if (!level.cow)
         return "Mr Cow has nowhere to start";
-    if (!level.calves)
+    if (!level.calves && !level.space)
         return "There are no calves";
     if (!level.foes && !level.buried)
         return "There are no foes";
@@ -287,6 +290,11 @@ const char *flaw(const Level &level) {
     for (int row = 0; row < tileRows; ++row)
         for (int column = 0; column < tileColumns; ++column, ++tile) {
             const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
+            if (level.space) {
+                if (solid(*tile) || edible(*tile))
+                    return "There can be no hedges or cheese in space";
+                continue;
+            }
             if (edge && !solid(*tile))
                 return "There is a gap in the hedge around the field";
             // Foes cannot find a way round one yet.
@@ -309,6 +317,8 @@ const char *flaw(const Level &level) {
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {
         const auto &foe = level.threats[i];
+        if (isRock(foe.type) != level.space)
+            return level.space ? "Only asteroids can be in space" : "Asteroids can only be in space";
         if (blocked(foe.pos, radius(foe.type)))
             return "A foe starts in a hedge";
         if (touches(foe.pos, level.cow, radius(foe.type) + body))

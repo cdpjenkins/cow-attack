@@ -15,11 +15,12 @@ constexpr const char *tileTitles[] = {
     "Grass",       "Tufts 1",   "Tufts 2",    "Tufts 3", "Tufts 4",       "Tufts 5", "Cheese",
     "",            "",          "",           "Hedge",   "Thick hedge",   "Daisies", "Buttercups",
     "Clover",      "Blanket",   "Crumbs",     "Straw",   "Mud",           "Ruts",    "Dead grass",
-    "Grave",       "Leaves",    "Triangles",  "Spiral",  "Large triangle"};
+    "Grave",       "Leaves",    "Triangles",  "Spiral",  "Large triangle", "Space",
+    "Stars", "Bright stars"};
 static_assert(std::size(tileTitles) == size_t(Tile::Count));
 constexpr const char *foeTitles[] = {
     "Stampeder", "Rustler", "Dog",     "Snake",     "Sheep",    "Mandelbrot", "Can",  "Zombie",
-    "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Triangle",
+    "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Asteroid",   "Boulder", "Pebble", "Triangle",
     "Fragment",  "Shard"};
 static_assert(std::size(foeTitles) == size_t(FoeType::Shard) + 1);
 constexpr const char *kindTitles[] = {"", "Mr Cow", "Calf", "Grass to eat", "Tea", "Laser"};

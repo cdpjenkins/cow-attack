@@ -43,6 +43,8 @@ std::string write(const Level &level) {
         text += std::string("hint ") + level.hint + '\n';
     if (level.hintColour != HintColour::Gold)
         text += std::string("hint-colour ") + nameOf(level.hintColour) + '\n';
+    if (level.space)
+        text += "space\n";
     text += "map\n";
     const Tile *tile = level.field.tiles;
     for (int row = 0; row < tileRows; ++row) {

@@ -4,7 +4,7 @@ Mr Cow is in space. The movement keys no longer walk him about: they accelerate 
 
 There are asteroids. A large one breaks into two or three medium ones when shot, a medium one into two or three small ones, and a small one is gone.
 
-Nothing here is built. Numbers are starting points.
+The movement and the asteroids are built, with stand-in artwork, and are fun to play. The rest is not. To try them, run `./build/cow_attack --levels tests/space.txt`.
 
 ## Decisions
 
@@ -30,7 +30,7 @@ Much of what it needs exists. The [Sierpinski triangles](../SPRITES.md) already 
 
 There are no hedges in space. Mr Cow, the calves and the asteroids leave on one side and come back on the other, as in *Asteroids*.
 
-Normally that means drawing things twice and checking for collisions across the join. Both can be avoided by letting things go completely out of sight before they come back. The cost is that Mr Cow is hidden for about a quarter of a second at top speed, and longer if he drifts slowly. If that is annoying, he could come back sooner than the asteroids do.
+Asteroids go completely out of sight before they come back, so they never have to be in two places. Mr Cow would be hard to follow if he did that. He crosses at once instead, and is drawn on both sides while he does.
 
 Shots stop at the edge, as they do now.
 
@@ -63,7 +63,7 @@ Calves drift about in space suits, which stops this from being just *Asteroids* 
 
 ## Stages
 
-1. **Try the movement:** one space level with stand-in artwork, three large asteroids and no calves yet. Play it, and settle the acceleration and how wrapping feels before going on.
+1. **Try the movement (built):** one space level with stand-in artwork, three large asteroids and no calves yet. Play it, and settle the acceleration and how wrapping feels before going on.
 2. **Rules:** calves, the level file and tests.
 3. **Artwork:** Mr Cow's helmet and jet, asteroids, calves in space suits and stars.
 4. **The level:** start with one, and add a second only if it is fun. This includes the scripted player, the editor, Atari timings and the documents.
