@@ -35,7 +35,7 @@ static void click(Editor &editor, int x, int y, bool right = false) {
 static void files(const std::string &standard) {
     // Each standard level is written just as it stands in the file.
     Document document;
-    CHECK(!parse(standard, document) && document.pages.size() == 14);
+    CHECK(!parse(standard, document) && document.pages.size() == 16);
     CHECK(document.text() == standard);
     for (const Page &page : document.pages)
         CHECK(page.source == page.clean);
@@ -162,7 +162,7 @@ static void tools() {
     CHECK(editor.level().cow && !editor.message.empty());
     click(editor, 200, 150);
     CHECK(editor.level().cow.x == 200 && editor.level().cow.y == 150);
-    for (Kind kind : {Kind::Grass, Kind::Tea, Kind::Laser}) {
+    for (Kind kind : {Kind::Cat, Kind::Grass, Kind::Tea, Kind::Laser}) {
         editor.tool = {kind};
         click(editor, 40, 80);
         CHECK(editor.under(40, 80).kind == kind);
@@ -354,6 +354,17 @@ static void estimates() {
     CHECK(describe({4, 3, 1, 3 * 10 * hz}, {4, 2, 0, 0}) ==
           "Wins 75 in 100   Saves all 25 in 100   10 seconds   Was 50 and 0");
     CHECK(describe({4, 0, 0, 0}, {}) == "Wins 0 in 100   Saves all 0 in 100");
+    // How often Mr Cat survives, if he is there, in a line that fits on the screen
+    CHECK(easy.cat == -1);
+    Level joined = home;
+    joined.cat = {130, 92};
+    const Estimate both = run(joined);
+    CHECK(both.cat > 0 && both.cat <= both.wins);
+    CHECK(describe({4, 4, 1, 4 * 10 * hz, 3}, {4, 2, 0, 0, 1}) ==
+          "Wins 100 in 100   Saves all 25   Mr Cat 75   10 seconds   Was 50 0 25");
+    CHECK(describe({4, 4, 4, 4 * 100 * hz, 4}, {4, 4, 4, 0, 4}).size() < 79);
+    CHECK(describe({4, 4, 1, 0, 3}, {4, 2, 0, 0}) ==
+          "Wins 100 in 100   Saves all 25   Mr Cat 75   0 seconds   Was 50 0");
 }
 static void circles() {
     Editor editor;

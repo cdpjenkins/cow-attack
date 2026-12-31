@@ -301,6 +301,40 @@ asteroid 280 40
 asteroid 40 150
 end
 
+level Raining Cats and Dogs
+hint Dogs chase Mr Cat   Keep him close
+map
+##%%##%%##%%%###%###
+#.`:..c,`b`b.c,bb..%
+#.:.,..::b'bcd'.cdb%
+%.c;..cd.c...`c.:.`%
+%d,d..:...:..c.db.,%
+%:;:b,.`..d;;..:.::#
+%,'.'`..'d.,:....:.#
+#.;`..c...'...c.c..#
+%,..;.cc..c:c...c..#
+%.b..bbd.db.`c';...%
+%.c.b'bbb;.`..';.b:%
+%%%#%#%#%##%%##%%#%#
+cow 160 92
+cat 124 96
+calf 130 72
+calf 190 72
+calf 130 116
+calf 190 116
+dog 24 26
+dog 296 26
+dog 24 164
+dog 296 164
+dog 24 92
+dog 296 92
+dog 160 26
+rat 70 40
+rat 250 40
+rat 70 150
+rat 250 150
+end
+
 level Three Is a Herd
 hint Triangles split in three   Finish one first
 map
@@ -348,6 +382,45 @@ calf 60 140
 calf 200 36
 calf 210 150
 ai 288 92
+end
+
+level When the Cat's Away
+hint Mr Cat eats rats   Keep him alive
+map
+%%%###%%#%#%#%%#####
+#s.s..``,....s.kk..#
+%,k.:.:k...;..;k,.'#
+%.'k.:C..mm.`C.'..`#
+#..s:,.m:.s.,.,..'.%
+#ssC`.s,.m..s.`.s..%
+#km'....'m..:..:C.,%
+%.k.`sk;..;.'.s...,%
+#.;k;kCmk:;;kC':.``#
+#,;'.:.k.ss'k.:'`..%
+#...,;.s.s.k:mms...%
+%###%#####%#####%#%#
+cow 160 92
+cat 124 96
+calf 111 67
+calf 209 59
+calf 112 122
+rat 58 26
+rat 255 26
+rat 46 166
+rat 241 166
+rat 26 83
+rat 294 68
+rat 26 148
+rat 294 118
+rat 26 76
+rat 294 155
+giantrat 34 78
+giantrat 286 106
+giantrat 102 150
+dog 30 26
+dog 290 166
+snake 165 27
+snake 152 160
 end
 
 level Final Iteration

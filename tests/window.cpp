@@ -66,9 +66,9 @@ int main() {
         button(true, 100, 40);
         moveTo(150, 40);
         button(false, 150, 40);
-        click(width + 36, thingsTop + 12);
+        click(width + 60, thingsTop + 12);
         click(60, 60);
-        click(width + 84, thingsTop + 36);
+        click(width + 12, thingsTop + 50);
         click(250, 60);
         key(SDLK_P);
         key(SDLK_RETURN);

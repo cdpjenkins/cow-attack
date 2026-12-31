@@ -301,17 +301,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         sprite(*(g.space ? art::calf_floating : art::calf).sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
-    for (const Foe *foe : foes) {
-        const Foe &f = *foe;
-        if (const Calf *target = g.targetCalf(f)) {
-            auto [x, y] = target->pos.pixels();
+    // Mark each calf that is a target, only once however many foes are after it.
+    enum : uint8_t { Unmarked, DogMark, RustlerMark };
+    uint8_t marks[maxCalves]{};
+    for (const Foe *foe : foes)
+        if (const Calf *target = g.targetCalf(*foe))
+            marks[target - g.calves] = foe->type == FoeType::Dog ? DogMark : RustlerMark;
+    for (int i = 0; i < maxCalves; ++i)
+        if (marks[i]) {
+            auto [x, y] = g.calves[i].pos.pixels();
             // Keep the warning inside the pasture even at the top edge.
-            int top = y + hud + (y < 15 ? 6 : -13);
-            box(x - 2, top - 1, 5, 9, Ink::Panel);
-            box(x - 1, top, 3, 4, f.type == FoeType::Dog ? Ink::Gold : Ink::Violet);
-            box(x - 1, top + 5, 3, 2, Ink::White);
+            sprite(*art::mark.sample(0, marks[i] - DogMark), {x, y + (y < 15 ? 6 : -13)});
         }
-    }
     for (const Foe *foe : foes) {
         const Foe &f = *foe;
         if (f.type == FoeType::Snake) {
@@ -407,7 +408,19 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
     for (const auto &s : g.shots)
         if (s.active)
-            sprite(*(s.strong ? art::strong : art::bolt).sample(0, 0), s.pos.pixels());
+            sprite(*(s.feline ? art::cat_bolt : s.strong ? art::strong : art::bolt).sample(0, 0),
+                   s.pos.pixels());
+    if (g.cat.alive) {
+        const Cat &cat = g.cat;
+        const bool still = !cat.velocity.x && !cat.velocity.y;
+        const auto *pose = (still ? art::cat_sitting : art::cat_running).sample(heading(cat.facing, 8), cat.gait);
+        const Point aim = g.phase == Phase::Ready ? g.aim - cat.pos : cat.direction;
+        const auto muzzle = drawRider(*this, cat.pos.pixels(), *pose, art::cat_gun, aim);
+        if (auto flash = art::flash.sample(0, cat.flash))
+            sprite(*flash, muzzle);
+    } else if (auto frame = art::cat_puff.sample(0, g.catDeath.age)) {
+        sprite(*frame, g.catDeath.pos.pixels());
+    }
     const Frame<Colours> *impact = nullptr;
     if (g.death.age < art::hit.duration() + art::death.duration()) {
         int d = heading(g.lastFacing, 8);
@@ -542,9 +555,18 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         int n = 0;
         while (title[n])
             ++n;
-        box(54, 71, 216, 76, Ink::Shadow);
-        box(52, 68, 216, 76, Ink::Mint);
-        box(54, 70, 212, 72, Ink::Panel);
+        // One more line if this level has Mr Cat
+        const bool feline = g.phase != Phase::Over && levels().levels[g.level].cat;
+        const int extra = feline ? 11 : 0;
+        box(54, 71, 216, 76 + extra, Ink::Shadow);
+        box(52, 68, 216, 76 + extra, Ink::Mint);
+        box(54, 70, 212, 72 + extra, Ink::Panel);
+        if (feline && g.cat.alive) {
+            text(122, 125, "MR CAT SURVIVED", Ink::White);
+            number(186, 125, catBonus, 3, Ink::Gold);
+        } else if (feline) {
+            text(122, 125, "MR CAT WILL BE BACK", Ink::Pink);
+        }
         text(162 - 8 * n, 77, title, Ink::Gold, 4);
         if (g.phase != Phase::Over) {
             text(98, 103, "SAVED", Ink::White);
@@ -559,7 +581,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                 text(132, 114, "PERFECT RESCUE", Ink::Mint);
         } else
             text(118, 107, "THE HERD NEEDS YOU", Ink::Pink);
-        text(104, 125, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
+        text(104, 125 + extra, g.phase == Phase::Clear ? "ENTER FOR NEXT" : "ENTER TO RETRY", Ink::Mint, 2);
     }
     if (g.phase == Phase::Playing || g.phase == Phase::Ready)
         sprite(*art::crosshair.sample(0, 0), g.aim.pixels());

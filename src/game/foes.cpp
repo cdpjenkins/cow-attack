@@ -28,6 +28,13 @@ void moveSnake(Foe &f, Game &game) {
                 nearest = calf.pos;
             }
         }
+        if (game.cat.alive) {
+            const int distance = square(game.cat.pos - f.pos);
+            if (distance < best) {
+                best = distance;
+                nearest = game.cat.pos;
+            }
+        }
         // Giants are too big to swallow.
         if ((game.slotOf(f) + game.fieldAge) % tastes == 0)
             for (const auto &rat : game.foes) {
@@ -91,7 +98,7 @@ int alongFence(int delta, int position, int extent) {
     return position < extent * scale / 2 ? 1 : -1;
 }
 void moveDog(Foe &dog, Game &game) {
-    constexpr int approach = 35, escape = 65;
+    constexpr int approach = 35, escape = 65, sprint = 70;
     Point away = dog.pos - game.player;
     // Separate thresholds prevent rapid switches at the edge of the danger zone.
     dog.fleeing = touches(dog.pos, game.player, dog.fleeing ? 72 : 48);
@@ -109,6 +116,10 @@ void moveDog(Foe &dog, Game &game) {
             dog.velocity = motion(at(0, alongFence(away.y, p.y, height)), escape);
         else if (blockedDown(p.y, body))
             dog.velocity = motion(at(alongFence(away.x, p.x, width), 0), escape);
+    } else if (game.chasesCat(dog)) {
+        ++dog.gait;
+        dog.wanderTicks = 0;
+        dog.velocity = motion(game.cat.pos - dog.pos, sprint);
     } else if (const Calf *target = game.targetCalf(dog)) {
         dog.velocity = motion(target->pos - dog.pos, approach);
     } else {
@@ -154,7 +165,7 @@ void moveZombie(Foe &f, Game &game) {
         return;
     if ((index + game.fieldAge) % turns == 0 || (!f.velocity.x && !f.velocity.y)) {
         const int pace = f.type == FoeType::ZombieCalf ? stride(scamper) : paces[index % 4];
-        f.velocity = stepTowards(game.player - f.pos, pace);
+        f.velocity = stepTowards(game.quarry(f.pos) - f.pos, pace);
     }
     f.pos = f.pos + f.velocity;
     const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
@@ -244,7 +255,7 @@ struct Glide {
     }
 };
 constexpr Glide triangleGlide(20, 24), fragmentGlide(32, 18), shardGlide(48, 14);
-// Glide towards whichever corner leads closest to Mr Cow, pause, then choose
+// Glide towards whichever corner leads closest to Mr Cow or Mr Cat, pause, then choose
 // again. Uneven glides keep the pieces of one triangle from moving in step.
 void moveTriangle(Foe &f, Game &game) {
     constexpr int pause = 6;
@@ -260,9 +271,10 @@ void moveTriangle(Foe &f, Game &game) {
     }
     if (!f.wanderTicks) {
         f.wanderTicks = pause + glide.ticks + remainder(next(game.random), 6);
+        const Point target = game.quarry(f.pos);
         int best = 0x7fffffff;
         for (int i = 0; i < 3; ++i) {
-            int distance = square(clear(f.pos + glide.reach[i], size) - game.player);
+            int distance = square(clear(f.pos + glide.reach[i], size) - target);
             if (distance < best) {
                 best = distance;
                 f.velocity = glide.step[i];
@@ -371,7 +383,7 @@ void moveFoe(Foe &f, Game &game) {
                 : f.type == FoeType::Mandelbrot ? creep
                                                 : charge;
     const Calf *calf = game.targetCalf(f);
-    Point target = calf ? calf->pos : game.player;
+    Point target = calf ? calf->pos : game.quarry(f.pos);
     f.velocity = motion(target - f.pos, speed);
     ++f.gait;
     f.pos = clear(f.pos + f.velocity, radius(f.type));

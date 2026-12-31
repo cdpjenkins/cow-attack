@@ -14,7 +14,7 @@ struct Level {
     static constexpr int longestName = 28, longestHint = 45; // To fit on the start screen
     char name[longestName + 1] = "", hint[longestHint + 1] = "";
     HintColour hintColour = HintColour::Gold;
-    Spot cow{}, grass{}, tea{}, laser{};
+    Spot cow{}, cat{}, grass{}, tea{}, laser{};
     int calves = 0, foes = 0, cheeses = 0;
     Spot herd[maxCalves]{};
     struct Start {

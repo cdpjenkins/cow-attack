@@ -30,7 +30,7 @@ class DesktopAudio {
             SDL_DestroyAudioStream(stream);
     }
     bool ready() const { return stream != nullptr; }
-    void play(unsigned cues) {
+    void play(Cues cues) {
         if (!stream)
             return;
         mixer.trigger(cues);

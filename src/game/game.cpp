@@ -28,7 +28,10 @@ void Game::begin(const Level &l) {
     walking = false;
     poseAge = fieldAge = 0;
     neighbour = 0;
-    death = {};
+    death = catDeath = {};
+    cat = {};
+    cat.pos = l.cat;
+    cat.alive = bool(l.cat);
     grazing = tea = safe = 0;
     speech = {};
     resized = UINT32_MAX;
@@ -67,7 +70,7 @@ void Game::begin(const Level &l) {
         e = {};
 }
 int Game::girth() const { return tea ? bigBody : body; }
-void Game::resize(unsigned cues) {
+void Game::resize(Cues cues) {
     resized = 0;
     sounds |= cues;
 }
@@ -184,7 +187,7 @@ void Game::raiseWave() {
                                 side == 1 ? north + in : south - in)
                            : at(side ? west + in : east - in,
                                 north + margin + remainder(next(random), south - north - 2 * margin));
-            clear = !touches(pos, player, gap);
+            clear = !touches(pos, player, gap) && !(cat.alive && touches(pos, cat.pos, 44));
             for (auto &c : calves)
                 clear &= !c.alive || !touches(pos, c.pos, 44);
         }
@@ -212,9 +215,19 @@ int Game::exposed() const {
         n += c.alive;
     return n;
 }
+Point Game::quarry(Point from) const {
+    return cat.alive && square(cat.pos - from) < square(player - from) ? cat.pos : player;
+}
+// A dog forgets about calves when there is a cat to chase.
+bool Game::chasesCat(const Foe &dog) const {
+    constexpr int scent = 100;
+    return cat.alive && !dog.fleeing && touches(dog.pos, cat.pos, scent);
+}
 // Share the pursuit rule with the warning marker, including spawn-order ties.
 const Calf *Game::targetCalf(const Foe &foe) const {
     if (!foe.alive || (foe.type != FoeType::Rustler && foe.type != FoeType::Dog) || foe.fleeing)
+        return nullptr;
+    if (foe.type == FoeType::Dog && chasesCat(foe))
         return nullptr;
     const Calf *target = nullptr;
     int best = 0x7fffffff;
@@ -235,6 +248,7 @@ void Game::tick(Input in) {
         --beam.ticks;
     ++poseAge;
     death.advance();
+    catDeath.advance();
     extraLife.advance();
     if (resized != UINT32_MAX)
         ++resized;
@@ -334,6 +348,10 @@ void Game::tick(Input in) {
         --cooldown;
     if (in.fire && !grazing && !cooldown)
         fire();
+    if (cat.alive) {
+        moveCat();
+        fireCat(in.fire);
+    }
     if (buried && remainder(fieldAge, waveTicks) == 1)
         raiseWave();
     const Roll roll(foes);
@@ -385,6 +403,8 @@ void Game::tick(Input in) {
     // Tea or a recent hit has just saved him from it.
     if (burst)
         destroy(*burst, Splat);
+    if (cat.alive)
+        endangerCat(roll);
     // Share one gallop rhythm across nearby Stampeders.
     if (remainder(fieldAge, 12) == 1)
         for (const Foe *f : roll)
@@ -449,6 +469,8 @@ void Game::tick(Input in) {
             score += 1000;
             sounds |= Perfect;
         }
+        if (cat.alive)
+            score += catBonus;
         sounds |= Moo;
         phase = level + 1 == levelCount() ? Phase::Victory : Phase::Clear;
     }

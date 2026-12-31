@@ -2,7 +2,7 @@
 #include "arithmetic.hpp"
 #include "game.hpp"
 namespace cow {
-constexpr int body = 6, bigBody = 8;
+constexpr int body = 6, bigBody = 8, catBody = 5;
 constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
 constexpr int strikeRange = 48; // How far a snake lunges

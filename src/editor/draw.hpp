@@ -24,6 +24,7 @@ constexpr Tile skyPalette[] = {Tile::Void, Tile::Stars, Tile::BrightStars, Tile:
 constexpr int thingsTop = 4 * tileSize;
 constexpr Tool thingPalette[] = {
     {Kind::Cow},
+    {Kind::Cat},
     {Kind::Calf},
     {Kind::Grass},
     {Kind::Tea},
@@ -233,6 +234,9 @@ template <int Colours> class EditorArt {
             switch (tool.kind) {
             case Kind::Cow:
                 level.cow = spot;
+                break;
+            case Kind::Cat:
+                level.cat = spot;
                 break;
             case Kind::Calf:
                 level.herd[level.calves++] = spot;

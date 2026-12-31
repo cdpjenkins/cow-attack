@@ -257,6 +257,46 @@ def squeak(pitches, length, growl=0):
     return render
 
 
+def curve(t, points):
+    # Ease from each point to the next.
+    for (start, a), (stop, b) in zip(points, points[1:]):
+        if t <= stop:
+            k = (t - start) / (stop - start)
+            return a + (b - a) * k * k * (3 - 2 * k)
+    return points[-1][1]
+
+
+def yowl():
+    # The pitch leaps up and wavers, then falls as the mouth closes.
+    pitch = [(0, 330), (.10, 480), (.24, 860), (.46, 800), (.68, 520), (.82, 340)]
+    mouth = [(0, .1), (.12, .35), (.28, 1), (.5, .85), (.82, .1)]
+    loud = [(0, 0), (.05, .5), (.25, 1), (.52, .85), (.74, .3), (.82, 0)]
+    harsh = [(0, .6), (.15, .2), (.35, 1), (.6, .4), (.82, .2)]
+    # Resonances of the mouth: frequency closed and open, width and strength
+    formants = [(420, 1150, 130, 1), (1150, 1900, 190, .75), (2700, 3300, 300, .45)]
+    phase = 0
+    past = [(0, 0)] * 3
+
+    def render(t, noise):
+        nonlocal phase
+        wide = curve(t, mouth)
+        f = curve(t, pitch) * (1 + .022 * sin(tau * 9 * t) * min(1, 4 * t) + .004 * noise)
+        phase = (phase + f / RATE) % 1
+        voice = 2 * phase - 1
+        voice *= 1 - .35 * curve(t, harsh) * (.5 + .5 * sin(pi * f * t))
+        voice += .1 * noise * wide
+        value = 0
+        for i, (closed, opened, width, gain) in enumerate(formants):
+            decay = exp(-pi * width / RATE)
+            turn = tau * (closed + (opened - closed) * wide) / RATE
+            now, before = past[i]
+            out = 2.2 * voice * (1 - decay) + 2 * decay * sin(turn + pi / 2) * now - decay ** 2 * before
+            past[i] = out, now
+            value += gain * out
+        return value * curve(t, loud)
+    return render
+
+
 def compute():
     # Computer noises: short tones that hop about, which climb as it makes up its mind.
     rng = Random(404)
@@ -334,6 +374,7 @@ if __name__ == '__main__':
     save('squeak', .27, squeak([1500, 1750, 1350], .09))
     save('squeal', .54, squeak([640, 520], .27, .6))
     save('compute', .84, compute())
+    save('yowl', .82, yowl())
     save('splat', .62, splat())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

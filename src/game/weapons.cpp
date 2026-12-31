@@ -119,7 +119,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
                                                                             : Explosion);
 }
 
-void Game::destroy(Foe &f, unsigned cues) {
+void Game::destroy(Foe &f, Cues cues) {
     sounds |= cues;
     blasts[slotOf(f)] = {f.pos, 0};
     f.alive = false;

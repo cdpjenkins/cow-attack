@@ -58,6 +58,7 @@ std::string write(const Level &level) {
                     way + '\n';
     };
     put("cow", level.cow);
+    put("cat", level.cat);
     put("grass", level.grass);
     put("tea", level.tea);
     put("laser", level.laser);

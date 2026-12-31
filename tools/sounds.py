@@ -45,6 +45,7 @@ CLIPS = {
     'squeal': ('squeal', 0, .54, 1, 11500),
     'compute': ('compute', 0, .84, 1, 7600),
     'splat': ('splat', 0, .62, 1, 12500),
+    'yowl': ('yowl', 0, .82, 1, 13500),
     'hiss': ('hiss', .73, 1.21, 1, 17000),
 }
 

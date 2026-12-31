@@ -28,10 +28,12 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
 | Mr Cow in space | 16 × 16 | A white suit with orange braces, and his own face behind a glass helmet with a glint on it. A 12 × 12 jet has three flickering frames for each way he can be pushed. |
 | Calf in space | 8 × 8 | A white suit and a tiny helmet. It turns head over heels as it drifts. |
+| Mr Cat | 16 × 16 | Slate grey, with a white blaze and muzzle, amber eyes, a pink nose, white paws and a thick dark tail hooked at the tip. Four running frames. When he sits, his tail curls round him and he washes his face. A dark edge sets him apart from the rats, which have pink ones. His gun is 14 × 14 at 32 angles, with a pink tip to match his shots. He vanishes in a 20 × 20 puff of fur. |
 | Asteroids | 32 × 32, 16 × 16 and 8 × 8 | Grey, lumpy and cratered. They tumble in 16, 16 and 8 frames, but the light always comes from the top left. In 16 colours the shaded side is a chequered pattern, as plain dark blue vanishes against black. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
 | Cup of tea | 14 × 14 | Three frames of rising steam |
+| Target mark | 5 × 9 | An exclamation mark over a calf that a foe is after: gold for a dog and violet for a Rustler |
 | Strong shot | 6 × 6 | Larger and gold, for shots fired after tea |
 | Plasma cannon | 16 × 16 | Visible cyan muzzle, independent of body facing |
 | Laser | 16 × 16 | Pink forked muzzle and white core. Use the same artwork in the flashing pickup frame and on the cow. |
@@ -91,8 +93,10 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 | 7 | Straw, dried mud and a cart track |
 | 10 | Dead grass, fallen leaves and grave slabs lying flat |
 | 11 | Stars, with the Milky Way running across them |
-| 12 and 14 | Triangles, with spirals on level 14 |
-| 13 | Dead grass and grave slabs, with a muddy track where the AI patrols |
+| 12 | Daisies, buttercups and clover |
+| 13 and 16 | Triangles, with spirals on level 16 |
+| 14 | Dead grass and grave slabs, with a muddy track where the AI patrols |
+| 15 | Straw, dried mud and scraps of checked blanket |
 
 ### Colour modes
 
@@ -293,6 +297,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 17 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 76 320 × 200 screens exactly as they appear in Falcon memory. They cover all fourteen levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. Scenes 68–71 show Fast Food at Ready, then a snake coiling beside a rat, striking and feeding. Scenes 72–76 show The Milky Way at Ready, then Mr Cow under way, crossing a corner of the screen, breaking two asteroids and catching a calf. The expected file sizes are 9,728,000, 4,864,000 and 2,432,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 18 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 83 320 × 200 screens exactly as they appear in Falcon memory. They cover all sixteen levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. Scenes 68–71 show Fast Food at Ready, then a snake coiling beside a rat, striking and feeding. Scenes 72–76 show The Milky Way at Ready, then Mr Cow under way, crossing a corner of the screen, breaking two asteroids and catching a calf. Scenes 77–80 show Raining Cats and Dogs at Ready, then Mr Cat shooting a dog, washing himself and being caught. Scenes 81–83 show When the Cat's Away at Ready, then Mr Cat eating a giant rat and surviving the level. The expected file sizes are 10,624,000, 5,312,000 and 2,656,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.
