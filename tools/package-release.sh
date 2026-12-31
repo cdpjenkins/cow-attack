@@ -22,7 +22,7 @@ Plasma reaches 112 pixels. The laser pierces foes up to 96 pixels away.
 Touch calves to rescue them. Purple marks show Rustler targets.
 Shoot all enemies and rescue all survivors to finish a level.
 Rats grow each time they finish some cheese. Shoot them while they
-are small.
+are small. Snakes eat them too, until they become giants.
 Shot sheep explode: keep your distance.
 Shot cans of fizzy pop take off the way you shot them and flatten
 anything in their path, including you.
@@ -31,6 +31,7 @@ catch come back as zombies.
 Triangles split into three smaller ones. Finish one family first.
 The AI throws grenades that roll and bounce. Shoot them from afar, or
 just as it throws them.
+In space, the keys push you about. Push the other way to slow down.
 Tea makes you bigger, faster and stronger for eight seconds. A hit
 while you are big costs you the tea. Any other hit costs a life and
 resets the current level and its points. You have three lives.

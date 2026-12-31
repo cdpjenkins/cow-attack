@@ -9,7 +9,7 @@ const char standard[] =
 #include "levels.inc"
     ;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
-constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou";
+constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou-+*~=";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
 // The tile for each character, or Count if there is none. Searching the letters for every
 // tile took an STE a third of the time it needs to read a file.
@@ -26,7 +26,7 @@ struct TileTable {
 constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
-                                    "bigrat",    "giantrat", "ai",         "grenade", "triangle", "fragment", "shard"};
+                                    "bigrat",    "giantrat", "ai",         "grenade", "asteroid", "boulder", "pebble", "triangle", "fragment", "shard"};
 static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
 struct Direction {
     const char *name;
@@ -213,6 +213,9 @@ class Reader {
             } else if (same(key, "laser")) {
                 once(bool(level.laser));
                 level.laser = spot();
+            } else if (same(key, "space")) {
+                once(level.space);
+                level.space = true;
             } else if (same(key, "buried")) {
                 once(level.buried);
                 level.buried = number(mostBuried);
@@ -263,7 +266,9 @@ class Reader {
         return {message, lineNumber};
     }
 };
-bool blocked(Point p, int radius) { return blockedAcross(p.x, radius) || blockedDown(p.y, radius); }
+bool blocked(const Level &level, Point p, int radius) {
+    return !level.space && (blockedAcross(p.x, radius) || blockedDown(p.y, radius));
+}
 LevelSet chosen;
 } // namespace
 
@@ -287,6 +292,11 @@ const char *flaw(const Level &level) {
     for (int row = 0; row < tileRows; ++row)
         for (int column = 0; column < tileColumns; ++column, ++tile) {
             const bool edge = !row || row == tileRows - 1 || !column || column == tileColumns - 1;
+            if (level.space) {
+                if (solid(*tile) || edible(*tile))
+                    return "There can be no hedges or cheese in space";
+                continue;
+            }
             if (edge && !solid(*tile))
                 return "There is a gap in the hedge around the field";
             // Foes cannot find a way round one yet.
@@ -297,19 +307,23 @@ const char *flaw(const Level &level) {
                 (row < 2 || row > tileRows - 3 || column < 2 || column > tileColumns - 3))
                 return "There is cheese beside a hedge";
         }
-    if (blocked(level.cow, bigBody))
+    if (blocked(level, level.cow, bigBody))
         return "Mr Cow starts in a hedge";
     for (int i = 0; i < level.calves; ++i)
-        if (blocked(level.herd[i], calfRadius))
+        if (blocked(level, level.herd[i], calfRadius))
             return "A calf starts in a hedge";
     for (const Spot &treat : {level.grass, level.tea, level.laser})
-        if (treat && blocked(treat, treatRadius))
+        if (treat && blocked(level, treat, treatRadius))
             return "The grass, tea or laser is in a hedge";
+    if (level.space && (level.grass || level.tea))
+        return "Grass and tea need the ground beneath them";
     int sheep = 0, robots = 0, most = 0;
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {
         const auto &foe = level.threats[i];
-        if (blocked(foe.pos, radius(foe.type)))
+        if (isRock(foe.type) != level.space)
+            return level.space ? "Only asteroids can be in space" : "Asteroids can only be in space";
+        if (blocked(level, foe.pos, radius(foe.type)))
             return "A foe starts in a hedge";
         if (touches(foe.pos, level.cow, radius(foe.type) + body))
             return "A foe starts on top of Mr Cow";
@@ -326,6 +340,8 @@ const char *flaw(const Level &level) {
     if (robots && sheep)
         return "A level with an AI cannot have sheep";
     // Leave room for every shard, zombie and bitten calf, and for the last blast.
+    if (level.space && level.buried)
+        return "Zombies cannot be buried in space";
     if (level.buried)
         most += maxCrowd;
     if (zombies)

@@ -7,11 +7,15 @@ constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
 constexpr int strikeRange = 48; // How far a snake lunges
 constexpr int radiusOf(FoeType type) {
-    return type == FoeType::Mandelbrot || type == FoeType::Triangle || type == FoeType::AI ? 12
+    return type == FoeType::Mandelbrot || type == FoeType::Triangle || type == FoeType::AI ||
+                   type == FoeType::Asteroid
+               ? 12
            : type == FoeType::GiantRat                              ? 10
-           : type == FoeType::Fragment || type == FoeType::BigRat   ? 7
+           : type == FoeType::Fragment || type == FoeType::BigRat ||
+                     type == FoeType::Boulder
+               ? 7
            : type == FoeType::ZombieCalf || type == FoeType::Shard || type == FoeType::Rat ||
-                   type == FoeType::Grenade
+                   type == FoeType::Grenade || type == FoeType::Pebble
                ? 4
                : body;
 }
@@ -90,6 +94,14 @@ inline Point clear(Point p, int radius) {
     return {clamp(p.x, (west + radius) * scale, (east - radius) * scale),
             clamp(p.y, (north + radius) * scale, (south - radius) * scale)};
 }
+// Leave one side of the screen and come back on the other, once this many pixels past it.
+inline Point wrap(Point p, int margin) {
+    const int across = (width + 2 * margin) * scale, down = (height + 2 * margin) * scale;
+    const int edge = margin * scale;
+    p.x += p.x < -edge ? across : p.x >= across - edge ? -across : 0;
+    p.y += p.y < -edge ? down : p.y >= down - edge ? -down : 0;
+    return p;
+}
 // Wander about, turning every so often: after two calm spells on average.
 inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng,
                  int calm = hz) {
@@ -110,5 +122,12 @@ inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius,
     if (blockedDown(p.y, radius))
         velocity.y = -velocity.y;
     pos = pos + velocity;
+}
+// Any direction. Each number has its own statement, because compilers differ in which argument
+// of a call they work out first, and every machine must play the same game.
+inline Point anyWay(uint32_t &random) {
+    const int x = remainder(next(random), 65) - 32;
+    const int y = remainder(next(random), 65) - 32;
+    return at(x, y);
 }
 } // namespace cow

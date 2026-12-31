@@ -13,7 +13,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
-| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. |
+| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. Five kinds of sky for levels in space, two of them for the Milky Way. |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
@@ -26,6 +26,9 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | The AI | 32 × 32 | A boxy grey robot with red eyes, jagged teeth and "AI" on its chest. It faces the player instead of being seen from above, as it never turns and would lose its face. Four patrolling frames, three that count up dots as it thinks, one throwing and a hit flash. An 8 × 8 wisp of smoke rises from its head when its health is low. |
 | Slop grenade | 8 × 8 | Brown with a bright green edge. It flashes red, faster as the fuse burns down. |
 | Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |
+| Mr Cow in space | 16 × 16 | A white suit with orange braces, and his own face behind a glass helmet with a glint on it. A 12 × 12 jet has three flickering frames for each way he can be pushed. |
+| Calf in space | 8 × 8 | A white suit and a tiny helmet. It turns head over heels as it drifts. |
+| Asteroids | 32 × 32, 16 × 16 and 8 × 8 | Grey, lumpy and cratered. They tumble in 16, 16 and 8 frames, but the light always comes from the top left. In 16 colours the shaded side is a chequered pattern, as plain dark blue vanishes against black. |
 | Shrapnel | 4 × 4 | Two spinning gold and orange frames |
 | Big explosion | 32 × 32 | Six frames for sheep and the Mandelbrot monster |
 | Cup of tea | 14 × 14 | Three frames of rising steam |
@@ -84,11 +87,12 @@ Edit the PNGs in `assets/sprites/` directly for the true-colour and 256-colour m
 | Levels | Scenery |
 | --- | --- |
 | 1 to 5 | Daisies, buttercups and clover, in a different mix each time. Level 4 has fallen leaves too. |
-| 6 and 8 | Scraps of checked blanket, with clover on level 6 and crumbs on level 8. Among the rats, crumbs would look like eaten cheese. |
+| 6, 8 and 9 | Scraps of checked blanket, with clover on levels 6 and 8 and crumbs on level 9. Among the rats, crumbs would look like eaten cheese. |
 | 7 | Straw, dried mud and a cart track |
-| 9 | Dead grass, fallen leaves and grave slabs lying flat |
-| 10 and 12 | Triangles, with spirals on level 12 |
-| 11 | Dead grass and grave slabs, with a muddy track where the AI patrols |
+| 10 | Dead grass, fallen leaves and grave slabs lying flat |
+| 11 | Stars, with the Milky Way running across them |
+| 12 and 14 | Triangles, with spirals on level 14 |
+| 13 | Dead grass and grave slabs, with a muddy track where the AI patrols |
 
 ### Colour modes
 
@@ -289,6 +293,6 @@ cmake --build build --target cow_frames
 make -f Makefile.falcon build-falcon/FRAMES.PRG
 ```
 
-Run FRAMES.PRG on a writable Hatari drive with at least 14 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 67 320 × 200 screens exactly as they appear in Falcon memory. They cover all twelve levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. The expected file sizes are 8,576,000, 4,288,000 and 2,144,000 bytes.
+Run FRAMES.PRG on a writable Hatari drive with at least 17 MiB free. It writes FRAMES.BIN in RGB565, FRAME256.BIN and FRAME16.BIN. If the drive is build-falcon, compare each file as in `cmp build/FRAMES.BIN build-falcon/FRAMES.BIN`. The files contain 76 320 × 200 screens exactly as they appear in Falcon memory. They cover all fourteen levels, movement, firing, rescue, loss, explosion, hit, death and retry. Scenes 9 and 10 show the dog-only level at Ready and during pursuit and flight. Scenes 11–14 cover the snake level. Scenes 15–17 show Lunch Break at Ready, during grazing and after the reward. Scenes 18–20 show laser collection, firing and switching back to plasma. Scenes 21–28 cover Baa Baa Boom, with tea, a wounded sheep and a chain of explosions. Scenes 29–34 show the Mandelbrot monster at Ready, creeping, flashing when hit and being blown up. Scenes 35–38 show Mr Cow growing, walking about at full size, being hit and shrinking. Scenes 39–43 show Shaken Not Stirred at Ready, then a can rattling, flying and lying crushed. Scenes 44–48 show Night of the Grazing Dead at Ready, then zombies rising, closing in and turning a calf. Scenes 49–54 show Three Is a Herd at Ready, then a triangle gliding, flashing and falling apart into shards. Scenes 55–60 show The Big Cheese at Ready, then rats eating and growing, and a giant flashing and being shot. Scenes 61–67 show Not Slop at Ready, then the AI thinking, throwing, its grenades in the air and on the ground, and the AI flashing and being destroyed. Scenes 68–71 show Fast Food at Ready, then a snake coiling beside a rat, striking and feeding. Scenes 72–76 show The Milky Way at Ready, then Mr Cow under way, crossing a corner of the screen, breaking two asteroids and catching a calf. The expected file sizes are 9,728,000, 4,864,000 and 2,432,000 bytes.
 
 The hit and death clips run for 16 ticks together. The game accepts Enter immediately. Waiting shows the impact at the contact point before the panel appears. Starting the retry clears the animation.

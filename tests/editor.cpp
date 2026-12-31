@@ -35,7 +35,7 @@ static void click(Editor &editor, int x, int y, bool right = false) {
 static void files(const std::string &standard) {
     // Each standard level is written just as it stands in the file.
     Document document;
-    CHECK(!parse(standard, document) && document.pages.size() == 12);
+    CHECK(!parse(standard, document) && document.pages.size() == 14);
     CHECK(document.text() == standard);
     for (const Page &page : document.pages)
         CHECK(page.source == page.clean);
@@ -374,6 +374,64 @@ static void circles() {
         }
     CHECK(inner > 15 && outer > 80 && !other);
 }
+// Moving a level into space leaves behind what cannot follow, and undoing it brings it back.
+static void space(const std::string &standard) {
+    Editor editor;
+    CHECK(editor.open(store(standard)));
+    editor.go(5); // The Big Cheese
+    const std::string before = editor.text();
+    const int calves = editor.level().calves;
+    editor.tool = {Kind::Foe, {}, FoeType::Rat};
+    editor.launch();
+    CHECK(editor.level().space && !editor.level().foes && !editor.level().cheeses);
+    CHECK(editor.level().calves == calves && suits(editor.tool, true));
+    for (Tile tile : editor.level().field.tiles)
+        CHECK(sky(tile));
+    CHECK(!strcmp(flaw(editor.level()), "There are no foes"));
+    // Every tool on offer works, right up to the edge.
+    for (const Tool &tool : thingsFor(editor.level())) {
+        CHECK(suits(tool, true));
+        editor.tool = tool;
+        click(editor, 319, 60);
+        click(editor, 319, 60);
+    }
+    CHECK(editor.level().foes || editor.level().cow.x == 319);
+    editor.tool = {Kind::Foe, {}, FoeType::Asteroid};
+    click(editor, 30, 30);
+    CHECK(!flaw(editor.level()));
+    editor.tool = {Kind::Tile, Tile::MilkyWay};
+    click(editor, 0, 0);
+    CHECK(editor.level().field.tiles[0] == Tile::MilkyWay);
+    // Scattering stars leaves the Milky Way alone.
+    editor.scatter();
+    CHECK(editor.level().field.tiles[0] == Tile::MilkyWay);
+    int stars = 0;
+    for (Tile tile : editor.level().field.tiles) {
+        CHECK(sky(tile));
+        stars += tile == Tile::Stars;
+    }
+    CHECK(stars > 30 && stars < 90);
+    // Nothing from a field can be placed there, nor the other way round.
+    const std::string there = editor.text();
+    for (const Tool &tool : {Tool{Kind::Tea}, Tool{Kind::Tile, Tile::Hedge}, Tool{Kind::Foe, {}, FoeType::Dog}}) {
+        editor.tool = tool;
+        click(editor, 200, 100);
+        CHECK(editor.text() == there && !editor.message.empty());
+    }
+    Document check;
+    CHECK(!parse(there, check));
+    editor.launch();
+    CHECK(!editor.level().space && !editor.level().foes);
+    editor.tool = {Kind::Foe, {}, FoeType::Pebble};
+    click(editor, 60, 60);
+    CHECK(!editor.level().foes);
+    editor.tool = {Kind::Foe, {}, FoeType::Dog};
+    click(editor, 60, 60);
+    CHECK(!flaw(editor.level()));
+    for (int i = 0; i < 40; ++i)
+        editor.undo();
+    CHECK(editor.text() == before);
+}
 // Use the tools at random. The file must always make sense, and undoing it all must
 // lead back to where it began.
 static void monkey(const std::string &standard) {
@@ -390,7 +448,11 @@ static void monkey(const std::string &standard) {
     for (int round = 0; round < 12; ++round) {
         for (int i = 0; i < 180; ++i) {
             const int x = roll(360) - 20, y = roll(220) - 20;
-            switch (roll(17)) {
+            switch (roll(18)) {
+            case 17:
+                if (!roll(4))
+                    editor.launch();
+                break;
             case 0: editor.go(roll(5) - 2); break;
             case 1: editor.undo(); break;
             case 2: editor.redo(); break;
@@ -440,6 +502,7 @@ int main(int argc, char **argv) {
     scattering();
     estimates();
     circles();
+    space(standard);
     monkey(standard);
     std::filesystem::remove_all(folder);
     return ok ? 0 : 1;

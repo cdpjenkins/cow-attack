@@ -296,7 +296,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         if (!c.alive)
             continue;
         int d = c.velocity.x || c.velocity.y ? heading(c.velocity, 8) : 4;
-        sprite(*art::calf.sample(d, g.fieldAge + i * 5), c.pos.pixels());
+        if (g.space) // Turn head over heels.
+            d = (g.fieldAge / 10 + i * 3) % 8;
+        sprite(*(g.space ? art::calf_floating : art::calf).sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
     for (const Foe *foe : foes) {
@@ -355,6 +357,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             sprite(*(f.hurt < 2 ? art::mandelbrot_hurt : art::mandelbrot).sample(0, f.gait), p);
             continue;
         }
+        if (isRock(f.type)) {
+            const auto &rock = f.type == FoeType::Asteroid  ? art::asteroid
+                               : f.type == FoeType::Boulder ? art::boulder
+                                                            : art::pebble;
+            sprite(*rock.sample(0, f.gait), p);
+            continue;
+        }
         if (sierpinski(f.type)) {
             const bool hurt = f.hurt < 3;
             const auto &glass = f.type == FoeType::Shard      ? art::shard
@@ -388,7 +397,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
                            : type == FoeType::Grenade ? art::slop_burst
-                           : fullHealth(type) > 1 && !isRat(type) ? art::boom
+                           : type == FoeType::Asteroid || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
             sprite(*frame, burst->pos.pixels());
@@ -412,8 +421,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         // Flicker between the old and new sizes, ending on the new one.
         bool resizing = g.resized < resizeTicks;
         bool big = (g.tea > 0) != (resizing && g.resized / 2 % 2);
-        const auto &pose = g.walking ? (big ? art::big_walk : art::walk)
-                                     : (big ? art::big_idle : art::idle);
+        const auto &pose = g.space     ? art::floating
+                           : g.walking ? (big ? art::big_walk : art::walk)
+                                       : (big ? art::big_idle : art::idle);
         auto body = pose.sample(heading(g.facing, 8), g.poseAge);
         Point aim = g.phase == Phase::Ready ? g.aim - g.player : g.direction;
         Point pos = g.player.pixels();
@@ -431,9 +441,30 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         bool hidden = g.phase == Phase::Playing && g.safe && !resizing && g.safe % 4 < 2;
         if (!hidden) {
             const auto &gun = weaponSprite<Colours>(g.arsenal.selected, big);
-            auto muzzle = drawRider(*this, pos, *body, gun, aim);
-            if (auto flash = art::flash.sample(0, g.flashAge))
-                sprite(*flash, muzzle);
+            const auto draw = [&](Point pos) {
+                // A jet pushes him along in space.
+                if (g.space && g.walking) {
+                    const int gap = g.facing.x && g.facing.y ? 9 : 13;
+                    sprite(*art::jet.sample(heading(g.facing, 8), g.poseAge),
+                           {pos.x - gap * g.facing.x, pos.y - gap * g.facing.y});
+                }
+                auto muzzle = drawRider(*this, pos, *body, gun, aim);
+                if (auto flash = art::flash.sample(0, g.flashAge))
+                    sprite(*flash, muzzle);
+            };
+            draw(pos);
+            // Show the rest of him on the far side as he crosses an edge.
+            if (g.space) {
+                constexpr int edge = 24; // Counting the jet
+                const int x = pos.x < edge ? width : pos.x >= width - edge ? -width : 0;
+                const int y = pos.y < edge ? height : pos.y >= height - edge ? -height : 0;
+                if (x)
+                    draw({pos.x + x, pos.y});
+                if (y)
+                    draw({pos.x, pos.y + y});
+                if (x && y)
+                    draw({pos.x + x, pos.y + y});
+            }
         }
         // Blink for the last two seconds of the tea.
         if (g.tea) {

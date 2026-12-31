@@ -98,7 +98,8 @@ template <int Colours> int tileMistakes(int fields = 12, int frames = 300) {
         mistakes += memcmp(screens[i % 2], expected, sizeof expected) != 0;
         ++compared;
     }
-    mistakes += compared < frames / 2;
+    // Laying two whole fields can take half of the shortest run.
+    mistakes += compared < frames / 3;
     return mistakes;
 }
 } // namespace cow

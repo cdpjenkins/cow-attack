@@ -4,7 +4,7 @@ namespace {
 constexpr int charge = 30, hunt = 24, trot = 26, creep = 12;
 constexpr int shamble = 11, scamper = 24;
 constexpr int detection = 40, strikeSpeed = 180;
-constexpr unsigned warning = 12;
+constexpr unsigned warning = 12, tastes = 4; // Take turns to look for rats.
 
 void moveSnake(Foe &f, Game &game) {
     auto &s = f.snake;
@@ -28,6 +28,17 @@ void moveSnake(Foe &f, Game &game) {
                 nearest = calf.pos;
             }
         }
+        // Giants are too big to swallow.
+        if ((game.slotOf(f) + game.fieldAge) % tastes == 0)
+            for (const auto &rat : game.foes) {
+                if (!rat.alive || !hungry(rat.type))
+                    continue;
+                int distance = square(rat.pos - f.pos);
+                if (distance < best) {
+                    best = distance;
+                    nearest = rat.pos;
+                }
+            }
         if (!touches(f.pos, nearest, detection)) {
             roam(f.pos, f.velocity, f.wanderTicks, 6, body, game.random);
             return;
@@ -293,6 +304,25 @@ void moveGrenade(Foe &f) {
         f.velocity = motion({16 * f.velocity.x, 16 * f.velocity.y}, roll);
     bounce(f);
 }
+// Out of sight before it comes back, so that it never has to be in two places.
+void moveRock(Foe &f, Game &game) {
+    struct Pace {
+        int slowest, range;
+    };
+    constexpr Pace paces[] = {{15, 11}, {25, 21}, {40, 31}};
+    const int size = int(f.type) - int(FoeType::Asteroid);
+    ++f.gait;
+    while (!f.velocity.x && !f.velocity.y)
+        f.velocity = anyWay(game.random);
+    if (!f.wanderTicks) {
+        // It has a direction, but not yet a speed.
+        f.wanderTicks = 1;
+        f.velocity = motion(f.velocity, paces[size].slowest + remainder(next(game.random), paces[size].range));
+    }
+    if (f.rising)
+        --f.rising;
+    f.pos = wrap(f.pos + f.velocity, 16 >> size);
+}
 
 } // namespace
 void moveFoe(Foe &f, Game &game) {
@@ -318,6 +348,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (f.type == FoeType::Grenade) {
         moveGrenade(f);
+        return;
+    }
+    if (isRock(f.type)) {
+        moveRock(f, game);
         return;
     }
     if (sierpinski(f.type)) {

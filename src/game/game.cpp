@@ -3,6 +3,8 @@
 namespace cow {
 namespace {
 constexpr int walk = 80, briskWalk = 104, wander = 8;
+// In space: how much faster he goes for each second of pushing, and how fast he can go
+constexpr int thrust = 120, topSpeed = 120;
 } // namespace
 int Game::levelCount() { return levels().count; }
 Game::Game(uint32_t initial) : seed(initial) { load(); }
@@ -21,6 +23,8 @@ void Game::begin(const Level &l) {
     player = l.cow;
     direction = {8 * scale, 0};
     facing = {0, 1};
+    space = l.space;
+    drift = {};
     walking = false;
     poseAge = fieldAge = 0;
     neighbour = 0;
@@ -50,6 +54,8 @@ void Game::begin(const Level &l) {
         const auto &s = l.threats[i];
         foes[i] = {s.pos, motion(at(32 * s.dx, 32 * s.dy), rollSpeed), s.type,
                    i < l.foes};
+        if (isRock(s.type))
+            foes[i].gait = 23 * i; // Each at a different angle
     }
     for (auto &f : foes)
         f.health = fullHealth(f.type);
@@ -64,6 +70,34 @@ int Game::girth() const { return tea ? bigBody : body; }
 void Game::resize(unsigned cues) {
     resized = 0;
     sounds |= cues;
+}
+// Calves are as helpless in space as asteroids are, but slower.
+void Game::tumble(Calf &calf) {
+    constexpr int slowest = 8, range = 9;
+    while (!calf.velocity.x && !calf.velocity.y) {
+        const Point way = anyWay(random);
+        calf.velocity = motion(way, slowest + remainder(next(random), range));
+    }
+    calf.pos = wrap(calf.pos + calf.velocity, calfRadius);
+}
+// While Mr Cow crosses an edge, he can be touched on both sides of the screen. Move
+// something that he might touch to whichever side of him is closer.
+Point Game::nearest(Point p) const {
+    if (!space)
+        return p;
+    constexpr int across = width * scale, down = height * scale;
+    const Point d = p - player;
+    p.x += d.x > across / 2 ? -across : d.x < -across / 2 ? across : 0;
+    p.y += d.y > down / 2 ? -down : d.y < -down / 2 ? down : 0;
+    return p;
+}
+// Nothing slows him down but pushing the other way.
+void Game::coast(Point push) {
+    if (push.x || push.y)
+        drift = drift + stepTowards(at(32 * push.x, 32 * push.y), stride(thrust) / hz);
+    if (!touches(drift, {}, 0) && square(drift) > times(stride(topSpeed) / 16, stride(topSpeed) / 16))
+        drift = motion(drift, topSpeed);
+    player = wrap(player + drift, 0);
 }
 int Game::enemies() const {
     int n = buried;
@@ -111,6 +145,26 @@ void Game::split(const Foe &foe) {
         piece->velocity = motion(at(32 * corner.x, 32 * corner.y), partSpeed);
         piece->rising = partTicks;
         piece->gait = gait;
+    }
+}
+// Two or three pieces fly apart, in directions as different as possible.
+void Game::crumble(const Foe &rock) {
+    const FoeType type = FoeType(int(rock.type) + 1);
+    const Point centre = rock.pos;
+    const int pieces = 2 + (next(random) >> 4 & 1);
+    Point way{};
+    while (square(way) < 16 * 16 * 256)
+        way = anyWay(random);
+    for (int i = 0; i < pieces; ++i) {
+        Foe *piece = spawn(centre, type);
+        if (!piece)
+            return;
+        piece->velocity = way;
+        piece->rising = partTicks;
+        piece->gait = next(random);
+        // Turn half way round, or a third.
+        way = pieces == 2 ? Point{-way.x, -way.y}
+                          : Point{(-4 * way.x - 7 * way.y) / 8, (7 * way.x - 4 * way.y) / 8};
     }
 }
 // Come up near all four hedges in turn, clear of Mr Cow and the calves.
@@ -238,12 +292,15 @@ void Game::tick(Input in) {
     walking = moving;
     if (walking)
         facing = {in.dx, in.dy};
-    player = clear(player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk), girth());
+    if (space)
+        coast({in.dx, in.dy});
+    else
+        player = clear(player + motion(at(32 * in.dx, 32 * in.dy), tea ? briskWalk : walk), girth());
     if (in.cycle) {
         arsenal.cycle();
         flashAge = UINT32_MAX;
     }
-    if (pickup.available() && touches(player, pickup.pos, girth() + 6)) {
+    if (pickup.available() && touches(player, nearest(pickup.pos), girth() + 6)) {
         arsenal.owned[int(pickup.weapon)] = true;
         arsenal.selected = pickup.weapon;
         flashAge = UINT32_MAX;
@@ -264,8 +321,12 @@ void Game::tick(Input in) {
         player = clear(player, girth()); // He may have been right beside a hedge.
     }
     for (auto &c : calves)
-        if (c.alive)
-            roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
+        if (c.alive) {
+            if (space)
+                tumble(c);
+            else
+                roam(c.pos, c.velocity, c.turns, wander, calfRadius, random);
+        }
     Point delta = aim - player;
     if (square(delta))
         direction = motion(delta, plasmaSpeed);
@@ -282,12 +343,13 @@ void Game::tick(Input in) {
     moveCans(roll);
     burnFuses(roll);
     moveShrapnel(roll);
+    feedSnakes(roll);
     bool struck = false, flying = false;
     Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);
     for (Foe *f : roll)
-        if (reach.contains(f->pos) && f->solid() && !f->airborne() &&
-            touches(player, f->pos, girth() + radius(f->type))) {
+        if (const Point p = nearest(f->pos); reach.contains(p) && f->solid() && !f->airborne() &&
+                                             touches(player, p, girth() + radius(f->type))) {
             struck = true;
             if (f->type == FoeType::Grenade)
                 burst = f;
@@ -332,7 +394,7 @@ void Game::tick(Input in) {
         Calf &c = calves[i];
         if (!c.alive)
             continue;
-        bool rescue = touches(player, c.pos, girth() + calfRadius);
+        bool rescue = touches(player, nearest(c.pos), girth() + calfRadius);
         bool trampled = false, bitten = false;
         const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {

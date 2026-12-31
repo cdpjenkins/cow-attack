@@ -148,6 +148,41 @@
     "origin": [4, 4],
     "clips": {"smoke": [0, 4, 4, true]}
   },
+  "cow_space.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "anchors": [[8, 9], [7, 9], [7, 8], [7, 7], [8, 7]],
+    "clips": {"floating": [0, 2, 12, true]}
+  },
+  "calf_space.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"calf_floating": [0, 4, 5, true]},
+    "keyed": true
+  },
+  "jet.png": {
+    "size": [12, 12],
+    "origin": [6, 6],
+    "directions": [0, 1, 2, 3, 4, -4, -3, -2],
+    "clips": {"jet": [0, 3, 2, true]}
+  },
+  "asteroid.png": {
+    "size": [32, 32],
+    "origin": [16, 16],
+    "clips": {"asteroid": [0, 16, 4, true]}
+  },
+  "boulder.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "clips": {"boulder": [0, 16, 3, true]}
+  },
+  "pebble.png": {
+    "size": [8, 8],
+    "origin": [4, 4],
+    "clips": {"pebble": [0, 8, 3, true]}
+  },
   "triangle.png": {
     "size": [32, 32],
     "origin": [16, 16],

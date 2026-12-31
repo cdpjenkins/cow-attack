@@ -653,7 +653,7 @@ static void checkZombies() {
     // Waves come up clear of Mr Cow and the calves until the ground is empty.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         g = Game(seed);
-        g.level = 8;
+        g.level = 9;
         g.load();
         CHECK(g.buried == 30 && g.enemies() == 31);
         g.tick({.enter = true});
@@ -697,7 +697,7 @@ static void checkZombies() {
     CHECK(g.phase == Phase::Playing && g.enemies() == 1);
     // Dying puts them all back.
     g = Game(3);
-    g.level = 8;
+    g.level = 9;
     g.load();
     g.tick({.enter = true});
     g.tick({});
@@ -869,6 +869,8 @@ static void checkRats() {
 // Hedges go all the way round every level. However anyone moves, they stay inside.
 static void checkHedges() {
     for (int level = 0; level < Game::levelCount(); ++level) {
+        if (levels().levels[level].space)
+            continue;
         for (uint32_t seed = 1; seed <= 6; ++seed) {
             Game g(seed);
             g.level = level;
@@ -1025,7 +1027,7 @@ static void checkTriangles() {
 
 static void checkHerdOfThree() {
     Game g;
-    g.level = 9;
+    g.level = 11;
     g.load();
     CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
     CHECK(g.pickup.weapon == Weapon::Laser);
@@ -1372,6 +1374,222 @@ static void checkPhrases() {
 }
 // Two pages take turns, as on a real machine. Words must come and go without a trace,
 // even where something passes over them.
+// Three asteroids and Mr Cow, at rest in space
+static Game afloat(uint32_t seed = 1) {
+    static const char text[] = "cow-attack-levels 1\nlevel Space\nspace\nmap\n"
+        "--------------------\n--------------------\n--------------------\n--------------------\n"
+        "--------------------\n--------------------\n--------------------\n--------------------\n"
+        "--------------------\n--------------------\n--------------------\n--------------------\n"
+        "cow 160 92\ncalf 160 170\nasteroid 40 40\nasteroid 270 40\nasteroid 40 150\nend\n";
+    static LevelSet set;
+    CHECK(!read(text, sizeof text - 1, set) && !flaw(set.levels[0]));
+    Game g(seed);
+    g.begin(set.levels[0]);
+    g.tick({.enter = true});
+    g.calves[0].alive = false;
+    return g;
+}
+static void checkSpace() {
+    const auto speed = [](const Game &g) { return root(square(g.drift)) * 16 * hz / scale; };
+    {
+        // He speeds up while he pushes, then drifts on, and pushing back stops him.
+        Game g = afloat();
+        CHECK(g.space && !g.drift.x);
+        for (auto &f : g.foes)
+            f.rising = 1000; // Out of the way
+        for (int i = 0; i < 10; ++i)
+            g.tick({.dx = 1});
+        const int fast = g.drift.x;
+        CHECK(std::abs(speed(g) - 48) < 3 && !g.drift.y);
+        for (int i = 0; i < 10; ++i) {
+            const Point before = g.player;
+            g.tick({});
+            CHECK(g.player.x == before.x + fast && g.player.y == before.y);
+        }
+        for (int i = 0; i < 10; ++i)
+            g.tick({.dx = -1});
+        CHECK(!g.drift.x);
+        // There is a limit in every direction.
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int i = 0; i < 80; ++i) {
+                    g.tick({.dx = dx, .dy = dy});
+                    CHECK(speed(g) < 121);
+                    CHECK(g.player.x >= 0 && g.player.x < width * scale);
+                    CHECK(g.player.y >= 0 && g.player.y < height * scale);
+                }
+                CHECK((!dx && !dy) || speed(g) > 115);
+            }
+    }
+    {
+        // Off one side and back on the other
+        Game g = afloat();
+        for (auto &f : g.foes)
+            f.rising = 1000;
+        g.player = at(319, 1);
+        g.drift = {600, -600};
+        g.tick({});
+        CHECK(g.player.x == 319 * scale + 600 - width * scale);
+        CHECK(g.player.y == scale - 600 + height * scale);
+        // An asteroid goes right out of sight first.
+        Foe &f = g.foes[0];
+        f.rising = 0;
+        f.wanderTicks = 1;
+        f.pos = at(335, 60);
+        f.velocity = {200, 0};
+        g.tick({});
+        CHECK(f.pos.x == 335 * scale + 200);
+        g.tick({});
+        CHECK(f.pos.x == 335 * scale + 400 - 352 * scale);
+    }
+    // Each asteroid breaks into two or three boulders, and those into pebbles.
+    int pairs = 0, triples = 0;
+    for (uint32_t seed = 1; seed <= 200; ++seed) {
+        Game g = afloat(seed);
+        for (int i = 1; i < 3; ++i)
+            g.foes[i].alive = false;
+        g.calves[0] = {at(160, 170), {1, 0}, 0, true}; // Keeps the level going
+        const auto count = [&](FoeType type) {
+            int n = 0;
+            for (auto &f : g.foes)
+                n += f.alive && f.type == type;
+            return n;
+        };
+        for (FoeType type : {FoeType::Asteroid, FoeType::Boulder, FoeType::Pebble}) {
+            const int before = count(type);
+            const FoeType next = FoeType(int(type) + 1);
+            for (int n = before; n; --n) {
+                g.safe = 1000;
+                for (auto &f : g.foes)
+                    if (f.alive && f.type == type) {
+                        f.rising = 0;
+                        for (auto &s : g.shots)
+                            s = {};
+                        g.shots[0] = {f.pos = at(100, 60), at(1, 0), true};
+                        break;
+                    }
+                const int smaller = count(next), score = g.score;
+                // Only the one in the way of the shot can be hit.
+                for (auto &f : g.foes)
+                    f.rising = f.alive && f.pos.x == 100 * scale && f.pos.y == 60 * scale ? 0 : 1000;
+                g.tick({});
+                CHECK(count(type) == n - 1);
+                CHECK(g.score - score == (type == FoeType::Asteroid ? 20 : type == FoeType::Boulder ? 50 : 100));
+                const int made = type == FoeType::Pebble ? 0 : count(next) - smaller;
+                CHECK(type == FoeType::Pebble || made == 2 || made == 3);
+                pairs += made == 2;
+                triples += made == 3;
+            }
+        }
+        CHECK(!g.enemies());
+    }
+    CHECK(pairs > 200 && triples > 200);
+    // There is always room for the pieces, whatever is shot and in whatever order.
+    for (uint32_t seed = 1; seed <= 60; ++seed) {
+        Game g = afloat(seed);
+        for (int i = 0; i < 4000 && g.phase == Phase::Playing; ++i) {
+            g.safe = 1000;
+            const Foe *target = nullptr;
+            for (auto &f : g.foes)
+                if (f.solid() && (!target || f.type < target->type))
+                    target = &f;
+            if (target && i % 3 == 0)
+                g.shots[0] = {target->pos, at(1, 0), true};
+            g.tick({.dx = i / 40 % 3 - 1, .dy = i / 25 % 3 - 1});
+            for (auto &f : g.foes)
+                if (f.alive) {
+                    CHECK(f.pos.x >= -16 * scale && f.pos.x <= (width + 16) * scale);
+                    CHECK(f.pos.y >= -16 * scale && f.pos.y <= (height + 16) * scale);
+                    CHECK(f.velocity.x || f.velocity.y);
+                }
+        }
+        CHECK(g.phase != Phase::Playing);
+    }
+    // While he crosses an edge, he can be touched and can catch calves on both sides.
+    for (int side = 0; side < 2; ++side) {
+        Game g = afloat();
+        for (int i = 1; i < 3; ++i)
+            g.foes[i].alive = false;
+        g.player = side ? at(2, 90) : at(160, 182);
+        g.foes[0].pos = side ? at(322, 90) : at(160, 0);
+        g.foes[0].wanderTicks = 1;
+        g.foes[0].velocity = at(0, 0);
+        g.foes[0].velocity.x = 1;
+        Game calf = g;
+        g.tick({});
+        CHECK(g.lives == 2);
+        calf.foes[0].pos = at(100, 60);
+        calf.calves[0] = {side ? at(317, 90) : at(160, 2), {1, 0}, 0, true};
+        calf.tick({});
+        CHECK(calf.saved == 1 && calf.lives == 3);
+    }
+    // Calves drift slowly and cross the edges too. An asteroid kills one.
+    for (uint32_t seed = 1; seed <= 20; ++seed) {
+        Game g = afloat(seed);
+        for (int i = 1; i < 3; ++i)
+            g.foes[i].alive = false;
+        g.foes[0].rising = 100000;
+        g.player = at(160, 92);
+        g.calves[0] = {at(20, 20), {}, 0, true};
+        g.tick({});
+        const Point way = g.calves[0].velocity;
+        const int pace = root(square(way)) * 16 * hz / scale;
+        CHECK(pace >= 6 && pace <= 16);
+        for (int i = 0; i < 2000; ++i) {
+            g.player = {(g.calves[0].pos.x + 160 * scale) % (width * scale), g.player.y};
+            g.tick({});
+            CHECK(g.calves[0].alive && g.calves[0].velocity.x == way.x && g.calves[0].velocity.y == way.y);
+            CHECK(g.calves[0].pos.x >= -4 * scale && g.calves[0].pos.x <= (width + 4) * scale);
+            CHECK(g.calves[0].pos.y >= -4 * scale && g.calves[0].pos.y <= (height + 4) * scale);
+        }
+        g.foes[0].rising = 0;
+        g.foes[0].pos = g.calves[0].pos;
+        g.tick({});
+        CHECK(g.lost == 1 && !g.calves[0].alive);
+    }
+    // What needs the ground cannot be in space, nor asteroids over a field.
+    {
+        Level level = levels().levels[0];
+        level.threats[0].type = FoeType::Asteroid;
+        CHECK(!strcmp(flaw(level), "Asteroids can only be in space"));
+        level.space = true;
+        CHECK(!strcmp(flaw(level), "There can be no hedges or cheese in space"));
+        for (Tile &tile : level.field.tiles)
+            tile = Tile::Stars;
+        CHECK(!strcmp(flaw(level), "Only asteroids can be in space"));
+        level.foes = 1;
+        CHECK(!flaw(level));
+        level.tea = {60, 60};
+        CHECK(!strcmp(flaw(level), "Grass and tea need the ground beneath them"));
+        level.tea = {};
+        level.buried = 3;
+        CHECK(!strcmp(flaw(level), "Zombies cannot be buried in space"));
+    }
+    // Touching one costs a life, and he starts again at rest.
+    Game g = afloat();
+    g.drift = {300, 0};
+    g.foes[0].pos = g.player;
+    g.tick({});
+    CHECK(g.lives == 2 && g.phase == Phase::Ready && !g.drift.x);
+}
+// Things that cross the edges leave nothing behind, in any mode.
+template <int Colours> static void checkSpaceDrawing() {
+    static uint16_t pages[2][Surface<Colours>::words], clean[Surface<Colours>::words];
+    static Canvas<Colours> turns[2], fresh;
+    turns[0].init(pages[0]);
+    turns[1].init(pages[1]);
+    Game g = afloat(5);
+    for (int i = 0; i < 400; ++i) {
+        g.safe = 100;
+        g.tick({.dx = i / 60 % 3 - 1, .dy = i / 45 % 3 - 1, .aim = at(i % 320, 90), .fire = true});
+        turns[i % 2].render(g);
+        if (i % 5 == 4) {
+            fresh.init(clean);
+            fresh.render(g);
+            CHECK(!memcmp(pages[i % 2], clean, sizeof clean));
+        }
+    }
+}
 template <int Colours> static void checkWords() {
     static uint16_t pages[2][Surface<Colours>::words], clean[Surface<Colours>::words];
     static Canvas<Colours> turns[2], fresh;
@@ -1427,6 +1645,10 @@ int main() {
     checkMandelbrot();
     checkAI();
     checkPhrases();
+    checkSpace();
+    checkSpaceDrawing<16>();
+    checkSpaceDrawing<256>();
+    checkSpaceDrawing<65536>();
     checkWords<16>();
     checkWords<256>();
     checkWords<65536>();
@@ -1541,7 +1763,8 @@ int main() {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 9 && g.level != 10));
+        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 8 && g.level != 10 &&
+                                  g.level != 11 && g.level != 12));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

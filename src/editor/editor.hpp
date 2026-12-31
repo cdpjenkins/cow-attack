@@ -12,6 +12,8 @@ struct Tool {
     bool operator==(const Tool &) const = default;
 };
 const char *nameOf(const Tool &tool);
+// Whether something belongs in a level like this, which is in space or on a field.
+bool suits(const Tool &tool, bool space);
 
 class Editor {
   public:
@@ -43,6 +45,7 @@ class Editor {
     void turn(int x, int y); // The can here, or else the next one to be placed
     void bury(int more);
     void recolourHint();
+    void launch(); // Move this level into space, or back to a field
     void go(int pages);
     void insert(bool copy); // Add a level after this one: a copy of it, or a blank one
     void discard();         // Delete this level
@@ -66,8 +69,10 @@ class Editor {
     std::string message;   // About the last thing that happened
     Entry entry = Entry::None;
     std::string typed;
-    // About how many tiles in every 16 to scatter of each kind. The rest are plain grass.
-    int mix[int(Tile::Count)]{0, 1, 1, 1, 1, 1};
+    // About how many tiles in every 16 to scatter of each kind, on a field and in space.
+    // The rest are plain grass or empty.
+    int mix[int(Tile::Count)];
+    Editor() : mix{0, 1, 1, 1, 1, 1} { mix[int(Tile::Stars)] = 4, mix[int(Tile::BrightStars)] = 1; }
     uint32_t luck = 1; // Decides the pattern
 
   private:

@@ -2,7 +2,7 @@
 #include "game/game.hpp"
 
 namespace cow {
-// Show 67 scenes covering every level, effect and weapon.
+// Show 76 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -90,7 +90,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 11;
+    g.level = 13;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -109,7 +109,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 11;
+    g.level = 13;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -128,7 +128,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({.dx = -1});
     record(g);
     // A can rolls, rattles, takes off through a Rustler and is left crushed
-    g.level = 7;
+    g.level = 8;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -140,7 +140,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Zombies rise, close in, stagger, splatter and turn a calf
-    g.level = 8;
+    g.level = 9;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -163,7 +163,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Two triangles glide in, flash when hit and fall apart down to shards
-    g.level = 9;
+    g.level = 11;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -221,7 +221,7 @@ template <typename Record> void showScenes(Record record) {
             break;
         }
     // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
-    g.level = 10;
+    g.level = 12;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -239,6 +239,46 @@ template <typename Record> void showScenes(Record record) {
     g.foes[0].health = 1;
     g.shots[0] = {g.foes[0].pos, at(1, 0), true};
     for (int i = 0; i < 6; ++i)
+        g.tick({});
+    record(g);
+    // A snake coils beside a rat, strikes and eats it
+    g.level = 7;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.foes[0].pos = g.foes[10].pos + at(-30, 10);
+    g.foes[0].velocity = {};
+    g.foes[0].wanderTicks = 40;
+    for (int i = 1; i <= 24; ++i) {
+        g.tick({});
+        if (i == 8 || i == 16 || i == 24)
+            record(g);
+    }
+    // Mr Cow drifts through space, crosses an edge, breaks two asteroids and saves a calf
+    g.level = 10;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (int i = 0; i < 12; ++i)
+        g.tick({.dx = 1, .dy = -1});
+    record(g);
+    g.player = at(318, 3);
+    g.tick({.dx = 1, .dy = -1});
+    record(g);
+    g.player = at(160, 92);
+    g.drift = {};
+    g.foes[0].pos = at(200, 60);
+    g.foes[1].pos = at(110, 120);
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.shots[1] = {g.foes[1].pos, at(1, 0), true};
+    for (int i = 1; i <= 14; ++i) {
+        g.tick({});
+        if (i == 5)
+            record(g);
+    }
+    g.calves[0].pos = g.player + at(6, 0);
+    for (int i = 0; i < 3; ++i)
         g.tick({});
     record(g);
 }

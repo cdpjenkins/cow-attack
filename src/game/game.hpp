@@ -25,11 +25,13 @@ enum class Tile : uint8_t {
     Straw, Mud, Ruts,
     DeadGrass, Slab, Leaves,
     Triangles, Spiral, Dust,
+    Void, Stars, BrightStars, MilkyWay, BrightMilkyWay,
     Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
 // Hedges surround every level, and only shots can cross them. Within lies a plain
 // rectangle, so anything that walks straight at its target can always get there.
+constexpr bool sky(Tile tile) { return tile >= Tile::Void && tile < Tile::Count; }
 constexpr bool solid(Tile tile) { return tile == Tile::Hedge || tile == Tile::ThickHedge; }
 constexpr int west = tileSize, east = width - tileSize;
 constexpr int north = tileSize, south = (tileRows - 1) * tileSize;
@@ -48,7 +50,8 @@ struct Calf {
     bool alive;
 };
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
-                     Rat, BigRat, GiantRat, AI, Grenade, Triangle, Fragment, Shard };
+                     Rat, BigRat, GiantRat, AI, Grenade, Asteroid, Boulder, Pebble,
+                     Triangle, Fragment, Shard };
 // A rat turns into the next size up when it finishes a piece of cheese.
 constexpr bool isRat(FoeType type) { return type >= FoeType::Rat && type <= FoeType::GiantRat; }
 constexpr bool hungry(FoeType type) { return type == FoeType::Rat || type == FoeType::BigRat; }
@@ -57,9 +60,12 @@ constexpr bool sierpinski(FoeType type) { return type >= FoeType::Triangle; }
 constexpr bool splits(FoeType type) {
     return type == FoeType::Triangle || type == FoeType::Fragment;
 }
+// Asteroids drift through space, off one side of the screen and back on the other. Each
+// breaks into two or three of the next size down.
+constexpr bool isRock(FoeType type) { return type >= FoeType::Asteroid && type <= FoeType::Pebble; }
 // The most foes that one can turn into.
 constexpr int offspring(FoeType type) {
-    return type == FoeType::Triangle ? 9 : type == FoeType::AI ? 5 : type == FoeType::Fragment ? 3 : 1;
+    return type == FoeType::Triangle || type == FoeType::Asteroid ? 9 : type == FoeType::AI ? 5 : type == FoeType::Fragment || type == FoeType::Boulder ? 3 : 1;
 }
 constexpr int fullHealth(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::AI ? 24
@@ -222,6 +228,8 @@ struct Game {
     uint32_t seed = 1, random = 1;
     Point player{}, aim = at(220, 92), direction = {8 * scale, 0};
     Point facing{0, 1};
+    bool space = false; // The keys push Mr Cow about instead of walking him
+    Point drift{};      // His speed there
     bool walking = false;
     uint32_t poseAge = 0, fieldAge = 0;
     int neighbour = 0; // Which zombie each one makes room for this tick
@@ -240,6 +248,7 @@ struct Game {
     int girth() const; // Mr Cow's collision radius
     int enemies() const; // Not counting grenades
     int exposed() const;
+    Point nearest(Point p) const; // To Mr Cow, who can be on both sides of space at once
     // Subtracting pointers would divide a 32-bit number.
     int slotOf(const Foe &foe) const {
         return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
@@ -261,10 +270,14 @@ struct Game {
     void moveCans(const Roll &roll);
     Foe *spawn(Point pos, FoeType type);
     void split(const Foe &foe);
+    void crumble(const Foe &rock);
+    void coast(Point push);
+    void tumble(Calf &calf);
     void raise(Point pos, FoeType type);
     void raiseWave();
     void burnFuses(const Roll &roll);
     void explode(Point centre, bool slop);
     void moveShrapnel(const Roll &roll);
+    void feedSnakes(const Roll &roll);
 };
 } // namespace cow
