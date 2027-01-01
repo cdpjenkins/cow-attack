@@ -211,6 +211,9 @@ void moveRat(Foe &f, Game &game) {
                 rat.cheese = n;
             }
         }
+        // The cheese stays where it is, so this need only be worked out once.
+        if (rat.cheese >= 0)
+            f.velocity = motion(game.cheeses[rat.cheese].pos - f.pos, pace);
     }
     if (rat.cheese < 0) {
         roam(f.pos, f.velocity, f.wanderTicks, pace, size, game.random, tiny ? hz / 2 : hz);
@@ -219,7 +222,6 @@ void moveRat(Foe &f, Game &game) {
     // Stop beside it, so that the player can see what is left.
     const Point pos = game.cheeses[rat.cheese].pos;
     if (!rat.eating) {
-        f.velocity = motion(pos - f.pos, pace);
         if (!touches(f.pos, pos, size + 4)) {
             f.pos = f.pos + f.velocity;
             return;

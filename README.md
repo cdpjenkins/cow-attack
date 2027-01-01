@@ -133,7 +133,7 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Split Herd | 9.0 ms | 0.6 ms | 18.5 ms | 28.1 ms | 24.9 | 99% |
-| The Big Cheese | 8.4 ms | 1.9 ms | 19.9 ms | 30.2 ms | 22.5 | 99% |
+| The Big Cheese | 7.9 ms | 1.9 ms | 19.9 ms | 29.6 ms | 22.5 | 99% |
 | Fast Food | 15.7 ms | 0.9 ms | 16.3 ms | 32.9 ms | 22.0 | 99% |
 | Grazing Dead | 12.6 ms | 3.0 ms | 22.9 ms | 38.5 ms | 12.1 | 99% |
 | Wave Rising | 20.1 ms | 3.1 ms | 18.3 ms | 41.5 ms | 12.6 | 99% |
