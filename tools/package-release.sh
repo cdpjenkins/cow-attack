@@ -31,6 +31,8 @@ catch come back as zombies.
 Triangles split into three smaller ones. Finish one family first.
 The AI throws grenades that roll and bounce. Shoot them from afar, or
 just as it throws them.
+Grinners swarm straight at you, but one shot pops each of them. They
+do not hurt calves.
 In space, the keys push you about. Push the other way to slow down.
 Mr Cat follows you, shoots at your crosshair and eats rats. Dogs run
 from you but chase him, so keep him close. He is worth 500 points if
