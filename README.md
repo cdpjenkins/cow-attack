@@ -145,19 +145,19 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.7 ms | 0.6 ms | 18.5 ms | 27.8 ms | 24.9 | 99% |
-| The Big Cheese | 7.5 ms | 2.0 ms | 19.8 ms | 29.3 ms | 22.5 | 99% |
+| Split Herd | 8.7 ms | 0.6 ms | 16.5 ms | 25.8 ms | 24.9 | 99% |
+| The Big Cheese | 7.5 ms | 1.9 ms | 19.8 ms | 29.2 ms | 22.6 | 99% |
 | Fast Food | 15.5 ms | 0.9 ms | 16.1 ms | 32.4 ms | 22.2 | 99% |
 | Grazing Dead | 12.9 ms | 3.1 ms | 22.6 ms | 38.5 ms | 12.1 | 99% |
 | Wave Rising | 19.8 ms | 3.2 ms | 18.0 ms | 40.9 ms | 12.6 | 99% |
-| Milky Way | 9.1 ms | 1.3 ms | 17.4 ms | 27.7 ms | 21.8 | 99% |
-| Cats and Dogs | 13.4 ms | 0.6 ms | 20.1 ms | 34.1 ms | 21.0 | 99% |
-| Three Is a Herd | 10.8 ms | 0.6 ms | 22.1 ms | 33.5 ms | 22.1 | 99% |
-| Second Summer | 10.8 ms | 0.7 ms | 20.6 ms | 32.0 ms | 21.5 | 99% |
-| Not Slop | 11.5 ms | 1.2 ms | 22.6 ms | 35.2 ms | 20.5 | 99% |
-| Cat's Away | 17.9 ms | 0.7 ms | 22.8 ms | 41.3 ms | 11.9 | 99% |
+| Milky Way | 9.1 ms | 1.3 ms | 17.4 ms | 27.7 ms | 22.0 | 99% |
+| Cats and Dogs | 13.5 ms | 0.6 ms | 20.1 ms | 34.1 ms | 21.0 | 99% |
+| Three Is a Herd | 10.8 ms | 0.6 ms | 20.1 ms | 31.5 ms | 22.8 | 99% |
+| Second Summer | 10.8 ms | 0.6 ms | 18.6 ms | 30.0 ms | 21.8 | 99% |
+| Not Slop | 11.4 ms | 1.2 ms | 22.7 ms | 35.3 ms | 20.5 | 99% |
+| Cat's Away | 17.9 ms | 0.7 ms | 22.8 ms | 41.4 ms | 11.9 | 99% |
 | Final Iteration | 9.2 ms | 0.6 ms | 17.8 ms | 27.6 ms | 22.6 | 99% |
-| Stress Test | 14.2 ms | 4.1 ms | 31.5 ms | 49.7 ms | 12.6 | 99% |
+| Stress Test | 14.2 ms | 4.1 ms | 31.4 ms | 49.6 ms | 12.6 | 99% |
 
 Final Iteration is about as busy as level 17 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 

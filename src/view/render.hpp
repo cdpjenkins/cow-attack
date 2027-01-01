@@ -281,11 +281,9 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     this->restore();
 
     if (g.pickup.available()) {
-        auto p = g.pickup.pos.pixels();
-        Ink rim = g.fieldAge % hz < 13 ? Ink::Gold : Ink::White;
-        box(p.x - 10, p.y + hud - 9, 21, 18, rim);
-        box(p.x - 9, p.y + hud - 8, 19, 16, Ink::Panel);
-        sprite(*weaponSprite<Colours>(g.pickup.weapon).sample(4, 0), {p.x - 2, p.y + 2});
+        // Its rim alternates between gold and white. Only lasers are ever left lying about.
+        const bool white = remainder(g.fieldAge, hz) >= 13;
+        sprite(*art::laser_pickup.sample(0, white), g.pickup.pos.pixels());
     }
     if (g.grass.available)
         sprite(*art::grass.sample(0, g.fieldAge), g.grass.pos.pixels());
