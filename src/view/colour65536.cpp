@@ -52,6 +52,11 @@ void Surface<65536>::box(int x, int y, int w, int h, Ink ink) {
     }
 }
 // Text must lie entirely on the screen. Record it as one area.
+void Surface<65536>::figure(int x, int y, int digit, Ink ink) {
+    const char letters[] = {char('0' + digit), 0};
+    box(x, y, 3, 5, Ink::Panel);
+    text(x, y, letters, ink);
+}
 void Surface<65536>::text(int x, int y, const char *str, Ink ink, int size) {
     const uint16_t colour = value(ink);
     const int start = x;

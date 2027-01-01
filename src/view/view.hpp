@@ -77,8 +77,12 @@ template <int Colours> struct Surface {
     void sprite(const Frame<Colours> &frame, Point pos);
     // The same picture in many places
     void crowd(const Frame<Colours> &frame, const Point *spots, int count);
+    // Get a picture ready for crowd, which takes an STE 10 ms the first time
+    void prepare(const Frame<Colours> &frame);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
+    // A digit in the status bar, over whatever was there. Call keepHud afterwards.
+    void figure(int x, int y, int digit, Ink ink);
     // One pixel wide, or three with the glow
     void beam(Line line, Ink core, Ink halo, bool glowing);
     void restore(); // Put back the field beneath the last frame.
@@ -119,8 +123,11 @@ template <> struct Surface<65536> {
     void init(uint16_t *buffer);
     void sprite(const Frame<65536> &frame, Point pos);
     void crowd(const Frame<65536> &frame, const Point *spots, int count);
+    void prepare(const Frame<65536> &) {}
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
+    // A digit in the status bar, over whatever was there. Call keepHud afterwards.
+    void figure(int x, int y, int digit, Ink ink);
     // One pixel wide, or three with the glow
     void beam(Line line, Ink core, Ink halo, bool glowing);
     void restore(); // Put back the field beneath the last frame.

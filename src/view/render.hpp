@@ -322,8 +322,12 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     for (const Foe *foe : foes) {
         const Foe &f = *foe;
         if (f.type == FoeType::Grinner) {
-            if (!face)
+            if (!face) {
                 face = art::grinner.sample(0, f.gait);
+                // They stand still until play starts, which is the time to see to the rest.
+                if (g.phase == Phase::Ready)
+                    this->prepare(*art::grinner.sample(0, g.poseAge));
+            }
             spots[grinners++] = f.pos.pixels();
             continue;
         }
@@ -603,13 +607,11 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     status(g);
 }
 
-// Update a number in the status bar. Drawing text is slow on a 68000, so leave the
-// digits that are the same as before, or draw them all if that is negative.
+// Update a number in the status bar. Leave the digits that are the same as before, or
+// draw them all if that is negative.
 template <int Colours>
 void Canvas<Colours>::counter(int x, int value, int before, int digits, Ink ink) {
-    if (value == before)
-        return;
-    for (x += 4 * (digits - 1); digits; --digits, x -= 4) {
+    for (x += 4 * (digits - 1); digits && value != before; --digits, x -= 4) {
         const int tens = quotient(value, 10), digit = value - times(tens, 10);
         value = tens;
         if (before >= 0) {
@@ -617,10 +619,8 @@ void Canvas<Colours>::counter(int x, int value, int before, int digits, Ink ink)
             before = oldTens;
             if (digit == old)
                 continue;
-            box(x, 5, 3, 5, Ink::Panel);
         }
-        const char figure[] = {char('0' + digit), 0};
-        text(x, 5, figure, ink);
+        this->figure(x, 5, digit, ink);
     }
 }
 

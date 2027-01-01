@@ -176,6 +176,32 @@ void Surface<Colours>::text(int x, int y, const char *str, Ink ink, int size) {
                 fill(group, y, size, mask, colour);
 }
 
+// Box and text take a 68000 about ten times as long for a single digit.
+template <int Colours>
+void Surface<Colours>::figure(int x, int y, int digit, Ink ink) {
+    const unsigned on = Art<Colours>::inks[int(ink)], off = Art<Colours>::inks[int(Ink::Panel)];
+    uint16_t lit[planes], unlit[planes];
+    for (int p = 0; p < planes; ++p) {
+        lit[p] = on >> p & 1 ? 0xffff : 0;
+        unlit[p] = off >> p & 1 ? 0xffff : 0;
+    }
+    const int shift = x & 15;
+    const uint32_t cell = 0xe0000000u >> shift; // It may straddle two groups.
+    const uint32_t here = both(cell >> 16), beyond = both(cell);
+    const unsigned bits = glyph('0' + digit);
+    auto row = pixels + y * stride + (x >> 4) * planes;
+    for (int down = 12; down >= 0; down -= 3, row += stride) {
+        const uint32_t shape = uint32_t(bits >> down & 7) << 29 >> shift;
+        const auto paint = [&](Pair *to, uint32_t mask, uint32_t draw) {
+            for (int i = 0; i < planes / 2; ++i)
+                to[i] = (to[i] & ~mask) | (pairs(lit)[i] & draw) | (pairs(unlit)[i] & (mask ^ draw));
+        };
+        paint(pairs(row), here, both(shape >> 16));
+        if (beyond)
+            paint(pairs(row + planes), beyond, both(shape));
+    }
+}
+
 // Calling box for every pixel would take a 68000 most of a frame.
 template <int Colours>
 void Surface<Colours>::beam(Line line, Ink core, Ink halo, bool glowing) {
@@ -312,6 +338,7 @@ auto Surface<Colours>::shifted(const Frame<Colours> &frame) -> const Shifted & {
         }
     return copy;
 }
+template <int Colours> void Surface<Colours>::prepare(const Frame<Colours> &frame) { shifted(frame); }
 // Draw one small picture in many places. The blitter takes too long to set up for each one.
 template <int Colours>
 void Surface<Colours>::crowd(const Frame<Colours> &frame, const Point *spots, int count) {
@@ -420,5 +447,6 @@ void Surface<Colours>::crowd(const Frame<Colours> &frame, const Point *spots, in
     for (; count; --count)
         sprite(frame, *spots++);
 }
+template <int Colours> void Surface<Colours>::prepare(const Frame<Colours> &) {}
 #endif
 } // namespace cow
