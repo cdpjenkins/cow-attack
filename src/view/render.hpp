@@ -265,6 +265,30 @@ template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, b
     return *guns[int(weapon)][big];
 }
 
+// Stand-ins until the saucers have pictures of their own. They must not cover the status bar.
+template <int Colours> void Canvas<Colours>::slab(int x, int y, int w, int h, Ink ink) {
+    const int top = most(y, 0);
+    box(x, hud + top, w, y + h - top, ink);
+}
+template <int Colours> void Canvas<Colours>::drawSaucer(const Foe &foe) {
+    const auto [x, y] = foe.pos.pixels();
+    const Ink lights = foe.flashing() && foe.trigger / 2 % 2 ? Ink::White : Ink::Coral;
+    if (foe.type == FoeType::Saucer) {
+        slab(x - 5, y - 8, 10, 6, Ink::Glow);
+        slab(x - 12, y - 2, 24, 6, foe.hurt < 2 ? Ink::White : Ink::Violet);
+        slab(x - 10, y, 20, 2, lights);
+        slab(x - 6, y + 4, 12, 4, Ink::Shadow);
+    } else {
+        slab(x - 3, y - 4, 6, 3, Ink::Glow);
+        slab(x - 8, y - 1, 16, 4, Ink::Mint);
+        slab(x - 6, y, 12, 2, lights);
+    }
+}
+template <int Colours> void Canvas<Colours>::drawBullet(Point p) {
+    slab(p.x - 2, p.y - 1, 4, 2, Ink::Coral);
+    slab(p.x - 1, p.y - 2, 2, 4, Ink::Coral);
+}
+
 template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
     const Ink core = beam.ticks > 1 ? Ink::White : beam.strong ? Ink::Gold : Ink::Pink;
     const Ink halo = beam.strong ? Ink::Gold : Ink::Glow;
@@ -319,6 +343,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     int grinners = 0;
     for (const Foe *foe : foes) {
         const Foe &f = *foe;
+        if (f.waiting)
+            continue;
         if (f.type == FoeType::Grinner) {
             if (!face) {
                 face = art::grinner.sample(0, f.gait);
@@ -379,6 +405,10 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             sprite(*rock.sample(0, f.gait), p);
             continue;
         }
+        if (isSaucer(f.type)) {
+            drawSaucer(f);
+            continue;
+        }
         if (sierpinski(f.type)) {
             const bool hurt = f.hurt < 3;
             const auto &glass = f.type == FoeType::Shard      ? art::shard
@@ -421,8 +451,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             sprite(*frame, burst->pos.pixels());
     }
     const InUse flying(g.shrapnel, [](const Shrapnel &s) { return s.ticksLeft > 0; });
-    for (const auto *piece : flying)
+    for (const auto *piece : flying) {
+        if (piece->bullet()) {
+            drawBullet(piece->pos.pixels());
+            continue;
+        }
         sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
+    }
     for (const auto &s : g.shots)
         if (s.active)
             sprite(*(s.feline ? art::cat_bolt : s.strong ? art::strong : art::bolt).sample(0, 0),

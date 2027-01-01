@@ -52,13 +52,17 @@ struct Calf {
 };
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
                      Rat, BigRat, GiantRat, AI, Grenade, Asteroid, Boulder, Pebble,
-                     Grinner, Triangle, Fragment, Shard };
+                     Grinner, Saucer, SmallSaucer, Triangle, Fragment, Shard };
 // A rat turns into the next size up when it finishes a piece of cheese.
 constexpr bool isRat(FoeType type) { return type >= FoeType::Rat && type <= FoeType::GiantRat; }
 constexpr bool hungry(FoeType type) { return type == FoeType::Rat || type == FoeType::BigRat; }
-// Rats step over calves until they are giants, grenades roll past and grinners only want Mr Cow.
+constexpr bool isSaucer(FoeType type) {
+    return type == FoeType::Saucer || type == FoeType::SmallSaucer;
+}
+// Rats step over calves until they are giants, grenades roll past, and grinners and flying
+// saucers only want Mr Cow.
 constexpr bool sparesCalves(FoeType type) {
-    return hungry(type) || type == FoeType::Grenade || type == FoeType::Grinner;
+    return hungry(type) || type == FoeType::Grenade || type == FoeType::Grinner || isSaucer(type);
 }
 // A Sierpinski triangle falls apart into the three smaller ones it is made of.
 constexpr bool sierpinski(FoeType type) { return type >= FoeType::Triangle; }
@@ -68,6 +72,8 @@ constexpr bool splits(FoeType type) {
 // Asteroids drift through space, off one side of the screen and back on the other. Each
 // breaks into two or three of the next size down.
 constexpr bool isRock(FoeType type) { return type >= FoeType::Asteroid && type <= FoeType::Pebble; }
+// The foes that belong in space, and nowhere else
+constexpr bool spaceborne(FoeType type) { return isRock(type) || isSaucer(type); }
 // The most foes that one can turn into.
 constexpr int offspring(FoeType type) {
     return type == FoeType::Triangle || type == FoeType::Asteroid ? 9 : type == FoeType::AI ? 5 : type == FoeType::Fragment || type == FoeType::Boulder ? 3 : 1;
@@ -76,12 +82,15 @@ constexpr int fullHealth(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::AI ? 24
            : type == FoeType::GiantRat ? 6
            : type == FoeType::Sheep || type == FoeType::Triangle || type == FoeType::BigRat ? 3
-           : type == FoeType::Zombie || type == FoeType::Fragment ? 2
+           : type == FoeType::Zombie || type == FoeType::Fragment || type == FoeType::Saucer ? 2
                                        : 1;
 }
 // The AI lobs grenades of slop at Mr Cow. They cannot touch anything until they land, and
 // then roll straight on, bouncing off the hedges, until the fuse runs out.
 constexpr int throwTicks = 4 * hz, thinkTicks = hz, swingTicks = 5, lobTicks = hz, fuseTicks = 2 * hz;
+// Flying saucers stay out of sight until it is their turn to come in. Their lights flash
+// before each shot.
+constexpr int firstSaucerTicks = 5 * hz, nextSaucerTicks = 8 * hz, lightTicks = 8;
 enum class SnakeState { Wandering, Preparing, Striking, Recovering, Eating };
 struct Snake {
     SnakeState state = SnakeState::Wandering;
@@ -111,7 +120,9 @@ struct Foe {
     FoeType type;
     bool alive;
     bool fleeing = false;
-    int wanderTicks = 0; // Also until the AI throws, or until a grenade goes off
+    bool waiting = false; // A saucer that has not come in yet
+    uint8_t trigger = 0;  // Ticks until a saucer fires
+    int wanderTicks = 0;  // Also until the AI throws, or until a grenade goes off
     unsigned gait = 0;
     Snake snake{};
     int health = 1;
@@ -122,7 +133,8 @@ struct Foe {
     // Ticks until a zombie is out of the ground or a piece has flown clear of its
     // triangle. Nothing can touch it, or be touched by it, until then.
     int rising = 0;
-    bool solid() const { return alive && !rising; }
+    bool solid() const { return alive && !rising && !waiting; }
+    bool flashing() const { return isSaucer(type) && trigger && trigger <= lightTicks; }
     bool airborne() const { return type == FoeType::Grenade && wanderTicks > fuseTicks; }
     bool failing() const { return 3 * health <= fullHealth(type); }
     bool thinking() const { return type == FoeType::AI && wanderTicks && wanderTicks <= thinkTicks; }
@@ -185,6 +197,8 @@ struct Shrapnel {
     Point pos{}, velocity{};
     int ticksLeft = 0; // In flight while positive
     bool slop = false; // From a grenade
+    int8_t gunner = -1; // The slot of the saucer that fired it, if it is a bullet
+    bool bullet() const { return gunner >= 0; }
 };
 // Zombies climb out of the ground in waves. No more than a crowd are about at
 // once, not counting calves that have joined them.
@@ -254,6 +268,7 @@ struct Game {
     Point facing{0, 1};
     bool space = false; // The keys push Mr Cow about instead of walking him
     Point drift{};      // His speed there
+    int incoming = 0;   // Ticks until the next saucer comes in
     bool walking = false;
     uint32_t poseAge = 0, fieldAge = 0;
     int neighbour = 0; // Which zombie each one makes room for this tick
@@ -287,6 +302,8 @@ struct Game {
     void serve(Point tile); // Put a piece of cheese on a tile, by column and row
     void serve(int tile);
     void lob(const Foe &ai);
+    bool ready(const Foe &saucer) const; // To fire
+    void shoot(const Foe &saucer);
     void say(Phrase phrase);
 
   private:
@@ -307,6 +324,7 @@ struct Game {
     void tumble(Calf &calf);
     void raise(Point pos, FoeType type);
     void raiseWave();
+    void admit();
     void burnFuses(const Roll &roll);
     void explode(Point centre, bool slop);
     void moveShrapnel(const Roll &roll);

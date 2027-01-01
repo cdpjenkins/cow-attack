@@ -155,6 +155,8 @@ template <int Colours> class EditorArt {
     static void still(Game &game) {
         game.phase = Phase::Playing;
         game.aim = at(-100, -100);
+        for (Foe &foe : game.foes)
+            foe.waiting = false; // Show where the saucers will come in.
     }
 
   public:

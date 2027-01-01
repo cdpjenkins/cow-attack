@@ -131,7 +131,7 @@ inline Input fly(const Game &game) {
     const Foe *prey = nullptr;
     int away = 0x7fffffff;
     for (const auto &f : game.foes) {
-        if (!f.alive)
+        if (!f.alive || f.waiting)
             continue;
         const Point d = offset(f.pos);
         if (squared(d) < 150 * 150)

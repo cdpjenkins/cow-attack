@@ -100,7 +100,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
     f.health -= amount;
     if (f.health > 0) {
         f.hurt = 0;
-        sounds |= f.type == FoeType::AI ? Clank : Wound;
+        sounds |= f.type == FoeType::AI || f.type == FoeType::Saucer ? Clank : Wound;
         if (f.type == FoeType::AI)
             say(Phrase::Right);
         if (f.type == FoeType::Zombie) {
@@ -129,13 +129,14 @@ void Game::destroy(Foe &f, Cues cues) {
              : f.type == FoeType::Grinner                           ? 10
              : f.type == FoeType::Asteroid                          ? 20
              : f.type == FoeType::Boulder                           ? 50
+             : f.type == FoeType::SmallSaucer                       ? 400
              : f.type == FoeType::Mandelbrot || f.type == FoeType::AI ? 500
              : f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ||
                        f.type == FoeType::Shard || f.type == FoeType::GiantRat
                  ? 50
              // The sooner a rat is shot, the more it is worth.
              : f.type == FoeType::Snake || f.type == FoeType::Triangle ||
-                       f.type == FoeType::Rat
+                       f.type == FoeType::Rat || f.type == FoeType::Saucer
                  ? 200
              : f.type == FoeType::Dog || f.type == FoeType::Sheep ||
                        f.type == FoeType::Can
@@ -178,6 +179,48 @@ void Game::lob(const Foe &ai) {
         grenade->velocity = {over(path.x, lobTicks), over(path.y, lobTicks)};
         grenade->wanderTicks = lobTicks + fuseTicks;
     }
+}
+// A saucer holds its fire while Mr Cow is too close to dodge, or while its last two bullets
+// are still about.
+bool Game::ready(const Foe &saucer) const {
+    constexpr int tooClose = 60, mostBullets = 2;
+    const int slot = slotOf(saucer);
+    const Point p = saucer.pos;
+    if (p.x < 0 || p.x >= width * scale || p.y < 0 || p.y >= height * scale ||
+        touches(p, player, tooClose))
+        return false;
+    int bullets = 0;
+    for (const auto &piece : shrapnel)
+        bullets += piece.ticksLeft && piece.gunner == slot;
+    return bullets < mostBullets;
+}
+// A flying saucer aims at where Mr Cow is, but a small one at where he will be if he keeps
+// drifting. Bullets cannot cross the edges, so neither looks for a shorter way round.
+void Game::shoot(const Foe &saucer) {
+    const Point p = saucer.pos;
+    const bool clever = saucer.type == FoeType::SmallSaucer;
+    const int speed = clever ? 110 : 70;
+    Point d = player - p;
+    if (clever) {
+        // The further he drifts, the longer the bullet takes, so work it out again. He can
+        // outrun it, so look no more than three seconds ahead.
+        constexpr int passes = 3, furthest = 3 * hz;
+        const Point start = d;
+        for (int i = 0; i < passes; ++i) {
+            // A quarter of the distance, as he may be going well past the edge
+            const int away = root(square({d.x / 4, d.y / 4}));
+            const int ticks = clamp(over(away * 64, stride(speed)), 0, furthest);
+            d = start + Point{times(drift.x, ticks), times(drift.y, ticks)};
+        }
+        d = {d.x / 4, d.y / 4}; // Only the direction matters now.
+    }
+    for (auto &piece : shrapnel)
+        if (!piece.ticksLeft) {
+            // Any bullet reaches an edge before this runs out.
+            piece = {p, motion(d, speed), 6 * hz, false, int8_t(slotOf(saucer))};
+            sounds |= Snap;
+            return;
+        }
 }
 void Game::burnFuses(const Roll &roll) {
     for (Foe *f : roll)
@@ -238,6 +281,8 @@ void Game::moveShrapnel(const Roll &roll) {
             piece.ticksLeft = 0;
             continue;
         }
+        if (piece.bullet())
+            continue; // They only hurt Mr Cow.
         const Box box(p, widest + 1);
         for (Foe *f : roll)
             if (box.contains(f->pos) && f->solid() && touches(p, f->pos, radius(f->type) + 1)) {

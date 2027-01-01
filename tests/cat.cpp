@@ -209,7 +209,7 @@ static void dying() {
     // Anything that would hurt Mr Cow kills him. The level goes on without him.
     for (int i = 0; i <= int(FoeType::Shard); ++i) {
         const FoeType type = FoeType(i);
-        if (isRock(type) || isRat(type))
+        if (spaceborne(type) || isRat(type))
             continue;
         Game g = together();
         hold(g);

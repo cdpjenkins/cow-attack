@@ -20,7 +20,7 @@ constexpr const char *tileTitles[] = {
 static_assert(std::size(tileTitles) == size_t(Tile::Count));
 constexpr const char *foeTitles[] = {
     "Stampeder", "Rustler", "Dog",     "Snake",     "Sheep",    "Mandelbrot", "Can",  "Zombie",
-    "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Asteroid",   "Boulder", "Pebble", "Grinner", "Triangle",
+    "Zombie calf", "Rat",   "Big rat", "Giant rat", "AI",       "Grenade",    "Asteroid",   "Boulder", "Pebble", "Grinner", "Flying saucer", "Small saucer", "Triangle",
     "Fragment",  "Shard"};
 static_assert(std::size(foeTitles) == size_t(FoeType::Shard) + 1);
 constexpr const char *kindTitles[] = {"", "Mr Cow", "Mr Cat", "Calf", "Grass to eat", "Tea", "Laser"};
@@ -53,7 +53,7 @@ bool suits(const Tool &tool, bool space) {
     case Kind::Tile:
         return sky(tool.tile) == space;
     case Kind::Foe:
-        return isRock(tool.foe) == space;
+        return spaceborne(tool.foe) == space;
     case Kind::Cat:
     case Kind::Grass:
     case Kind::Tea:
@@ -531,7 +531,7 @@ void Editor::launch() {
     // Leave behind whatever does not belong there.
     int kept = 0;
     for (int i = 0; i < l.foes; ++i)
-        if (isRock(l.threats[i].type) == l.space)
+        if (spaceborne(l.threats[i].type) == l.space)
             l.threats[kept++] = l.threats[i];
     std::fill(l.threats + kept, l.threats + l.foes, Level::Start{});
     l.foes = kept;

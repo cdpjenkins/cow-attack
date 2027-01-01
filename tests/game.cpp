@@ -1459,6 +1459,152 @@ static Game afloat(uint32_t seed = 1) {
     g.calves[0].alive = false;
     return g;
 }
+// One saucer and a distant asteroid, with Mr Cow at rest and a calf that nothing will touch
+static Game invaded(const char *saucers, uint32_t seed = 1) {
+    char text[600] = "cow-attack-levels 1\nlevel Saucers\nspace\nmap\n";
+    for (int row = 0; row < tileRows; ++row)
+        strcat(text, "--------------------\n");
+    strcat(text, "cow 160 92\ncalf 160 170\nasteroid 40 40\n");
+    strcat(text, saucers);
+    strcat(text, "end\n");
+    static LevelSet set;
+    CHECK(!read(text, long(strlen(text)), set) && !flaw(set.levels[0]));
+    Game g(seed);
+    g.begin(set.levels[0]);
+    g.tick({.enter = true});
+    g.foes[0].rising = 100000; // Out of the way
+    return g;
+}
+static int bullets(const Game &g) {
+    int n = 0;
+    for (const auto &piece : g.shrapnel)
+        n += piece.ticksLeft && piece.bullet();
+    return n;
+}
+static void checkSaucers() {
+    {
+        // They come in one at a time, from the side that the level says, and count from the start.
+        Game g = invaded("saucer 20 60\nsmallsaucer 300 120\n");
+        g.safe = 100000;
+        CHECK(g.enemies() == 3);
+        const Foe &big = g.foes[1], &small = g.foes[2];
+        for (int i = 1; i < firstSaucerTicks; ++i) {
+            g.tick({});
+            CHECK(big.waiting && small.waiting && !big.solid());
+        }
+        g.tick({});
+        CHECK(!big.waiting && small.waiting && big.pos.x < 0 && big.velocity.x > 0);
+        for (int i = 1; i < nextSaucerTicks; ++i) {
+            g.tick({});
+            CHECK(small.waiting);
+        }
+        g.tick({});
+        CHECK(!small.waiting && small.pos.x > width * scale && small.velocity.x < 0);
+        CHECK(big.pos.y > 30 * scale && big.pos.y < 90 * scale);
+    }
+    {
+        // The next comes at once when nothing else is left, and the last one ends the level
+        // without waiting for bullets.
+        Game g = invaded("saucer 20 60\nsaucer 300 120\n");
+        g.safe = 100000;
+        g.foes[0].alive = false;
+        g.tick({});
+        CHECK(!g.foes[1].waiting && g.foes[2].waiting);
+        g.foes[1].alive = false;
+        g.tick({});
+        CHECK(!g.foes[2].waiting && g.enemies() == 1);
+        g.calves[0].alive = false;
+        g.shrapnel[0] = {at(20, 20), {1, 0}, 100, false, 2};
+        g.foes[2].alive = false;
+        g.tick({});
+        CHECK(g.phase == Phase::Clear);
+    }
+    // Wait before the first shot, flash before each, and never have more than two in the air.
+    for (const bool small : {false, true})
+        for (uint32_t seed = 1; seed <= 20; ++seed) {
+            Game g = invaded(small ? "smallsaucer 20 60\n" : "saucer 20 60\n", seed);
+            const Foe &f = g.foes[1];
+            int flashed = 0, since = 0, shots = 0;
+            for (int i = 0; i < 1500; ++i) {
+                g.safe = 1000;
+                const int before = bullets(g);
+                const bool lit = f.flashing();
+                const Point player = g.player;
+                g.tick({.dx = i / 40 % 3 - 1, .dy = i / 55 % 3 - 1});
+                if (f.waiting)
+                    continue;
+                ++since;
+                flashed = lit ? flashed + 1 : 0;
+                CHECK(bullets(g) <= 2);
+                CHECK(!g.lost && f.health == fullHealth(f.type));
+                if (g.sounds & Snap) {
+                    CHECK(flashed == lightTicks && since >= (shots ? (small ? 37 : 50) : hz - 1));
+                    CHECK(!touches(f.pos, player, 50));
+                    since = 0;
+                    ++shots;
+                } else {
+                    CHECK(bullets(g) <= before);
+                }
+            }
+            CHECK(shots > 8);
+        }
+    // Both hit someone who does not change course. Only the small one leads him.
+    for (const bool small : {false, true})
+        for (const int drift : {0, 500}) {
+            Game g = invaded(small ? "smallsaucer 20 92\n" : "saucer 20 92\n");
+            Foe &f = g.foes[1];
+            f.waiting = false;
+            f.pos = at(30, 30);
+            f.velocity = {1, 0};
+            f.trigger = 1;
+            g.player = at(160, 60);
+            g.drift = {0, drift};
+            bool hit = false;
+            for (int i = 0; i < 80 && !hit; ++i) {
+                g.tick({});
+                f.trigger = 100;
+                hit = g.lives < 3;
+            }
+            CHECK(hit == (small || !drift));
+        }
+    {
+        // Bullets pass over calves and asteroids. Saucers do too, but not Mr Cow.
+        Game g = invaded("saucer 20 60\n");
+        g.calves[0].velocity = {1, 0};
+        g.foes[0].rising = 0;
+        g.foes[0].pos = at(60, 60);
+        g.foes[0].wanderTicks = 1;
+        g.foes[0].velocity = {1, 0};
+        g.shrapnel[0] = {at(40, 60), at(3, 0), 100, false, 1};
+        g.shrapnel[1] = {at(140, 170), at(3, 0), 100, false, 1};
+        Foe &f = g.foes[1];
+        f.waiting = false;
+        f.velocity = {1, 0};
+        f.pos = g.calves[0].pos;
+        f.trigger = 200;
+        for (int i = 0; i < 20; ++i)
+            g.tick({});
+        CHECK(bullets(g) == 2 && g.foes[0].alive && g.exposed() == 1 && g.lives == 3);
+        f.pos = g.player;
+        g.tick({});
+        CHECK(g.lives == 2 && !bullets(g));
+    }
+    // Two hits for the big one and one for the small one
+    for (const bool small : {false, true}) {
+        Game g = invaded(small ? "smallsaucer 20 60\n" : "saucer 20 60\n");
+        Foe &f = g.foes[1];
+        f.waiting = false;
+        f.velocity = {1, 0};
+        f.trigger = 200;
+        f.pos = at(100, 60);
+        for (int hits = small ? 1 : 2; hits; --hits) {
+            CHECK(f.alive);
+            g.shots[0] = {f.pos, at(1, 0), true};
+            g.tick({});
+        }
+        CHECK(!f.alive && g.score == (small ? 400 : 200));
+    }
+}
 static void checkSpace() {
     const auto speed = [](const Game &g) { return root(square(g.drift)) * 16 * hz / scale; };
     {
@@ -1621,12 +1767,12 @@ static void checkSpace() {
     {
         Level level = levels().levels[0];
         level.threats[0].type = FoeType::Asteroid;
-        CHECK(!strcmp(flaw(level), "Asteroids can only be in space"));
+        CHECK(!strcmp(flaw(level), "Asteroids and saucers can only be in space"));
         level.space = true;
         CHECK(!strcmp(flaw(level), "There can be no hedges or cheese in space"));
         for (Tile &tile : level.field.tiles)
             tile = Tile::Stars;
-        CHECK(!strcmp(flaw(level), "Only asteroids can be in space"));
+        CHECK(!strcmp(flaw(level), "Only asteroids and saucers can be in space"));
         level.foes = 1;
         CHECK(!flaw(level));
         level.tea = {60, 60};
@@ -1717,6 +1863,7 @@ int main() {
     checkAI();
     checkPhrases();
     checkSpace();
+    checkSaucers();
     checkSpaceDrawing<16>();
     checkSpaceDrawing<256>();
     checkSpaceDrawing<65536>();

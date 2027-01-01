@@ -343,6 +343,45 @@ void moveRock(Foe &f, Game &game) {
         --f.rising;
     f.pos = wrap(f.pos + f.velocity, 16 >> size);
 }
+// A flying saucer crosses the screen, weaving up and down. A small one darts about. Each fires
+// whenever its trigger runs out.
+void moveSaucer(Foe &f, Game &game) {
+    constexpr int cruise = 35, dash = 65;
+    if (f.waiting)
+        return;
+    const bool small = f.type == FoeType::SmallSaucer;
+    ++f.gait;
+    if (!small) {
+        // Four seconds for each weave, which ends at the height where it began
+        constexpr int quarter = hz, steepness = 8;
+        const int beat = remainder(f.gait, 4 * quarter);
+        const int climb = beat < 2 * quarter ? beat - quarter : 3 * quarter - beat;
+        f.velocity = {f.velocity.x < 0 ? -stride(cruise) : stride(cruise), climb * steepness};
+    } else if (f.gait == 1) {
+        f.velocity = motion(at(f.velocity.x < 0 ? -32 : 32, 0), dash);
+        f.wanderTicks = hz;
+    } else if (!f.wanderTicks--) {
+        constexpr Point headings[] = {{32, 0},  {32, 32},   {0, 32},  {-32, 32},
+                                      {-32, 0}, {-32, -32}, {0, -32}, {32, -32}};
+        const Point old = f.velocity;
+        do {
+            const Point way = headings[next(game.random) % 8];
+            f.velocity = motion(at(way.x, way.y), dash);
+        } while (f.velocity.x == old.x && f.velocity.y == old.y);
+        f.wanderTicks = 15 + remainder(next(game.random), 21);
+    }
+    f.pos = wrap(f.pos + f.velocity, saucerMargin(f.type));
+    // Its lights only start to flash if it can fire. If it no longer can once they finish, they
+    // will have to flash again.
+    if (f.trigger > lightTicks + 1 || (f.trigger == lightTicks + 1 && game.ready(f))) {
+        --f.trigger;
+    } else if (f.flashing() && --f.trigger == 0) {
+        const bool able = game.ready(f);
+        if (able)
+            game.shoot(f);
+        f.trigger = !able ? lightTicks + 1 : small ? 3 * hz / 2 : 2 * hz;
+    }
+}
 
 } // namespace
 // Loads of them, straight at Mr Cow or Mr Cat. They keep apart as zombies do. Move a whole run
@@ -394,6 +433,10 @@ void moveFoe(Foe &f, Game &game, int index) {
     }
     if (isRock(f.type)) {
         moveRock(f, game);
+        return;
+    }
+    if (isSaucer(f.type)) {
+        moveSaucer(f, game);
         return;
     }
     if (sierpinski(f.type)) {

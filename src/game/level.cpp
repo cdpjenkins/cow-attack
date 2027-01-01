@@ -27,7 +27,7 @@ constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
                                     "bigrat",    "giantrat", "ai",         "grenade", "asteroid", "boulder", "pebble",
-                                    "grinner",   "triangle", "fragment",   "shard"};
+                                    "grinner",   "saucer",   "smallsaucer", "triangle", "fragment",   "shard"};
 static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
 struct Direction {
     const char *name;
@@ -329,11 +329,13 @@ const char *flaw(const Level &level) {
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {
         const auto &foe = level.threats[i];
-        if (isRock(foe.type) != level.space)
-            return level.space ? "Only asteroids can be in space" : "Asteroids can only be in space";
+        if (spaceborne(foe.type) != level.space)
+            return level.space ? "Only asteroids and saucers can be in space"
+                               : "Asteroids and saucers can only be in space";
         if (blocked(level, foe.pos, radius(foe.type)))
             return "A foe starts in a hedge";
-        if (touches(foe.pos, level.cow, radius(foe.type) + body))
+        // Saucers come in from the side.
+        if (!isSaucer(foe.type) && touches(foe.pos, level.cow, radius(foe.type) + body))
             return "A foe starts on top of Mr Cow";
         if (level.cat && touches(foe.pos, level.cat, radius(foe.type) + catBody))
             return "A foe starts on top of Mr Cat";

@@ -5,6 +5,8 @@ namespace cow {
 constexpr int body = 6, bigBody = 8, catBody = 5;
 constexpr int rollSpeed = 36, launchSpeed = 160;
 constexpr int widest = 12;
+// How far past the edge a flying saucer is out of sight
+constexpr int saucerMargin(FoeType type) { return type == FoeType::Saucer ? 12 : 8; }
 constexpr int strikeRange = 48; // How far a snake lunges
 constexpr int radiusOf(FoeType type) {
     return type == FoeType::Mandelbrot || type == FoeType::Triangle || type == FoeType::AI ||
@@ -18,6 +20,8 @@ constexpr int radiusOf(FoeType type) {
                    type == FoeType::Grenade || type == FoeType::Pebble ||
                    type == FoeType::Grinner
                ? 4
+           : type == FoeType::Saucer      ? 8
+           : type == FoeType::SmallSaucer ? 5
                : body;
 }
 // Look the radius up, as the rules need it for every pair of things that could touch.

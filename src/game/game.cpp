@@ -25,6 +25,7 @@ void Game::begin(const Level &l) {
     facing = {0, 1};
     space = l.space;
     drift = {};
+    incoming = firstSaucerTicks;
     walking = false;
     poseAge = fieldAge = 0;
     neighbour = 0;
@@ -59,6 +60,7 @@ void Game::begin(const Level &l) {
                    i < l.foes};
         if (isRock(s.type))
             foes[i].gait = 23 * i; // Each at a different angle
+        foes[i].waiting = foes[i].alive && isSaucer(s.type);
     }
     for (auto &f : foes)
         f.health = fullHealth(f.type);
@@ -196,6 +198,29 @@ void Game::raiseWave() {
         ++crowd;
         sounds |= Groan;
     }
+}
+// Let in the saucers one at a time, in the order that the level lists them. There is no need
+// to wait once nothing else is left to shoot.
+void Game::admit() {
+    Foe *saucer = nullptr;
+    bool quiet = true;
+    for (auto &f : foes) {
+        if (!f.alive)
+            continue;
+        if (!f.waiting)
+            quiet = false;
+        else if (!saucer)
+            saucer = &f;
+    }
+    if (!saucer || (!quiet && --incoming > 0))
+        return;
+    incoming = nextSaucerTicks;
+    const bool left = saucer->pos.x < width * scale / 2;
+    const int margin = saucerMargin(saucer->type);
+    saucer->waiting = false;
+    saucer->pos.x = left ? -margin * scale : (width + margin) * scale - 1;
+    saucer->velocity = {left ? 1 : -1, 0};
+    saucer->trigger = hz;
 }
 void Game::say(Phrase phrase) {
     constexpr int chat = 3 * hz / 2, gap = 2 * hz;
@@ -352,6 +377,8 @@ void Game::tick(Input in) {
     }
     if (buried && remainder(fieldAge, waveTicks) == 1)
         raiseWave();
+    if (space)
+        admit();
     const Roll roll(foes);
     for (int i = 0; i < roll.count;) {
         if (roll.list[i]->type == FoeType::Grinner) {
@@ -381,8 +408,8 @@ void Game::tick(Input in) {
         }
     for (const auto &piece : shrapnel)
         if (piece.ticksLeft) {
-            flying = true;
-            struck |= touches(player, piece.pos, girth() + 1);
+            flying |= !piece.bullet();
+            struck |= touches(player, nearest(piece.pos), girth() + 1);
         }
     if (struck && tea) {
         tea = 0;
@@ -470,11 +497,12 @@ void Game::tick(Input in) {
     if (grazing || exposed() || enemies())
         return;
     // The last sheep can still take Mr Cow with it, and so can any grenades left behind.
+    // There is no need to wait for bullets.
     bool falling = false;
     for (const auto &f : foes)
         falling |= f.alive && f.type == FoeType::Grenade;
     for (const auto &piece : shrapnel)
-        falling |= piece.ticksLeft > 0;
+        falling |= piece.ticksLeft > 0 && !piece.bullet();
     if (!falling) {
         if (!lost) {
             score += 1000;
