@@ -130,6 +130,8 @@ make -f Makefile.ste
 hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
 ```
 
+To try out a later level, build with `LEVEL`, as in `make -f Makefile.ste LEVEL=14`. Each new game after that first one starts on level 1. This works for the Falcon too. A plain `make` goes back to starting on level 1.
+
 It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete, but an 8 MHz 68000 cannot present all 25 frames per second in the busiest scenes. PROFSTE.PRG gives these times in Hatari, with a 60 Hz screen. A game speed below 100% means slow motion.
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
