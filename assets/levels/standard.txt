@@ -462,6 +462,29 @@ grinner 270 106
 grinner 270 120
 end
 
+level Here Comes the Sun
+hint Orbits are safe   Stay out of the glow
+space
+sun
+map
+-+*-++----+---+*-*-+
++-+-*--+---*-*-+++--
+-+-*-++--*---+------
++--+---+----+--*+---
+-+*-------+-+++-+-++
+----------+------*+-
+----+--+--+---*+----
+---++-------*+-+---+
+--+-*-++--+--++-----
+---+*--+-++-+-------
+-------*+------+----
+-++*---++--+++------
+cow 210 92
+calf 203 66
+calf 110 92
+asteroid 160 170
+end
+
 level Not Slop -- Load Bearing
 hint Keep moving   Shoot the grenades from afar
 hint-colour violet
@@ -526,8 +549,9 @@ snake 152 160
 end
 
 level They Come in Peace
-hint Small saucers aim ahead   Change direction
+hint Small saucers aim ahead   Hide behind the sun
 space
+sun
 map
 -*-+--*------+-----+
 ---*-----+--+---*--*
@@ -541,11 +565,10 @@ map
 +-+++-----+--+---+--
 +--+--*++-+-+-++--+*
 ++-----+++--+---++--
-cow 160 92
-calf 120 70
-calf 205 80
-asteroid 40 40
-asteroid 280 150
+cow 210 92
+calf 135 49
+calf 135 135
+asteroid 160 14
 saucer 20 50
 smallsaucer 300 130
 smallsaucer 20 120

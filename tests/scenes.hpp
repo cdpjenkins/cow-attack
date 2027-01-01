@@ -291,14 +291,13 @@ template <typename Record> void showScenes(Record record) {
     record(g);
     g.tick({.enter = true});
     g.safe = 1000;
-    for (int i = 0; i < 2; ++i)
-        g.foes[i].alive = false;
+    g.foes[0].alive = false;
     for (int i = 1; i <= 215; ++i) {
         g.tick({});
         if (i == 20 || i == 30 || i == 215)
             record(g);
     }
-    Foe &saucer = g.foes[2], &small = g.foes[3];
+    Foe &saucer = g.foes[1], &small = g.foes[2];
     saucer.pos = at(4, 3);
     small.pos = at(200, 60);
     g.shots[0] = {small.pos, at(1, 0), true};

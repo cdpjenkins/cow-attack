@@ -61,16 +61,15 @@ struct Workload {
             break;
         case Busy::Saucers:
             // Every saucer there is, each with two bullets out, and the pieces of one asteroid
-            game.foes[1].alive = false;
-            for (int i = 2; i < 5; ++i) {
+            for (int i = 1; i < 4; ++i) {
                 game.foes[i].waiting = false;
-                game.foes[i].pos = at(40 + i * 50, 30 + i * 20);
+                game.foes[i].pos = at(90 + i * 50, 30 + i * 8);
                 game.foes[i].velocity = at(1, 0);
                 game.foes[i].trigger = lightTicks + 1;
                 for (int n = 0; n < 2; ++n)
                     game.shrapnel[2 * i + n] = {at(30 + i * 40, 50 + n * 60), at(1, 1), 99, false, int8_t(i)};
             }
-            for (int i = 5; i < 14; ++i)
+            for (int i = 4; i < 13; ++i)
                 place(i, at(14 + i % 5 * 70, 20 + i / 5 * 55), FoeType::Pebble, at(1, 1), 1);
             game.foes[0].alive = false;
             game.drift = at(2, 1);
