@@ -334,6 +334,24 @@ def splat():
     return render
 
 
+def zap(t, noise):
+    # A saucer's shot: lower and buzzier than the plasma cannon, so that nobody confuses them
+    phase = sweep(t, 190, 620, .07)
+    return tanh(2.2 * sin(phase + 1.8 * sin(.5 * phase))) * exp(-13 * t) + .2 * noise * exp(-90 * t)
+
+
+def warble(low, high, wobbles):
+    # A note that slides up and down. The game repeats it, so it swells and fades each time.
+    length = .8
+    middle, swing = (low + high) / 2, (high - low) / 2
+    beat = tau * wobbles / length
+
+    def render(t, noise):
+        phase = tau * middle * t - swing * tau / beat * sin(beat * t + pi / 2)
+        return (sin(phase) + .22 * sin(2 * phase)) * (1 - .55 * abs(2 * t / length - 1) ** 4)
+    return render
+
+
 def melody(notes, spacing, bell=False):
     def render(t, noise):
         value = 0
@@ -381,6 +399,9 @@ if __name__ == '__main__':
     save('compute', .84, compute())
     save('yowl', .82, yowl())
     save('pop', .1, pop)
+    save('zap', .22, zap)
+    save('warble', .8, warble(300, 430, 4))
+    save('high_warble', .8, warble(560, 860, 6))
     save('splat', .62, splat())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

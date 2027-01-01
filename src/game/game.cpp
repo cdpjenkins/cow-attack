@@ -444,6 +444,19 @@ void Game::tick(Input in) {
         for (const Foe *f : roll)
             if (f->alive && f->type == FoeType::Stampeder && touches(player, f->pos, 64))
                 sounds |= Hooves;
+    // A flying saucer can be heard for as long as it is about. A small one drowns out the other.
+    constexpr int warbleTicks = 20;
+    if (space && remainder(fieldAge, warbleTicks) == 1 &&
+        (roll.has(FoeType::Saucer) || roll.has(FoeType::SmallSaucer))) {
+        bool low = false, high = false;
+        for (const Foe *f : roll)
+            if (f->solid()) {
+                low |= f->type == FoeType::Saucer;
+                high |= f->type == FoeType::SmallSaucer;
+            }
+        if (high || low)
+            sounds |= high ? HighWarble : Warble;
+    }
     Foe *threats[maxFoes], **end = threats;
     for (Foe *f : roll)
         if (f->solid() && !sparesCalves(f->type))

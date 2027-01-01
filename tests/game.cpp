@@ -1537,7 +1537,7 @@ static void checkSaucers() {
                 flashed = lit ? flashed + 1 : 0;
                 CHECK(bullets(g) <= 2);
                 CHECK(!g.lost && f.health == fullHealth(f.type));
-                if (g.sounds & Snap) {
+                if (g.sounds & Zap) {
                     CHECK(flashed == lightTicks && since >= (shots ? (small ? 37 : 50) : hz - 1));
                     CHECK(!touches(f.pos, player, 50));
                     since = 0;

@@ -218,7 +218,7 @@ void Game::shoot(const Foe &saucer) {
         if (!piece.ticksLeft) {
             // Any bullet reaches an edge before this runs out.
             piece = {p, motion(d, speed), 6 * hz, false, int8_t(slotOf(saucer))};
-            sounds |= Snap;
+            sounds |= Zap;
             return;
         }
 }

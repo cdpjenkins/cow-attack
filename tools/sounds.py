@@ -47,6 +47,9 @@ CLIPS = {
     'splat': ('splat', 0, .62, 1, 12500),
     'yowl': ('yowl', 0, .82, 1, 13500),
     'pop': ('pop', 0, .1, 1, 11000),
+    'zap': ('zap', 0, .22, 1, 9500),
+    'warble': ('warble', 0, .8, 1, 4200),
+    'high_warble': ('high_warble', 0, .8, 1, 3600),
     'hiss': ('hiss', .73, 1.21, 1, 17000),
 }
 

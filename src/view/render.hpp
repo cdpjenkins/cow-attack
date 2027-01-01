@@ -265,28 +265,15 @@ template <int Colours> const Clip<Frame<Colours>> &weaponSprite(Weapon weapon, b
     return *guns[int(weapon)][big];
 }
 
-// Stand-ins until the saucers have pictures of their own. They must not cover the status bar.
-template <int Colours> void Canvas<Colours>::slab(int x, int y, int w, int h, Ink ink) {
-    const int top = most(y, 0);
-    box(x, hud + top, w, y + h - top, ink);
-}
+// Every light flashes before a shot.
 template <int Colours> void Canvas<Colours>::drawSaucer(const Foe &foe) {
-    const auto [x, y] = foe.pos.pixels();
-    const Ink lights = foe.flashing() && foe.trigger / 2 % 2 ? Ink::White : Ink::Coral;
-    if (foe.type == FoeType::Saucer) {
-        slab(x - 5, y - 8, 10, 6, Ink::Glow);
-        slab(x - 12, y - 2, 24, 6, foe.hurt < 2 ? Ink::White : Ink::Violet);
-        slab(x - 10, y, 20, 2, lights);
-        slab(x - 6, y + 4, 12, 4, Ink::Shadow);
-    } else {
-        slab(x - 3, y - 4, 6, 3, Ink::Glow);
-        slab(x - 8, y - 1, 16, 4, Ink::Mint);
-        slab(x - 6, y, 12, 2, lights);
-    }
-}
-template <int Colours> void Canvas<Colours>::drawBullet(Point p) {
-    slab(p.x - 2, p.y - 1, 4, 2, Ink::Coral);
-    slab(p.x - 1, p.y - 2, 2, 4, Ink::Coral);
+    using art = Art<Colours>;
+    const bool small = foe.type == FoeType::SmallSaucer, firing = foe.flashing();
+    const auto &clip = firing           ? (small ? art::saucer_small_firing : art::saucer_firing)
+                       : small          ? art::saucer_small
+                       : foe.hurt < 3   ? art::saucer_hurt
+                                        : art::saucer;
+    sprite(*clip.sample(0, firing ? lightTicks - foe.trigger : foe.gait), foe.pos.pixels());
 }
 
 template <int Colours> void Canvas<Colours>::drawBeam(const Beam &beam) {
@@ -434,7 +421,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     if (g.beam.ticks)
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
-        most(most(art::can_burst.duration(), art::splat.duration()),
+        most(most(art::saucer_burst.duration(), most(art::can_burst.duration(), art::splat.duration())),
              most(most(art::shatter.duration(), art::slop_burst.duration()), most(most(art::pop.duration(), art::boom.duration()), art::explosion.duration())));
     const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
     for (const auto *burst : bursts) {
@@ -445,6 +432,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                            : sierpinski(type)     ? art::shatter
                            : type == FoeType::Grenade ? art::slop_burst
                            : type == FoeType::Grinner ? art::pop
+                           : isSaucer(type)           ? art::saucer_burst
                            : type == FoeType::Asteroid || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))
@@ -452,11 +440,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     const InUse flying(g.shrapnel, [](const Shrapnel &s) { return s.ticksLeft > 0; });
     for (const auto *piece : flying) {
-        if (piece->bullet()) {
-            drawBullet(piece->pos.pixels());
-            continue;
-        }
-        sprite(*(piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
+        sprite(*(piece->bullet() ? art::saucer_bullet : piece->slop ? art::slop : art::shrapnel).sample(0, piece->ticksLeft), piece->pos.pixels());
     }
     for (const auto &s : g.shots)
         if (s.active)

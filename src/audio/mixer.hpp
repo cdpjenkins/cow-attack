@@ -12,9 +12,9 @@ enum Sound : Cues {
     Groan = 8388608, Squelch = 16777216, Earth = 33554432,
     Crack = 67108864, Chime = 134217728, Squeak = 268435456, Squeal = 536870912,
     Compute = 1073741824, Splat = 2147483648, Yowl = 4294967296,
-    Pop = 8589934592
+    Pop = 8589934592, Zap = 17179869184, Warble = 34359738368, HighWarble = 68719476736
 };
-constexpr int soundCount = 34;
+constexpr int soundCount = 37;
 // The STE plays 8-bit samples at about half the Falcon's rate.
 constexpr int sampleRate = 24585, steSampleRate = 12517;
 

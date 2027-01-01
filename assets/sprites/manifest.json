@@ -212,6 +212,26 @@
     "origin": [4, 4],
     "clips": {"pebble": [0, 8, 3, true]}
   },
+  "saucer.png": {
+    "size": [24, 16],
+    "origin": [12, 8],
+    "clips": {"saucer": [0, 3, 4, true], "saucer_firing": [3, 2, 2, true], "saucer_hurt": [5, 1, 1, true]}
+  },
+  "saucer_small.png": {
+    "size": [16, 10],
+    "origin": [8, 5],
+    "clips": {"saucer_small": [0, 2, 4, true], "saucer_small_firing": [2, 2, 2, true]}
+  },
+  "saucer_bullet.png": {
+    "size": [6, 6],
+    "origin": [3, 3],
+    "clips": {"saucer_bullet": [0, 2, 3, true]}
+  },
+  "saucer_burst.png": {
+    "size": [32, 32],
+    "origin": [16, 16],
+    "clips": {"saucer_burst": [0, 6, 2, false]}
+  },
   "triangle.png": {
     "size": [32, 32],
     "origin": [16, 16],
