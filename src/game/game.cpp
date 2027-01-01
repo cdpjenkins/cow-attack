@@ -44,6 +44,9 @@ void Game::begin(const Level &l) {
         burst = {};
     saved = lost = cooldown = 0;
     field = l.field;
+    if (sun)
+        for (int i = 0; i < glowColumns * glowRows; ++i)
+            field.tiles[(glowTop + i / glowColumns) * tileColumns + glowLeft + i % glowColumns] = Tile(int(Tile::Glow) + i);
     cheeseCount = 0;
     for (int i = 0; i < l.cheeses; ++i)
         serve(l.cheese[i]);
@@ -221,7 +224,7 @@ void Game::burnUp(const Roll &roll) {
         if (f->alive && isRock(f->type) && burns(f->pos)) {
             f->alive = false;
             blasts[slotOf(*f)] = {f->pos, 0};
-            sounds |= Fizz;
+            sounds |= Sizzle;
         }
 }
 // Let in the saucers one at a time, in the order that the level lists them. There is no need

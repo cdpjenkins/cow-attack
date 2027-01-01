@@ -27,6 +27,7 @@ enum class Tile : uint8_t {
     Triangles, Spiral, Dust,
     BluePanel, PurplePanel, TealPanel, // A dance floor
     Void, Stars, BrightStars, MilkyWay, BrightMilkyWay,
+    Glow, LastGlow = Glow + 19, // Round a sun, four across and five down. Maps cannot use them.
     Count
 };
 constexpr bool edible(Tile tile) { return tile >= Tile::Cheese && tile < Tile::Crumbs; }
@@ -59,6 +60,7 @@ struct Calf {
 // The sun is always in the middle of the screen.
 constexpr Point sunSpot = at(width / 2, height / 2);
 constexpr int sunRadius = 14;
+constexpr int glowColumns = 4, glowRows = 5, glowLeft = 8, glowTop = 3; // In tiles
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
                      Rat, BigRat, GiantRat, AI, Grenade, Asteroid, Boulder, Pebble,
                      Grinner, Saucer, SmallSaucer, Triangle, Fragment, Shard };

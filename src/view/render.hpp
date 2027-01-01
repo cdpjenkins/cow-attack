@@ -309,23 +309,6 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             d = (g.fieldAge / 10 + i * 3) % 8;
         sprite(*(g.space ? art::calf_floating : art::calf).sample(d, g.fieldAge + i * 5), c.pos.pixels());
     }
-    if (g.sun) {
-        // A stand-in until the sun has a picture. The dots show where his jet can no longer
-        // beat its pull.
-        const auto [x, y] = sunSpot.pixels();
-        constexpr int danger = 32;
-        for (int i = -sunRadius; i < sunRadius; ++i) {
-            const int half = root(sunRadius * sunRadius - i * i);
-            box(x - half, hud + y + i, 2 * half, 1, Ink::Gold);
-        }
-        for (int i = 0; i < 16; ++i) {
-            constexpr int across[] = {32, 30, 23, 12, 0};
-            const int q = i % 4, a = across[q], b = across[4 - q];
-            const int dx = i < 4 ? a : i < 8 ? -b : i < 12 ? -a : b, dy = i < 4 ? b : i < 8 ? a : i < 12 ? -b : -a;
-            static_assert(across[0] == danger);
-            box(x + dx, hud + y + dy, 1, 1, Ink::Coral);
-        }
-    }
     const InUse foes(g.foes, [](const Foe &f) { return f.alive; });
     // Mark each calf that is a target, only once however many foes are after it.
     enum : uint8_t { Unmarked, DogMark, RustlerMark };
@@ -435,6 +418,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     if (grinners)
         this->crowd(*face, spots, grinners);
+    if (g.sun) // Asteroids sink into it. Its glow is part of the field, and ends where his jet cannot win.
+        sprite(*art::sun.sample(0, g.fieldAge), sunSpot.pixels());
     if (g.beam.ticks)
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
