@@ -54,7 +54,9 @@ constexpr Tool spacePalette[] = {
     {Kind::Laser},
     {Kind::Foe, {}, FoeType::Pebble},
     {Kind::Foe, {}, FoeType::Boulder},
-    {Kind::Foe, {}, FoeType::Asteroid}};
+    {Kind::Foe, {}, FoeType::Asteroid},
+    {Kind::Foe, {}, FoeType::SmallSaucer},
+    {Kind::Foe, {}, FoeType::Saucer}};
 // What there is to choose from depends on where the level is.
 inline std::span<const Tile> tilesFor(const Level &level) {
     return level.space ? std::span<const Tile>(skyPalette) : tilePalette;

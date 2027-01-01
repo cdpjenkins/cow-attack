@@ -359,6 +359,31 @@ rat 70 150
 rat 250 150
 end
 
+level Close Encounters
+hint Flying saucers aim at you   Keep moving
+space
+map
+-++*++--*-+--------+
+~+-----+--*+-*---*+*
+=~~++-------+---+-*-
+~=~~~~~~-*-++*---+-+
++-~=~~~=--------+*--
+*--+-=~~~=~-+-+*-+--
+-+--*--~~~~~~+-**---
+--++-+++--~~~~~-+*--
+-----+-+----~==~=---
+-++-+++-+------~~~~~
+----------------+=~~
+---+-------*+-+--+-~
+cow 160 92
+calf 120 70
+calf 205 80
+asteroid 40 40
+asteroid 280 150
+saucer 20 50
+saucer 300 130
+end
+
 level Three Is a Herd
 hint Triangles split in three   Finish one first
 map
@@ -498,6 +523,32 @@ dog 30 26
 dog 290 166
 snake 165 27
 snake 152 160
+end
+
+level They Come in Peace
+hint Small saucers aim ahead   Change direction
+space
+map
+-*-+--*------+-----+
+---*-----+--+---*--*
+-++---+-~-----++---+
+-+-+~~~~~==~~~~=+---
++-+~~~~~~~~~~~~=~~-~
+~~~~~~-~-+-~---~~=~~
+~~~++----++------~~~
+~~---*+-+---+---++--
++--*-*+--*+-+--*+---
++-+++-----+--+---+--
++--+--*++-+-+-++--+*
+++-----+++--+---++--
+cow 160 92
+calf 120 70
+calf 205 80
+asteroid 40 40
+asteroid 280 150
+saucer 20 50
+smallsaucer 300 130
+smallsaucer 20 120
 end
 
 level Final Iteration

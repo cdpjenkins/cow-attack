@@ -2,7 +2,7 @@
 
 A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
 
-All four stages are built, as level 14. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+All four stages are built, as level 14, which later became level 16. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
 
 ## Decisions
 

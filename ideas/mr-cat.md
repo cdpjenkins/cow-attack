@@ -2,7 +2,7 @@
 
 Mr Cat is Mr Cow's sidekick. He goes where he likes and the player cannot control him. But he has a weapon of his own, and it fires towards the player's crosshair.
 
-All four stages are built. He is in level 12, Raining Cats and Dogs, and level 15, When the Cat's Away. `tests/cat.txt` has seven trial levels: run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of them. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
+All four stages are built. He is in Raining Cats and Dogs and When the Cat's Away, which are now levels 13 and 18. `tests/cat.txt` has seven trial levels: run `./build/cow_attack --levels tests/cat.txt`, and add `--level 5` for another of them. He was fun to play with, and stays about the right distance away. The decisions come first, then how he works, then a [plan in four stages](#plan).
 
 ## Decisions
 

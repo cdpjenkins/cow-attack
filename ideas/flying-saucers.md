@@ -2,7 +2,7 @@
 
 Space comes round once in every five levels, and gets harder each time. The later visits bring two new foes that shoot at Mr Cow: a flying saucer, and a small one that is faster and aims better.
 
-Nothing here is built yet. The decisions come first, then how it all works, then a [plan in five stages](#plan).
+All five stages are built. Run `./build/cow_attack --level 14` to meet the saucers, or `./build/cow_attack --levels tests/saucers.txt` for four trial levels. The decisions come first, then how it all works, then a [plan in five stages](#plan).
 
 ## Decisions
 
@@ -12,13 +12,10 @@ Nothing here is built yet. The decisions come first, then how it all works, then
 4. The first two levels in space have no saucers at all. They are hard to deal with at first, so learn to drift before meeting one on level 14.
 5. Saucers fly in after a few seconds, and are not there at the start. The level ends when they and all the asteroids are gone.
 
-### Still to decide
-
-These are my suggestions. Change any that you do not like.
+### Also settled
 
 - **Touching a saucer** kills Mr Cow, but saucers pass over calves and asteroids without harm. Otherwise one could wipe out the herd without anybody meaning it to.
 - **Bullets cannot be shot down.** They are small and quick, so this would mostly be luck.
-- **Names** of the new levels, in the table below.
 
 ## The levels
 
@@ -53,6 +50,17 @@ The scripted player tried some layouts 300 times each:
 | Four medium asteroids, three calves | 100% | 64% |
 | One large asteroid, two calves | 99% | 90% |
 
+As built:
+
+| Level | Wins | Saves every calf |
+| --- | ---: | ---: |
+| One Small Steer | 100% | 88% |
+| The Milky Way | 99% | 62% |
+| Close Encounters | 98% | 86% |
+| They Come in Peace | 99% | 88% |
+
+The two with saucers save more calves than The Milky Way because they have two calves and two large asteroids, and not three of each. Their danger is to Mr Cow, and the scripted player dodges bullets far better than people do.
+
 Three medium ones are clearly easier than The Milky Way, and leave large asteroids as something new for level 9. The scripted player handles drifting far better than somebody doing it for the first time, so this needs playing.
 
 ## The two saucers
@@ -61,7 +69,7 @@ They should feel different, so that the small one is not just a faster copy.
 
 | | Flying saucer | Small flying saucer |
 | --- | --- | --- |
-| Size | 24 × 16 | 16 × 8 |
+| Size | 24 × 16 | 16 × 10 |
 | Speed | 35 pixels a second | 65 |
 | Movement | Crosses the screen, weaving gently up and down | Changes direction suddenly, every second or so |
 | Aims | At where Mr Cow is | At where he will be if he keeps drifting |
@@ -71,7 +79,7 @@ They should feel different, so that the small one is not just a faster copy.
 | Hits to destroy | 2 | 1 |
 | Points | 200 | 400 |
 
-Mr Cow's top speed in space is 120, and his plasma travels at 200. All of these are only where to start.
+Mr Cow's top speed in space is 120, and his plasma travels at 200. Play has not changed any of these.
 
 **Flying in**
 - A saucer comes in from the side, out of sight to begin with. The first arrives after 5 seconds, and each of the others 8 seconds after the one before. If nothing else is left to shoot, the next comes at once.
@@ -101,7 +109,7 @@ Mr Cow's top speed in space is 120, and his plasma travels at 200. All of these 
 - **Waiting about:** if the asteroids go quickly, the gap before the next saucer could be dull. That is why it comes at once when nothing else is left.
 - **Hiding at the edge:** bullets stop there and Mr Cow does not, so crossing over is a way to escape. That seems a good trick to learn, unless it makes saucers harmless.
 - **Losing a life** starts the level again, saucers and all. They must not make level 19 too long to repeat.
-- **STE speed:** The Milky Way shows nearly every frame, and this adds only a few sprites. Measure it with `VBLS=1`.
+- **STE speed:** The Milky Way shows nearly every frame, and this adds only a few sprites. Four recorded games ran at 24.8 to 25 frames a second on all four levels.
 - **Level numbers move.** All but levels 1 to 3 get a new one, which affects the README and other guides, test scenes, the profiler and the recorded game. Links such as `?level=14` will open something else.
 
 ## Plan
@@ -112,7 +120,7 @@ One commit for each stage.
 
 - Both foes and their bullets, with tests.
 - Trial levels in `tests/saucers.txt`: one for each saucer, and one for both.
-- Stand-in pictures made from existing sheets.
+- Plain blocks as stand-in pictures.
 - **Then you play it, and we settle the speeds, the aim and the arrival times before going on.**
 
 ### Stage 2: the scripted player

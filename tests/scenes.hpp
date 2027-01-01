@@ -284,6 +284,30 @@ template <typename Record> void showScenes(Record record) {
     for (int i = 0; i < 3; ++i)
         g.tick({});
     record(g);
+    // Two saucers come in. One flashes, fires and is hit, the other blows up, and a saucer
+    // crosses the top corner
+    g.level = levelNamed("They Come in Peace");
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 1000;
+    for (int i = 0; i < 2; ++i)
+        g.foes[i].alive = false;
+    for (int i = 1; i <= 215; ++i) {
+        g.tick({});
+        if (i == 20 || i == 30 || i == 215)
+            record(g);
+    }
+    Foe &saucer = g.foes[2], &small = g.foes[3];
+    saucer.pos = at(4, 3);
+    small.pos = at(200, 60);
+    g.shots[0] = {small.pos, at(1, 0), true};
+    g.shots[1] = {saucer.pos, at(1, 0), true};
+    for (int i = 1; i <= 9; ++i) {
+        g.tick({});
+        if (i == 1 || i == 5 || i == 9)
+            record(g);
+    }
     // Mr Cat runs from a dog, shoots, sits down to wash and is caught
     g.level = levelNamed("Raining Cats and Dogs");
     g.arsenal.selected = Weapon::Plasma;

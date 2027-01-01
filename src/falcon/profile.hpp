@@ -8,7 +8,7 @@
 
 namespace cow {
 // What to add to a level to make it as busy as it can get
-enum class Busy { Already, Shots, Rats, Zombies, Rocks, Glass, Swarm, Slop, Sheep };
+enum class Busy { Already, Shots, Rats, Zombies, Rocks, Saucers, Glass, Swarm, Slop, Sheep };
 struct Workload {
     const char *name;
     int level;
@@ -57,6 +57,22 @@ struct Workload {
             for (int i = 0; i < 15; ++i)
                 place(i, at(14 + i % 5 * 70, 20 + i / 5 * 55),
                       i < 1 ? FoeType::Asteroid : i < 4 ? FoeType::Boulder : FoeType::Pebble, at(1, 1), 1);
+            game.drift = at(2, 1);
+            break;
+        case Busy::Saucers:
+            // Every saucer there is, each with two bullets out, and the pieces of one asteroid
+            game.foes[1].alive = false;
+            for (int i = 2; i < 5; ++i) {
+                game.foes[i].waiting = false;
+                game.foes[i].pos = at(40 + i * 50, 30 + i * 20);
+                game.foes[i].velocity = at(1, 0);
+                game.foes[i].trigger = lightTicks + 1;
+                for (int n = 0; n < 2; ++n)
+                    game.shrapnel[2 * i + n] = {at(30 + i * 40, 50 + n * 60), at(1, 1), 99, false, int8_t(i)};
+            }
+            for (int i = 5; i < 14; ++i)
+                place(i, at(14 + i % 5 * 70, 20 + i / 5 * 55), FoeType::Pebble, at(1, 1), 1);
+            game.foes[0].alive = false;
             game.drift = at(2, 1);
             break;
         case Busy::Glass:
@@ -128,6 +144,7 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
         {"Grazing Dead", "Night of the Grazing Dead", Busy::Zombies},
         {"Wave Rising", "Night of the Grazing Dead", Busy::Zombies, true},
         {"Milky Way", "The Milky Way", Busy::Rocks},
+        {"Saucers", "They Come in Peace", Busy::Saucers},
         {"Cats and Dogs", "Raining Cats and Dogs"},
         {"Three Is a Herd", "Three Is a Herd", Busy::Glass},
         {"Second Summer", "Second Summer of Love", Busy::Swarm},

@@ -28,11 +28,11 @@ run() {
 }
 # Emulate everything at once. Timings use the emulated clock, so they do not
 # depend on how busy the host is.
-run REPLAY vga 5600 &
-run FRAMES vga 5700 &
-run REPLAY ste 48000 &
-run FRAMES ste 5400 &
-run PROFSTE ste 36000 &
+run REPLAY vga 6400 &
+run FRAMES vga 6200 &
+run REPLAY ste 54000 &
+run FRAMES ste 5900 &
+run PROFSTE ste 39000 &
 run EDGES ste 14000 &
 run BLEND ste 8000 &
 for monitor in vga rgb; do

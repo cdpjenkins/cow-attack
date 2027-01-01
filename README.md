@@ -6,9 +6,11 @@ Rescue the wandering calves and shoot every enemy. A hedge surrounds each field.
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
 
-Walk over the pink laser in a flashing frame on levels 2, 3, 5 or 13 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
+Walk over the pink laser in a flashing frame on levels 2, 3, 6, 15 or 16 to equip it. Press **Space** during play to cycle through your guns. The laser fires a 96-pixel beam through every foe in its path every 0.4 seconds. Plasma fires twice as often and reaches farther. Both weapons are safe for calves. Guns stay with you through retries and level changes. A new run starts with plasma alone.
 
 In **Off the Lead**, three dogs chase five calves. A gold marker identifies a targeted calf. Get close to scare a dog away, but touching it costs a life. Each dog is worth 150 points. Dogs keep wandering after the last calf is gone, so finish the fight to advance.
+
+In **One Small Steer**, Mr Cow is in space. The movement keys push him about with a jet, and he keeps drifting when you let go. Push the other way to slow down. Whatever leaves one side of the screen comes back on the other, except for shots. Three medium asteroids each break into two or three small ones. Catch the two calves before an asteroid hits them.
 
 In **Snake in the Grass**, watch for a coiled snake and a flashing marker. Step sideways as soon as it coils. The snake strikes through the marked spot even if you move. Shoot it at any time for 200 points. Even a snake eating a calf is deadly to touch.
 
@@ -24,9 +26,11 @@ In **Shaken Not Stirred**, three cans of fizzy pop roll about and bounce off the
 
 In **Night of the Grazing Dead**, thirty zombies climb out of the ground in growing waves and shamble towards Mr Cow. Each takes two plasma shots and is worth 50 points. The first shot makes it stagger back. Nothing can touch a zombie until it is out of the ground. A calf caught by a zombie comes back as a smaller, faster one, so rescue the calves early. A launched can bowls over any zombies in its path.
 
-In **The Milky Way**, Mr Cow is in space. The movement keys push him about with a jet, and he keeps drifting when you let go. Push the other way to slow down. Whatever leaves one side of the screen comes back on the other, except for shots. Three large asteroids each break into two or three medium ones, and each of those into two or three small ones. They are worth 20, 50 and 100 points. Catch the three calves before an asteroid hits them.
+In **The Milky Way**, Mr Cow goes back to space. Three large asteroids each break into two or three medium ones, and each of those into two or three small ones. They are worth 20, 50 and 100 points. Catch the three calves before an asteroid hits them.
 
 In **Raining Cats and Dogs**, Mr Cat joins in. He follows Mr Cow and fires at your crosshair with a gun of his own. Most foes hunt him just as they hunt Mr Cow, and one touch kills him. The seven dogs run away from Mr Cow but chase Mr Cat, so keep him close. He eats any rat he touches, even a giant. You score 500 points if he survives the level. If he dies, you carry on without him, and he is back for his next level.
+
+In **Close Encounters**, two flying saucers join two large asteroids. They come in from the sides, one after the other, and fire at Mr Cow. Their lights flash just before each shot, which is aimed at where he is, so keep moving. Each takes two plasma shots and is worth 200 points. Their bullets stop at the edge of the screen, but he does not. They ignore calves and asteroids, and so do their bullets.
 
 In **Three Is a Herd**, two Sierpinski triangles glide after Mr Cow, always towards one of their own corners. Shoot one and it falls apart into the three smaller triangles it was made of. The pieces cannot hurt anything until they have flown apart. The largest takes three plasma shots and is worth 200 points, the middle size two for 100, and a shard one for 50. A whole triangle makes 13 kills and 950 points. Finish one before starting the other, and use the laser on a row of shards.
 
@@ -35,6 +39,8 @@ In **Second Summer of Love**, thirty yellow grinners close in across a dance flo
 In **Not Slop -- Load Bearing**, a robot AI patrols the right-hand side. It says "THINKING..." and raises a hand, then lobs two slop grenades every four seconds, or three once its health is low. A flashing marker shows where each will land. After that, it rolls straight on as fast as Mr Cow walks, bouncing off the hedges. It explodes when it hits him, when it is shot or after two seconds. The brown slop flies up to 48 pixels and kills Mr Cow and calves alike. The AI takes 24 plasma shots and is worth 500 points, but grenades are worth nothing. Its own slop hurts it too, so shoot a grenade just as it is thrown.
 
 In **When the Cat's Away**, ten small rats and three giants overrun the field, among plenty of cheese. Mr Cat is the best answer to them, but two dogs and two snakes are after him. Without him, you will hardly ever save all three calves.
+
+In **They Come in Peace**, a flying saucer and two small ones turn up among the asteroids. Small saucers are faster, change direction suddenly and aim at where Mr Cow will be if he keeps drifting, so keep changing course. One shot destroys a small one, for 400 points.
 
 In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage, and so does launching a can into it. A medium Sierpinski triangle keeps it company.
 
@@ -46,7 +52,7 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the hedges. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. The AI beeps as it thinks, clanks when hit and winds down when destroyed, and its grenades burst with a splat. Grinners go pop. Mr Cat yowls if anything catches him. Grazing plays three crunches and stops on death, and a rat eating cheese, or a snake or Mr Cat eating a rat, plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the hedges. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. The AI beeps as it thinks, clanks when hit and winds down when destroyed, and its grenades burst with a splat. Grinners go pop. A flying saucer warbles while it is about, and a small one higher. Mr Cat yowls if anything catches him. Grazing plays three crunches and stops on death, and a rat eating cheese, or a snake or Mr Cat eating a rat, plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
@@ -65,7 +71,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
-Pass `--level N` to start on a specific level (1–16). For example, start on Off the Lead with either command below.
+Pass `--level N` to start on a specific level (1–20). For example, start on Off the Lead with either command below.
 
 ```sh
 ./build/cow_attack --level 3
@@ -96,7 +102,7 @@ cmake --build build-web
 emrun build-web/index.html
 ```
 
-Each push to main [builds the web version](.github/workflows/pages.yml) and publishes it at <https://cdpjenkins.github.io/cow-attack/>. This needs Settings → Pages → Source set to GitHub Actions. To start on a later level, add it to the address, as in <https://cdpjenkins.github.io/cow-attack/?level=14>.
+Each push to main [builds the web version](.github/workflows/pages.yml) and publishes it at <https://cdpjenkins.github.io/cow-attack/>. This needs Settings → Pages → Source set to GitHub Actions. To start on a later level, add it to the address, as in <https://cdpjenkins.github.io/cow-attack/?level=16>.
 
 To publish the game elsewhere, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser. The level editor is only in the desktop version.
 
@@ -134,13 +140,13 @@ make -f Makefile.ste
 hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/emutos-512k-20220105-230715-c7ee66b8/etos512uk.img" "$PWD/build-ste/COWSTE.PRG"
 ```
 
-To try out a later level, build with `LEVEL`, as in `make -f Makefile.ste LEVEL=14`. Each new game after that first one starts on level 1. This works for the Falcon too. A plain `make` goes back to starting on level 1.
+To try out a later level, build with `LEVEL`, as in `make -f Makefile.ste LEVEL=16`. Each new game after that first one starts on level 1. This works for the Falcon too. A plain `make` goes back to starting on level 1.
 
-To see how many VBLs each frame takes, build with `VBLS=1` and give Hatari `--natfeats on`. The two options work together, as in `make -f Makefile.ste LEVEL=14 VBLS=1`. The game prints a digit for each frame, and a line for every 25, in the terminal that Hatari runs in. At 50 Hz, 2 is ideal:
+To see how many VBLs each frame takes, build with `VBLS=1` and give Hatari `--natfeats on`. The two options work together, as in `make -f Makefile.ste LEVEL=16 VBLS=1`. The game prints a digit for each frame, and a line for every 25, in the terminal that Hatari runs in. At 50 Hz, 2 is ideal:
 
 ```
-Level 14, 30 foes: 2222333333233332332332222
-Level 14, 25 foes: 2222222222222222222222222
+Level 16, 30 foes: 2222333333233332332332222
+Level 16, 25 foes: 2222222222222222222222222
 ```
 
 After each level or lost life, it also prints how many frames took each number of VBLs. At 60 Hz, a mixture of 2s and 3s is normal.
@@ -155,6 +161,7 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 | Grazing Dead | 12.9 ms | 3.1 ms | 22.6 ms | 38.5 ms | 12.1 | 99% |
 | Wave Rising | 19.8 ms | 3.2 ms | 18.0 ms | 40.9 ms | 12.6 | 99% |
 | Milky Way | 9.1 ms | 1.3 ms | 17.4 ms | 27.7 ms | 22.0 | 99% |
+| Saucers | 8.8 ms | 0.7 ms | 16.3 ms | 25.7 ms | 22.8 | 99% |
 | Cats and Dogs | 13.5 ms | 0.6 ms | 20.1 ms | 34.1 ms | 21.0 | 99% |
 | Three Is a Herd | 10.8 ms | 0.6 ms | 20.1 ms | 31.5 ms | 22.8 | 99% |
 | Second Summer | 10.8 ms | 0.6 ms | 18.6 ms | 30.0 ms | 21.8 | 99% |
@@ -163,9 +170,9 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 | Final Iteration | 9.2 ms | 0.6 ms | 17.8 ms | 27.6 ms | 22.6 | 99% |
 | Stress Test | 14.2 ms | 4.1 ms | 31.4 ms | 49.6 ms | 12.6 | 99% |
 
-Final Iteration is about as busy as level 17 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
+Final Iteration is about as busy as level 20 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Saucers has all three from They Come in Peace, with two bullets each and nine small asteroids. Stress Test is Final Iteration with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
-Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 24 to 25 fps on every level with a 50 Hz screen, except Raining Cats and Dogs at 23 and When the Cat's Away at 22. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
+Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 24 to 25 fps on every level with a 50 Hz screen, except When the Cat's Away at 22. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame. The status bar only redraws the digits that change, as drawing it all takes about 80 ms. The laser beam has its own routine that writes straight to the screen, because drawing it as a box for each pixel took up to 55 ms.
@@ -182,7 +189,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all seventeen levels via normal inputs from seed 3 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 516 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all twenty levels via normal inputs from seed 3 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 715 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

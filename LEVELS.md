@@ -119,7 +119,9 @@ Rats eat cheese, and snakes eat all but giant rats. Everything else inside the h
 
 Put a line that says `space` before the map. In space, Mr Cow drifts and there is nothing to stop anyone leaving the screen, as they come back on the other side. The map uses only the five tiles for space and needs no hedge.
 
-The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes. There can be no Mr Cat, grass to eat, tea or buried zombies. A calf or the laser can go anywhere.
+The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes, `saucer` and `smallsaucer`. There can be no Mr Cat, grass to eat, tea or buried zombies. A calf or the laser can go anywhere.
+
+Saucers are not there at the start. They come in one at a time, in the order that the file lists them: the first after five seconds, and each of the others eight seconds after the one before, or at once if nothing else is left. The position says how far down, and which side: the left if it is in the left half. The editor shows them there.
 
 In the editor, press **X** to move a level into space or back to a field. This gives it a new map and leaves behind anything that cannot follow. A single undo brings it all back.
 

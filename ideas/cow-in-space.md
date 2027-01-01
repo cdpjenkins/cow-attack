@@ -4,7 +4,7 @@ Mr Cow is in space. The movement keys no longer walk him about: they accelerate 
 
 There are asteroids. A large one breaks into two or three medium ones when shot, a medium one into two or three small ones, and a small one is gone.
 
-This is built. The Milky Way is level 11, so run `./build/cow_attack --level 11` to play it. The twists at the end are not built.
+This is built. The Milky Way is now level 9, so run `./build/cow_attack --level 9` to play it. Three more levels in space and [flying saucers](flying-saucers.md) came later. The twists at the end are not built.
 
 ## Decisions
 
@@ -56,7 +56,7 @@ Calves drift about in space suits, which stops this from being just *Asteroids* 
 - **Rules that differ by level:** this is the main design decision. [PLAN.md](../PLAN.md) says that levels cannot change the rules for now. A single `space` line in the level file would be the smallest exception.
 - **Hedges:** the level reader insists on a hedge all round, and most of the movement code stops things there. Space levels need another way at each of those places.
 - **Scripted player:** it assumes that Mr Cow stops when told to. It has a new way of steering for space: it imagines each way to push, then compares how close that comes to every asteroid and to the nearest calf. It wins 99 times in 100 and saves every calf 62 times.
-- **Other foes:** cows' usual enemies do not belong in space. Start with asteroids only. The [UFO](../IDEAS.md#more-foes) is the obvious one to add next.
+- **Other foes:** cows' usual enemies do not belong in space. Start with asteroids only. The [UFO](../IDEAS.md#more-foes) was the obvious one to add next, and became the [flying saucers](flying-saucers.md).
 - **Fairness:** wrapping can bring an asteroid in right on top of Mr Cow. Losing a life restarts the level, so that would hurt.
 - **Background:** stars and planets are tiles, which are painted once and cost nothing per frame. The 16-colour palette already has black and dark blue.
 - **STE speed:** it should be close to Three Is a Herd, at about 23 fps, since the sizes and numbers are similar.
