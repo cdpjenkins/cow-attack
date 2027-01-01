@@ -19,6 +19,11 @@
 #ifndef COW_COLOURS
 #define COW_COLOURS 65536
 #endif
+// The level to start on, for trying one out. Set it with make LEVEL=14.
+#ifndef COW_LEVEL
+#define COW_LEVEL 1
+#endif
+static_assert(COW_LEVEL >= 1 && COW_LEVEL <= 32, "LEVEL must be from 1 to 32");
 
 using namespace cow;
 namespace {
@@ -67,6 +72,10 @@ Screen buffers[2];
     for (int i = 0; i < 2; ++i)
         buffers[i].init(memory + rowWords * (rows * i + (rows - screenHeight) / 2));
     Game game(now());
+    if constexpr (COW_LEVEL > 1) {
+        game.level = least(COW_LEVEL, Game::levelCount()) - 1;
+        game.load();
+    }
     // Painting the whole field for the first time would interrupt the opening moo.
     for (auto &buffer : buffers) {
         [[maybe_unused]] DrawingMode mode;

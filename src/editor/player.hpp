@@ -23,7 +23,8 @@ inline Tactics tacticsFor(const Level &level) {
         slow |= type > FoeType::Snake;
         cans |= type == FoeType::Can;
         blasts |= type == FoeType::Sheep || type == FoeType::Mandelbrot || sierpinski(type);
-        crowd |= isRat(type) || type == FoeType::Zombie || type == FoeType::ZombieCalf;
+        crowd |= isRat(type) || type == FoeType::Zombie || type == FoeType::ZombieCalf ||
+                 type == FoeType::Grinner;
     }
     slow |= crowd;
     Tactics tactics;

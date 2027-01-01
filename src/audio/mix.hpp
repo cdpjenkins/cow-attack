@@ -111,6 +111,7 @@ template <typename T> void BasicMixer<T>::trigger(Cues cues) {
     start(Compute, compute);
     start(Splat, splat);
     start(Yowl, yowl);
+    start(Pop, pop);
 }
 
 template <typename T> void BasicMixer<T>::render(T *out, int frames, bool stereo) {

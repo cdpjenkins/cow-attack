@@ -111,6 +111,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
     }
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
                : f.type == FoeType::Grenade                                 ? Splat
+               : f.type == FoeType::Grinner                                 ? Pop
                : f.type == FoeType::AI                                      ? Bang | Shrink
                : f.type == FoeType::Shard                                   ? Chime
                : f.type == FoeType::Asteroid                                ? Bang
@@ -125,6 +126,7 @@ void Game::destroy(Foe &f, Cues cues) {
     f.alive = false;
     // Grenades never run out, so they are worth nothing.
     score += f.type == FoeType::Grenade                             ? 0
+             : f.type == FoeType::Grinner                           ? 10
              : f.type == FoeType::Asteroid                          ? 20
              : f.type == FoeType::Boulder                           ? 50
              : f.type == FoeType::Mandelbrot || f.type == FoeType::AI ? 500

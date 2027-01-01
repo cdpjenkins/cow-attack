@@ -1025,6 +1025,76 @@ static void checkTriangles() {
     }
 }
 
+static void checkGrinners() {
+    Level field = levels().levels[0];
+    field.foes = field.calves = 1;
+    field.herd[0] = {40, 150};
+    field.threats[0] = {FoeType::Grinner, {220, 92}, 0, 0};
+    const auto start = [&] {
+        Game g(5);
+        g.begin(field);
+        g.tick({.enter = true});
+        return g;
+    };
+    // It runs straight at Mr Cow and kills him.
+    Game g = start();
+    int x = g.foes[0].pos.x;
+    for (int i = 0; i < 25; ++i) {
+        g.tick({});
+        CHECK(g.foes[0].pos.x < x && g.foes[0].pos.y == 92 * scale);
+        x = g.foes[0].pos.x;
+    }
+    CHECK(x < (220 - 20) * scale && x > (220 - 40) * scale);
+    for (int i = 0; i < 2 * hz && g.lives == 3; ++i)
+        g.tick({});
+    CHECK(g.lives == 2);
+    // One shot pops it, for 10 points.
+    g = start();
+    g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+    g.tick({});
+    CHECK(!g.foes[0].alive && g.score == 10 && !g.shots[0].active && (g.sounds & Pop) &&
+          !(g.sounds & Explosion));
+    // It runs over calves without hurting them, and Mr Cow can still save them.
+    g = start();
+    for (int i = 0; i < 10; ++i) {
+        g.calves[0].pos = g.foes[0].pos;
+        g.tick({});
+    }
+    CHECK(g.calves[0].alive && !g.lost && g.foes[0].alive);
+    // It goes for Mr Cat if he is nearer.
+    g = start();
+    g.cat.pos = at(220, 150);
+    g.cat.alive = true;
+    for (int i = 0; i < 5; ++i) {
+        g.cat.pos = at(220, 150);
+        g.tick({});
+    }
+    CHECK(g.foes[0].pos.y > 92 * scale);
+    // Thirty from the same place spread out, and never end up in a hedge.
+    field.foes = 30;
+    for (int i = 0; i < 30; ++i)
+        field.threats[i] = {FoeType::Grinner, {280, 30}, 0, 0};
+    g = start();
+    for (int i = 0; i < 3 * hz; ++i) {
+        g.player = at(40, 160); // Too far for them to reach him yet
+        g.tick({});
+        for (const Foe &f : g.foes)
+            CHECK(!f.alive || within(f.pos, radius(f.type)));
+    }
+    CHECK(count(g, FoeType::Grinner) == 30);
+    int crowded = 0;
+    for (int i = 0; i < 30; ++i)
+        for (int j = 0; j < i; ++j)
+            crowded += touches(g.foes[i].pos, g.foes[j].pos, 3);
+    CHECK(crowded < 10);
+    // Popping them all ends the level once the calf is safe.
+    for (Foe &f : g.foes)
+        f.alive = false;
+    g.calves[0].pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Clear);
+}
+
 static void checkHerdOfThree() {
     Game g;
     g.level = 12;
@@ -1639,6 +1709,7 @@ int main() {
     checkCan();
     checkZombies();
     checkTriangles();
+    checkGrinners();
     checkRats();
     checkHedges();
     checkHerdOfThree();
@@ -1765,7 +1836,7 @@ int main() {
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
         CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 8 && g.level != 10 &&
                                   g.level != 11 && g.level != 12 && g.level != 13 &&
-                                  g.level != 14));
+                                  g.level != 14 && g.level != 15));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

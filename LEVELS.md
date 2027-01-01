@@ -109,6 +109,7 @@ The map has 12 rows of 20 characters, one for each tile of 16 × 16 pixels. Only
 | `s` `m` `r` | Straw, dried mud, wheel ruts |
 | `g` `x` `l` | Dead grass, grave slab, fallen leaves |
 | `t` `o` `u` | Triangle, spiral, large triangle |
+| `1` `2` `3` | Dance floor: blue, purple and teal panels |
 | `-` `+` `*` | Empty space, stars, bright stars |
 | `~` `=` | The Milky Way, faint and bright |
 
@@ -140,7 +141,7 @@ Positions are the middle of a thing, in pixels from the top left of the field. T
 | `can 100 26 down` | A can of fizzy pop, rolling `left`, `right`, `up` or `down` |
 | `dog 24 26` | Any other foe, by name |
 
-The other foes are `stampeder`, `rustler`, `dog`, `snake`, `sheep`, `mandelbrot`, `zombie`, `zombiecalf`, `rat`, `bigrat`, `giantrat`, `ai`, `triangle`, `fragment` and `shard`. An AI patrols up and down from wherever you put it. A fragment is a medium triangle, and a shard is a small one.
+The other foes are `stampeder`, `rustler`, `dog`, `snake`, `sheep`, `mandelbrot`, `zombie`, `zombiecalf`, `rat`, `bigrat`, `giantrat`, `ai`, `grinner`, `triangle`, `fragment` and `shard`. An AI patrols up and down from wherever you put it. A fragment is a medium triangle, and a shard is a small one.
 
 A level needs at least one foe or buried zombie. It can have at most four sheep, or one AI and no sheep, as they share the same shrapnel. It can have up to 31 foes in all. That total includes the ones that appear later: a triangle counts as nine, an asteroid as nine, an AI as five, and a fragment or a boulder as three. Buried zombies count as 12, however many there are, and any zombies add one for each calf they could bite.
 

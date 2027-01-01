@@ -268,6 +268,84 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
         art += h;
     paintSprite<planes, stride>(masks, art, pixels + offset, h, wide, covered, shift);
 }
+// Paint one group of one row, and step to the next of each.
+[[gnu::always_inline]] inline void paintGroup(Pair *&to, const Pair *&from) {
+    uint32_t keep, seen;
+    asm volatile("move.l (%[from])+,%[keep]\n\t"
+                 "move.l (%[to]),%[seen]\n\t"
+                 "and.l %[keep],%[seen]\n\t"
+                 "or.l (%[from])+,%[seen]\n\t"
+                 "move.l %[seen],(%[to])+\n\t"
+                 "and.l (%[to]),%[keep]\n\t"
+                 "or.l (%[from])+,%[keep]\n\t"
+                 "move.l %[keep],(%[to])+"
+                 : [to] "+a"(to), [from] "+a"(from), [keep] "=&d"(keep), [seen] "=&d"(seen)
+                 :
+                 : "cc", "memory");
+}
+// The copies are made when they are first needed, as they would make the program bigger.
+template <int Colours>
+auto Surface<Colours>::shifted(const Frame<Colours> &frame) -> const Shifted & {
+    static Shifted kept[4];
+    static int oldest;
+    for (const Shifted &copy : kept)
+        if (copy.source == frame.rows)
+            return copy;
+    Shifted &copy = kept[oldest];
+    oldest = (oldest + 1) % 4;
+    copy.source = frame.rows;
+    const uint16_t *masks = frame.rows, *art = masks + frame.h;
+    constexpr uint16_t blank[planes]{};
+    for (int row = 0; row < Shifted::size; ++row, art += planes)
+        for (int shift = 0; shift < 16; ++shift) {
+            const bool drawn = row < frame.h, two = shift > Shifted::size;
+            const uint16_t mask = drawn ? masks[row] : 0, *const line = drawn ? art : blank;
+            Pair *to = two ? copy.wide[shift - Shifted::size - 1][row] : copy.narrow[shift][row];
+            for (int group = 0; group <= two; ++group) {
+                const auto part = [&](uint16_t bits) -> uint16_t {
+                    return group ? bits << (16 - shift) : bits >> shift;
+                };
+                *to++ = ~both(part(mask));
+                *to++ = uint32_t(part(line[0])) << 16 | part(line[1]);
+                *to++ = uint32_t(part(line[2])) << 16 | part(line[3]);
+            }
+        }
+    return copy;
+}
+// Draw one small picture in many places. The blitter takes too long to set up for each one.
+template <int Colours>
+void Surface<Colours>::crowd(const Frame<Colours> &frame, const Point *spots, int count) {
+    static_assert(planes == 4);
+    constexpr int size = Shifted::size, down = stride / 2;
+    const Shifted &copy = shifted(frame);
+    const int originX = frame.originX, originY = frame.originY;
+    for (; count; --count, ++spots) {
+        const int x = spots->x - originX, y = spots->y - originY;
+        if (unsigned(x) > unsigned(width - size) || unsigned(y) > unsigned(height - size) ||
+            blockCount == maxBlocks) {
+            sprite(frame, *spots);
+            continue;
+        }
+        const uint16_t shift = x & 15;
+        const uint16_t offset = times(y + hud, stride) + (uint16_t(x) >> 4) * planes;
+        Pair *to = pairs(pixels + offset);
+        const bool two = shift > size;
+        blocks[blockCount++] = {offset, uint8_t(two ? 2 * planes : planes), size};
+        if (two) {
+            const Pair *from = copy.wide[shift - size - 1][0];
+#pragma GCC unroll 8
+            for (int n = 0; n < size; ++n, to += down - planes) {
+                paintGroup(to, from);
+                paintGroup(to, from);
+            }
+        } else {
+            const Pair *from = copy.narrow[shift][0];
+#pragma GCC unroll 8
+            for (int n = 0; n < size; ++n, to += down - planes / 2)
+                paintGroup(to, from);
+        }
+    }
+}
 // Leave out what is off the field.
 template <int Colours>
 void Surface<Colours>::spritePart(const Frame<Colours> &frame, int x, int y) {
@@ -336,6 +414,11 @@ void Surface<Colours>::sprite(const Frame<Colours> &frame, Point pos) {
             }
         }
     }
+}
+template <int Colours>
+void Surface<Colours>::crowd(const Frame<Colours> &frame, const Point *spots, int count) {
+    for (; count; --count)
+        sprite(frame, *spots++);
 }
 #endif
 } // namespace cow

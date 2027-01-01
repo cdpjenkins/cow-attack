@@ -210,6 +210,11 @@ def squelch():
     return render
 
 
+def pop(t, noise):
+    # A cork leaving a bottle: a quick rise and a click of air
+    return sin(tau * (420 * t + 5200 * t * t)) * exp(-34 * t) + .5 * noise * exp(-380 * t)
+
+
 def earth():
     # Clods falling over a low rumble.
     low = mid = 0
@@ -375,6 +380,7 @@ if __name__ == '__main__':
     save('squeal', .54, squeak([640, 520], .27, .6))
     save('compute', .84, compute())
     save('yowl', .82, yowl())
+    save('pop', .1, pop)
     save('splat', .62, splat())
     save('life', .57, melody([659, 831, 1319], .10))
     save('perfect', 1.12, melody([523, 659, 784, 659, 1047], .135, True))

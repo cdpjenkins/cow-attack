@@ -29,7 +29,7 @@ static void expect(bool good) {
 }
 
 // Draw at one place, compare the rows around it, then check that it is all put back.
-static void checkAt(const Frame<16> &f, int x, int y, bool full) {
+static void checkAt(const Frame<16> &f, int x, int y, bool full, bool crowd) {
     constexpr int stride = Screen::stride, planes = Screen::planes;
     static uint16_t expected[36 * stride];
     const int left = x - f.originX, top = y - f.originY;
@@ -64,13 +64,19 @@ static void checkAt(const Frame<16> &f, int x, int y, bool full) {
         for (auto &block : surface.blocks)
             block = {0, Screen::planes, 1};
     }
-    surface.sprite(f, {x, y});
+    if (crowd) {
+        // Drawing it twice in one place looks the same as once.
+        const Point spots[] = {{x, y}, {x, y}};
+        surface.crowd(f, spots, 2);
+    } else {
+        surface.sprite(f, {x, y});
+    }
     expect(same(expected, memory + guard + from, size));
     surface.restore();
     expect(same(clean + guard + from, memory + guard + from, size));
 }
 
-static void check(const Frame<16> &f) {
+static void check(const Frame<16> &f, bool crowd = false) {
     for (int i = 0; i < guard; ++i)
         memory[i] = memory[guard + Screen::words + i] = 0xa5c3;
     canvas.init(memory + guard);
@@ -79,7 +85,7 @@ static void check(const Frame<16> &f) {
     memcpy(clean, memory, sizeof clean);
     for (int y : {-35, -5, 0, 77, height - 3, height + 20})
         for (int n = 0; n < 104; ++n)
-            checkAt(f, n < 48 ? n - 36 : n < 64 ? 100 + n : width - 100 + n, y, n % 7 == 0);
+            checkAt(f, n < 48 ? n - 36 : n < 64 ? 100 + n : width - 100 + n, y, n % 7 == 0, crowd);
     // Nothing else may have changed.
     expect(same(clean, memory, sizeof clean / 2));
 }
@@ -111,6 +117,9 @@ int main() {
         check(*art::walk.sample(2, 1));
         check(*art::big_laser.sample(9, 0));
         check(*art::mandelbrot.sample(0, 0));
+        for (int frame = 0; frame < 4; ++frame)
+            check(*art::grinner.sample(0, 3 * frame), true);
+        check(*art::bolt.sample(0, 0), true); // Fewer than eight rows
         checkBeams();
         expect(!tileMistakes<16>(4, 40));
     }

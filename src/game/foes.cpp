@@ -151,15 +151,27 @@ void moveCan(Foe &f, Game &game) {
     if (bounce(f) && f.can.state == CanState::Launched)
         game.sounds |= Clank;
 }
+// Move away from one other foe if it is too close. Each tick picks the next one, so a crowd
+// spreads out over time.
+void part(Foe &f, const Foe &other, int index, int room) {
+    if (!touches(f.pos, other.pos, room) || !other.solid())
+        return;
+    Point apart = f.pos - other.pos;
+    if (!square(apart))
+        apart = at(index % 2 ? 1 : -1, 1);
+    f.pos = f.pos + motion(apart, 2 * hz);
+}
+void jostle(Foe &f, const Game &game, int index, int room) {
+    part(f, game.foes[(index + 1 + game.neighbour) % maxFoes], index, room);
+}
 // Each zombie has its own pace and they jostle for room, so a crowd spreads out
 // instead of merging. They are so slow that checking one neighbour per tick is
 // enough, and so is taking turns to choose a new heading.
-void moveZombie(Foe &f, Game &game) {
+void moveZombie(Foe &f, Game &game, int index) {
     constexpr int room = 9;
     constexpr unsigned stagger = 5, turns = 4;
     constexpr int paces[] = {stride(shamble), stride(shamble + 2), stride(shamble + 4),
                              stride(shamble + 6)};
-    const int index = game.slotOf(f);
     ++f.gait;
     if (f.hurt < stagger)
         return;
@@ -168,13 +180,7 @@ void moveZombie(Foe &f, Game &game) {
         f.velocity = stepTowards(game.quarry(f.pos) - f.pos, pace);
     }
     f.pos = f.pos + f.velocity;
-    const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
-    if (other.solid() && touches(f.pos, other.pos, room)) {
-        Point apart = f.pos - other.pos;
-        if (!square(apart))
-            apart = at(index % 2 ? 1 : -1, 1);
-        f.pos = f.pos + motion(apart, 2 * hz);
-    }
+    jostle(f, game, index, room);
     f.pos = clear(f.pos, body);
 }
 // It wanders until it smells cheese, runs over and eats. Each piece makes it a
@@ -339,7 +345,29 @@ void moveRock(Foe &f, Game &game) {
 }
 
 } // namespace
-void moveFoe(Foe &f, Game &game) {
+// Loads of them, straight at Mr Cow or Mr Cat. They keep apart as zombies do. Move a whole run
+// of them at once, which takes a 68000 far less time than one by one.
+int moveGrinners(const Roll &roll, int n, Game &game) {
+    constexpr int room = 9, near = room * scale + 16, size = radiusOf(FoeType::Grinner);
+    constexpr unsigned turns = 4;
+    static constexpr int paces[] = {stride(25), stride(29), stride(33), stride(37)};
+    const int gap = 1 + game.neighbour;
+    for (; n < roll.count && roll.list[n]->type == FoeType::Grinner; ++n) {
+        Foe &f = *roll.list[n];
+        const int index = roll.slots[n];
+        ++f.gait;
+        if ((index + game.fieldAge) % turns == 0 || (!f.velocity.x && !f.velocity.y))
+            f.velocity = stepTowards((game.cat.alive ? game.quarry(f.pos) : game.player) - f.pos,
+                                     paces[index / turns % 4]);
+        f.pos = f.pos + f.velocity;
+        const Foe &other = *(index + gap < maxFoes ? &f + gap : &f - (maxFoes - gap));
+        if (within(f.pos.x - other.pos.x, near) && within(f.pos.y - other.pos.y, near))
+            part(f, other, index, room);
+        f.pos = clear(f.pos, size);
+    }
+    return n;
+}
+void moveFoe(Foe &f, Game &game, int index) {
     if (f.type == FoeType::Snake) {
         moveSnake(f, game);
         return;
@@ -377,7 +405,7 @@ void moveFoe(Foe &f, Game &game) {
         return;
     }
     if (f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf) {
-        moveZombie(f, game);
+        moveZombie(f, game, index);
         return;
     }
     int speed = f.type == FoeType::Rustler      ? hunt

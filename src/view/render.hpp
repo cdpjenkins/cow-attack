@@ -305,16 +305,28 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     enum : uint8_t { Unmarked, DogMark, RustlerMark };
     uint8_t marks[maxCalves]{};
     for (const Foe *foe : foes)
-        if (const Calf *target = g.targetCalf(*foe))
-            marks[target - g.calves] = foe->type == FoeType::Dog ? DogMark : RustlerMark;
+        if (foe->type == FoeType::Dog || foe->type == FoeType::Rustler)
+            if (const Calf *target = g.targetCalf(*foe))
+                marks[target - g.calves] = foe->type == FoeType::Dog ? DogMark : RustlerMark;
     for (int i = 0; i < maxCalves; ++i)
         if (marks[i]) {
             auto [x, y] = g.calves[i].pos.pixels();
             // Keep the warning inside the pasture even at the top edge.
             sprite(*art::mark.sample(0, marks[i] - DogMark), {x, y + (y < 15 ? 6 : -13)});
         }
+    // There are so many grinners that they come first, and are drawn together. They all rock
+    // to the same beat, so they share one picture.
+    const Frame<Colours> *face = nullptr;
+    Point spots[maxFoes];
+    int grinners = 0;
     for (const Foe *foe : foes) {
         const Foe &f = *foe;
+        if (f.type == FoeType::Grinner) {
+            if (!face)
+                face = art::grinner.sample(0, f.gait);
+            spots[grinners++] = f.pos.pixels();
+            continue;
+        }
         if (f.type == FoeType::Snake) {
             drawSnake(f);
             continue;
@@ -385,11 +397,13 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                                        : art::stampeder;
         sprite(*clip.sample(heading(direction, 8), f.gait), p);
     }
+    if (grinners)
+        this->crowd(*face, spots, grinners);
     if (g.beam.ticks)
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
         most(most(art::can_burst.duration(), art::splat.duration()),
-             most(most(art::shatter.duration(), art::slop_burst.duration()), most(art::boom.duration(), art::explosion.duration())));
+             most(most(art::shatter.duration(), art::slop_burst.duration()), most(most(art::pop.duration(), art::boom.duration()), art::explosion.duration())));
     const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
     for (const auto *burst : bursts) {
         const FoeType type = g.foes[burst - g.blasts].type;
@@ -398,6 +412,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
                            : type == FoeType::Grenade ? art::slop_burst
+                           : type == FoeType::Grinner ? art::pop
                            : type == FoeType::Asteroid || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))

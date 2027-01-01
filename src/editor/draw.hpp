@@ -11,14 +11,16 @@
 // Draw the level editor with the game's own artwork: the field on one screen and the
 // tools on another, of which only the left side is shown.
 namespace cow {
-constexpr int toolsWidth = 96;
-constexpr int tilesAcross = toolsWidth / tileSize, thingSize = 24, thingsAcross = toolsWidth / thingSize;
+constexpr int toolsWidth = 112;
+constexpr int tilesAcross = toolsWidth / tileSize, thingSize = 28, thingsAcross = toolsWidth / thingSize;
 constexpr int thingRow = 20; // Closer together, to fit them all in
 constexpr Tile tilePalette[] = {
     Tile::Grass,   Tile(1),          Tile(2),         Tile(3),      Tile(4),      Tile::LastTuft,
     Tile::Daisies, Tile::Buttercups, Tile::Clover,    Tile::Blanket, Tile::PicnicCrumbs, Tile::Cheese,
     Tile::Straw,   Tile::Mud,        Tile::Ruts,      Tile::DeadGrass, Tile::Slab, Tile::Leaves,
-    Tile::Triangles, Tile::Spiral,   Tile::Dust,      Tile::Hedge,  Tile::ThickHedge};
+    Tile::Triangles, Tile::Spiral,   Tile::Dust,      Tile::BluePanel, Tile::PurplePanel, Tile::TealPanel,
+    Tile::Hedge,   Tile::ThickHedge};
+static_assert(std::size(tilePalette) <= 4 * tilesAcross);
 constexpr Tile skyPalette[] = {Tile::Void, Tile::Stars, Tile::BrightStars, Tile::MilkyWay,
                                Tile::BrightMilkyWay};
 constexpr int thingsTop = 4 * tileSize;
@@ -41,10 +43,11 @@ constexpr Tool thingPalette[] = {
     {Kind::Foe, {}, FoeType::BigRat},
     {Kind::Foe, {}, FoeType::GiantRat},
     {Kind::Foe, {}, FoeType::Shard}, // Leaves room below for the AI
+    {Kind::Foe, {}, FoeType::Fragment}, // And this for the grinner
     {Kind::Foe, {}, FoeType::Triangle},
-    {Kind::Foe, {}, FoeType::Fragment},
     {Kind::Foe, {}, FoeType::Mandelbrot},
-    {Kind::Foe, {}, FoeType::AI}};
+    {Kind::Foe, {}, FoeType::AI},
+    {Kind::Foe, {}, FoeType::Grinner}};
 constexpr Tool spacePalette[] = {
     {Kind::Cow},
     {Kind::Calf},

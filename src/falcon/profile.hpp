@@ -12,7 +12,7 @@ struct Workload {
     int level;
     Game game{};
 
-    // The variant is a rarer moment in levels 10 and 16.
+    // The variant is a rarer moment in levels 10 and 17.
     Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
         game.level = level;
         game.load();
@@ -65,6 +65,12 @@ struct Workload {
                       i % 6 ? 7 + i : 0);
             break;
         case 14:
+            // Only on the first tick do they all choose a direction at once.
+            for (Foe &f : game.foes)
+                if (f.alive)
+                    f.velocity = motion(game.player - f.pos, 31);
+            break;
+        case 15:
             // Three grenades on their way while a fourth goes off
             game.foes[0].health = 8;
             game.foes[0].wanderTicks = throwTicks - 1;
@@ -77,7 +83,7 @@ struct Workload {
             game.foes[4].type = FoeType::Grenade;
             game.blasts[4] = {at(80, 60), 4};
             break;
-        case 16:
+        case 17:
             // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             shots = 3;
@@ -112,8 +118,9 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
         return;
     static Workload workloads[] = {{"Split Herd", 2}, {"The Big Cheese", 6}, {"Fast Food", 8},
                                    {"Grazing Dead", 10}, {"Wave Rising", 10, true}, {"Milky Way", 11},
-                                   {"Cats and Dogs", 12}, {"Three Is a Herd", 13}, {"Not Slop", 14},
-                                   {"Cat's Away", 15}, {"Final Iteration", 16}, {"Stress Test", 16, true}};
+                                   {"Cats and Dogs", 12}, {"Three Is a Herd", 13}, {"Second Summer", 14},
+                                   {"Not Slop", 15}, {"Cat's Away", 16}, {"Final Iteration", 17},
+                                   {"Stress Test", 17, true}};
     static Game game;
     const Input input;
     // Painting the field for the first time is slow, so get it out of the way.

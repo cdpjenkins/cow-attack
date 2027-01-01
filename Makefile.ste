@@ -1,6 +1,8 @@
 # The Atari STE version shares src/falcon/main.cpp with the Falcon.
 CROSS ?= m68k-atari-mintelf-
 BUILD = build-ste
+# The level to start on. To try out another: make -f Makefile.ste LEVEL=14
+LEVEL = 1
 CXXFLAGS = -std=c++20 -m68000 -O2 -fno-exceptions -fno-rtti -Wall -Wextra -DCOW_STE -DCOW_COLOURS=16 -Isrc -I$(BUILD)
 GAME = $(addprefix $(BUILD)/src/game/,level.o game.o cat.o foes.o weapons.o)
 VIEW = $(addprefix $(BUILD)/src/view/,font.o colour16.o)
@@ -21,6 +23,8 @@ $(BUILD)/%.PRG:
 $(BUILD)/%.o: %.cpp $(HEADERS) Makefile.ste
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -c $< -o $@
+$(BUILD)/src/falcon/main.o: $(BUILD)/level.txt
+$(BUILD)/src/falcon/main.o: CXXFLAGS += -DCOW_LEVEL=$(LEVEL)
 $(BUILD)/profile.o: src/falcon/main.cpp $(HEADERS) Makefile.ste
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -DCOW_PROFILE -c $< -o $@
@@ -39,4 +43,9 @@ $(BUILD)/levels.inc: tools/levels.py assets/levels/standard.txt
 	mkdir -p $(@D)
 	python3 tools/levels.py assets/levels/standard.txt $@
 
-.PHONY: all
+# Remember the level, to build the program again only when it changes.
+$(BUILD)/level.txt: FORCE
+	mkdir -p $(@D)
+	echo '$(LEVEL)' | cmp -s - $@ || echo '$(LEVEL)' > $@
+
+.PHONY: all FORCE

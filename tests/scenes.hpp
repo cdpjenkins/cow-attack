@@ -4,7 +4,7 @@
 #include <iterator>
 
 namespace cow {
-// Show 83 scenes covering every level, effect and weapon.
+// Show 86 scenes covering every level, effect and weapon.
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
@@ -92,7 +92,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 15;
+    g.level = 16;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -111,7 +111,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 15;
+    g.level = 16;
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -223,7 +223,7 @@ template <typename Record> void showScenes(Record record) {
             break;
         }
     // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
-    g.level = 13;
+    g.level = 14;
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -310,7 +310,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({});
     record(g);
     // He eats a giant rat, and survives the level
-    g.level = 14;
+    g.level = 15;
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -327,6 +327,23 @@ template <typename Record> void showScenes(Record record) {
     for (Calf &calf : g.calves)
         calf.pos = g.player;
     g.tick({});
+    record(g);
+    // Grinners swarm over the dance floor, and two of them pop
+    g.level = 13;
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 400;
+    for (int i = 0; i < 40; ++i)
+        g.tick({});
+    for (int i = 0; i < 2; ++i) {
+        g.shots[0] = {g.foes[16 + i].pos, at(1, 0), true};
+        for (int n = 0; n < 3; ++n)
+            g.tick({});
+    }
+    record(g);
+    for (int i = 0; i < 50; ++i)
+        g.tick({});
     record(g);
 }
 } // namespace cow

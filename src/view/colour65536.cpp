@@ -117,6 +117,10 @@ void Surface<65536>::restore() {
     areaCount = 0;
 }
 
+void Surface<65536>::crowd(const Frame<65536> &frame, const Point *spots, int count) {
+    for (; count; --count)
+        sprite(frame, *spots++);
+}
 // Coordinates are relative to the playfield, excluding the HUD. Runs consume
 // consecutive source pixels even when a row or part of a run is clipped.
 void Surface<65536>::sprite(const Frame<65536> &frame, Point pos) {
