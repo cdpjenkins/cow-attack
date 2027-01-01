@@ -71,6 +71,26 @@ static void following() {
     CHECK(apart(g.cat.pos, g.player) >= 28);
 }
 
+static void noticing() {
+    // There is a rat just beyond a dog that is running at him. However far away it is, he must
+    // not run into it before he can think again.
+    for (int gap = 24; gap <= 72; ++gap) {
+        Game g = together();
+        g.player = at(190, 92);
+        g.cat.pos = at(130, 92);
+        g.cat.velocity = {};
+        g.calves[0] = {at(290, 30), {}, 100, true};
+        while (g.fieldAge % 8) // He thinks on the next tick.
+            ++g.fieldAge;
+        g.foes[0].pos = at(130 - gap, 92);
+        g.foes[0].velocity = motion(at(1, 0), 70);
+        g.foes[1] = {at(124 - gap, 92), {}, FoeType::Rat, true};
+        for (int i = 0; i < 8; ++i)
+            g.tick({});
+        CHECK(g.cat.alive);
+    }
+}
+
 static void avoiding() {
     // Something slow walks straight at him from any side. He gets out of the way for at least
     // two seconds, which is longer than anything in the game goes after him.
@@ -356,6 +376,7 @@ template <int Colours> static void drawing() {
 }
 int main() {
     following();
+    noticing();
     avoiding();
     shooting();
     dying();

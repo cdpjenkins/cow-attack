@@ -6,6 +6,10 @@ namespace cow {
 namespace {
 constexpr int run = 88;
 constexpr unsigned ponder = 8; // Ticks between decisions
+// How many ticks ahead he looks. The first is for a dog that would otherwise run right through
+// him unseen, as the two of them close by 50 pixels between decisions.
+constexpr int ahead[] = {ponder / 2, ponder, 2 * ponder};
+constexpr int looks = sizeof ahead / sizeof *ahead;
 constexpr int nearby = 30, astray = 66; // How close to Mr Cow is too close, or too far
 constexpr int leash = 100; // How far from Mr Cow he will go for a rat
 constexpr int sight = 72, horizon = 110; // How far away trouble can matter, and start
@@ -20,9 +24,9 @@ struct Steps {
     }
 };
 constexpr Steps steps;
-// Somewhere to keep away from, soon and a little later, in pixels
+// Somewhere to keep away from, at each of those times, in pixels
 struct Hazard {
-    int16_t x[2], y[2];
+    int16_t x[looks], y[looks];
     int16_t reach, weight;
 };
 struct Hazards {
@@ -37,9 +41,8 @@ struct Hazards {
             return;
         Hazard &h = list[count];
         bool seen = false;
-        for (int i = 0; i < 2; ++i) {
-            const int ticks = i ? 2 * ponder : ponder;
-            const Point p{now.x + times(velocity.x, ticks), now.y + times(velocity.y, ticks)};
+        for (int i = 0; i < looks; ++i) {
+            const Point p{now.x + times(velocity.x, ahead[i]), now.y + times(velocity.y, ahead[i])};
             seen |= view.contains(p);
             h.x[i] = p.x / scale;
             h.y[i] = p.y / scale;
@@ -134,12 +137,10 @@ void Game::moveCat() {
             // Turning back looks foolish, and gets him caught if he keeps doing it.
             if (!pounce && times(step.x / 16, cat.velocity.x / 16) + times(step.y / 16, cat.velocity.y / 16) < 0)
                 cost += 500;
-            Point p[2];
-            for (int i = 0; i < 2; ++i) {
-                const int ticks = i ? 2 * ponder : ponder;
-                p[i] = clear(cat.pos + Point{times(step.x, ticks), times(step.y, ticks)}, catBody).pixels();
-            }
-            const Point d = p[1] - friendly;
+            Point p[looks];
+            for (int i = 0; i < looks; ++i)
+                p[i] = clear(cat.pos + Point{times(step.x, ahead[i]), times(step.y, ahead[i])}, catBody).pixels();
+            const Point d = p[looks - 1] - friendly;
             const int away = times(d.x, d.x) + times(d.y, d.y);
             if (pounce)
                 ;
@@ -148,13 +149,13 @@ void Game::moveCat() {
             else if (away > astray * astray)
                 cost += (away - astray * astray) >> 2;
             for (const Hazard *h = hazards.list, *end = h + hazards.count; h != end && cost < least; ++h)
-                for (int i = 0; i < 2; ++i) {
+                for (int i = 0; i < looks; ++i) {
                     const int x = p[i].x - h->x[i], y = p[i].y - h->y[i];
                     if (!within(x, h->reach) || !within(y, h->reach))
                         continue;
                     const int deep = times(h->reach, h->reach) - times(x, x) - times(y, y);
                     if (deep > 0)
-                        cost += times(deep, h->weight) << (i ? 1 : 2);
+                        cost += times(deep, h->weight) << (i < looks - 1 ? 2 : 1);
                 }
             if (cost < least) {
                 least = cost;

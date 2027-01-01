@@ -96,7 +96,7 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 **Movement**
 - He thinks every eighth tick and keeps to that choice in between. He runs at 88 pixels a second, slightly faster than Mr Cow's 80, so that he can keep up.
-- First he lists the hazards within about 70 pixels. Then he compares standing still and the eight directions, looking 8 and 16 ticks ahead.
+- First he lists the hazards within about 70 pixels. Then he compares standing still and the eight directions, looking 4, 8 and 16 ticks ahead. At first he only looked 8 and 16 ahead, and a dog could run right through him in between.
 - Staying clear of hazards counts most, then being 30 to 70 pixels from Mr Cow. He would rather not turn back on himself, or he would dither until he was caught.
 - Things he must understand: where a launched can or a rolling grenade is heading, where a snake is about to strike, a zombie that is still climbing out, and that a sheep's shrapnel flies 48 pixels.
 - He uses no random numbers, so he behaves the same on every machine.
@@ -156,8 +156,8 @@ Everything he does, with a stand-in picture made from an existing sheet.
 
 - **Which ones:** none of the early levels, then a few scattered among the later ones. The player should have learned the game before he turns up, and be pleased to see him again.
 - **How he arrives:** he is simply there when the level begins. He is not something to find.
-- **First appearance:** a new level just after The Milky Way, which makes it level 12. It is called **Raining Cats and Dogs**. Dogs chase Mr Cat but run away from Mr Cow, so the player has to protect him by staying close. In return, he draws the dogs away from the calves and shoots at them from a second place. It has seven dogs, four small rats and four calves. The scripted player always wins it, saves every calf in 62% of games and keeps Mr Cat alive in 79%.
-- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. It is called **When the Cat's Away**. The level swarms with rats, and he is the best answer to them, as he eats even the giants. But there are snakes and dogs about that want to eat him. If he dies, the rats grow unchecked, which is what the title warns of. It has ten small rats, three giants, six pieces of cheese, two snakes, two dogs and three calves. The scripted player always wins it, saves every calf in 56% of games and keeps Mr Cat alive in 82%. Without him it never saves them all.
+- **First appearance:** a new level just after The Milky Way, which makes it level 12. It is called **Raining Cats and Dogs**. Dogs chase Mr Cat but run away from Mr Cow, so the player has to protect him by staying close. In return, he draws the dogs away from the calves and shoots at them from a second place. It has seven dogs, four small rats and four calves. The scripted player always wins it, saves every calf in 62% of games and keeps Mr Cat alive in 98%, or 79% before he looked 4 ticks ahead.
+- **Second appearance:** another new level, just before Final Iteration. That makes it level 15 of 16. It is called **When the Cat's Away**. The level swarms with rats, and he is the best answer to them, as he eats even the giants. But there are snakes and dogs about that want to eat him. If he dies, the rats grow unchecked, which is what the title warns of. It has ten small rats, three giants, six pieces of cheese, two snakes, two dogs and three calves. The scripted player always wins it, saves every calf in 60% of games and keeps Mr Cat alive in all of them, or 82% before he looked 4 ticks ahead. Without him it never saves them all.
 - **Existing levels:** he does not join any, so none of them needs rebalancing.
 
 ## Twists to add later
