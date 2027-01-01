@@ -4,7 +4,7 @@
 #include <cstdio>
 using namespace cow;
 int main() {
-    Game game(52);
+    Game game(3);
     Tactics tactics;
     FILE *log = fopen("REPLAY.TXT", "wb");
     if (!log)
@@ -34,7 +34,7 @@ int main() {
         if (game.phase == Phase::Victory)
             break;
     }
-    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 44960)
+    if (game.phase != Phase::Victory || game.lives != 4 || game.score != 47760)
         return 1;
 
     // Exercise both restart paths on Falcon as well as desktop.

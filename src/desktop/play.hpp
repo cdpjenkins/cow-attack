@@ -70,7 +70,7 @@ template <int Colours> Ending play(SDL_Renderer *renderer, Game &game, bool smok
             audio.play(game.sounds);
             in.enter = in.fire = in.cycle = false;
             next += 1000 / hz;
-        } while (next <= now);
+        } while (next <= now && !smoke); // A test must look the same however busy the computer is.
         if (!screen.show(renderer, game))
             return Ending::Error;
         if (smoke && ++frames == 5)

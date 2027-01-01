@@ -28,6 +28,8 @@ In **Raining Cats and Dogs**, Mr Cat joins in. He follows Mr Cow and fires at yo
 
 In **Three Is a Herd**, two Sierpinski triangles glide after Mr Cow, always towards one of their own corners. Shoot one and it falls apart into the three smaller triangles it was made of. The pieces cannot hurt anything until they have flown apart. The largest takes three plasma shots and is worth 200 points, the middle size two for 100, and a shard one for 50. A whole triangle makes 13 kills and 950 points. Finish one before starting the other, and use the laser on a row of shards.
 
+In **Second Summer of Love**, thirty yellow grinners close in across a dance floor, half from each side. One shot pops one for 10 points, but a single touch kills Mr Cow. They ignore calves, which you can rescue from the middle of a swarm. Keep moving, and use the laser to pop a whole row.
+
 In **Not Slop -- Load Bearing**, a robot AI patrols the right-hand side. It says "THINKING..." and raises a hand, then lobs two slop grenades every four seconds, or three once its health is low. A flashing marker shows where each will land. After that, it rolls straight on as fast as Mr Cow walks, bouncing off the hedges. It explodes when it hits him, when it is shot or after two seconds. The brown slop flies up to 48 pixels and kills Mr Cow and calves alike. The AI takes 24 plasma shots and is worth 500 points, but grenades are worth nothing. Its own slop hurts it too, so shoot a grenade just as it is thrown.
 
 In **When the Cat's Away**, ten small rats and three giants overrun the field, among plenty of cheese. Mr Cat is the best answer to them, but two dogs and two snakes are after him. Without him, you will hardly ever save all three calves.
@@ -132,22 +134,23 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 9.0 ms | 0.6 ms | 18.5 ms | 28.1 ms | 24.9 | 99% |
-| The Big Cheese | 7.9 ms | 1.9 ms | 19.9 ms | 29.6 ms | 22.5 | 99% |
-| Fast Food | 15.7 ms | 0.9 ms | 16.3 ms | 32.9 ms | 22.0 | 99% |
-| Grazing Dead | 12.6 ms | 3.0 ms | 22.9 ms | 38.5 ms | 12.1 | 99% |
-| Wave Rising | 20.1 ms | 3.1 ms | 18.3 ms | 41.5 ms | 12.6 | 99% |
-| Milky Way | 9.2 ms | 1.2 ms | 17.6 ms | 28.1 ms | 21.6 | 99% |
-| Cats and Dogs | 13.8 ms | 0.6 ms | 20.0 ms | 34.4 ms | 20.8 | 99% |
-| Three Is a Herd | 11.1 ms | 0.6 ms | 22.4 ms | 34.0 ms | 22.1 | 99% |
-| Not Slop | 11.8 ms | 1.1 ms | 22.6 ms | 35.5 ms | 15.8 | 99% |
-| Cat's Away | 17.9 ms | 0.7 ms | 23.0 ms | 41.6 ms | 11.9 | 99% |
-| Final Iteration | 9.3 ms | 0.7 ms | 17.9 ms | 27.8 ms | 22.7 | 99% |
-| Stress Test | 14.2 ms | 4.1 ms | 31.4 ms | 49.8 ms | 12.6 | 99% |
+| Split Herd | 8.7 ms | 0.6 ms | 18.5 ms | 27.8 ms | 24.9 | 99% |
+| The Big Cheese | 7.5 ms | 2.0 ms | 19.8 ms | 29.3 ms | 22.5 | 99% |
+| Fast Food | 15.5 ms | 0.9 ms | 16.1 ms | 32.4 ms | 22.2 | 99% |
+| Grazing Dead | 12.9 ms | 3.1 ms | 22.6 ms | 38.5 ms | 12.1 | 99% |
+| Wave Rising | 19.8 ms | 3.2 ms | 18.0 ms | 40.9 ms | 12.6 | 99% |
+| Milky Way | 9.1 ms | 1.3 ms | 17.4 ms | 27.7 ms | 21.8 | 99% |
+| Cats and Dogs | 13.4 ms | 0.6 ms | 20.1 ms | 34.1 ms | 21.0 | 99% |
+| Three Is a Herd | 10.8 ms | 0.6 ms | 22.1 ms | 33.5 ms | 22.1 | 99% |
+| Second Summer | 10.8 ms | 0.7 ms | 20.6 ms | 32.0 ms | 21.5 | 99% |
+| Not Slop | 11.5 ms | 1.2 ms | 22.6 ms | 35.2 ms | 20.5 | 99% |
+| Cat's Away | 17.9 ms | 0.7 ms | 22.8 ms | 41.3 ms | 11.9 | 99% |
+| Final Iteration | 9.2 ms | 0.6 ms | 17.8 ms | 27.6 ms | 22.6 | 99% |
+| Stress Test | 14.2 ms | 4.1 ms | 31.5 ms | 49.7 ms | 12.6 | 99% |
 
-Final Iteration is about as busy as level 16 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
+Final Iteration is about as busy as level 17 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Stress Test is the same level with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
-Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 24 to 25 fps on every level with a 50 Hz screen, except Raining Cats and Dogs at 23 and When the Cat's Away at 21. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
+Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 24 to 25 fps on every level with a 50 Hz screen, except Raining Cats and Dogs at 23 and When the Cat's Away at 22. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
 
 - **Rules:** a 68000 can only multiply and divide by 16-bit numbers, so [the arithmetic](src/game/arithmetic.hpp) says when values are that small. The rules also look up most of each square root and rule out distant pairs with a simple box. Old and new rules matched over 4.5 million random ticks. Zombies are slow enough to take turns choosing a heading, each once every four ticks. This took 1 to 3 ms off each Falcon frame too.
 - **Drawing:** [the blitter](src/ste/blitter.hpp) draws every sprite, and restores the background behind those that are not cut off at an edge. Its end masks hold the sprite's shape, so one blit draws a whole row in all four planes. The CPU shifts the masks, which avoids storing 16 copies of them. The program enters supervisor mode only to draw each frame and to reach the sound, palette and clock registers. Its keyboard interrupt handler also runs there. [The drawing order](src/view/render.hpp) is shared by every version, and finds the foes, explosions and shrapnel in use before drawing any, because checking all the empty places took 1.5 ms per frame. The status bar only redraws the digits that change, as drawing it all takes about 80 ms. The laser beam has its own routine that writes straight to the screen, because drawing it as a box for each pixel took up to 55 ms.
@@ -164,7 +167,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all sixteen levels via normal inputs from seed 52 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 648 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all seventeen levels via normal inputs from seed 3 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 518 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

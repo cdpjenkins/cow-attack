@@ -2,7 +2,7 @@
 
 A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
 
-Stages 1 to 3 are built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+All four stages are built, as level 14. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -49,6 +49,7 @@ These are for the real foe, in stage 1. Stage 3 made them [much faster](#stage-3
 - **Laser:** it pierces, so it can pop a whole row.
 - **Look:** 8 × 8, yellow with a dark outline, two eyes and a smile, rocking from side to side as it runs. They all rock together, at 125 beats a minute. Yellow is also the colour of cheese and buttercups, so the level has neither.
 - **Sound:** a small pop.
+- **Editor:** grinners and the dance floor are in the palette, which is a tile wider to fit them. Its estimate says 100 wins in 100, saving every calf. That makes the level look far easier than it is, as the scripted player never reacts late.
 - **Level file:** `grinner 24 26`, like any other foe. At most two other foes fit beside 30 of them, as the game has room for 32.
 
 ## Plan
@@ -62,7 +63,7 @@ These are for the real foe, in stage 1. Stage 3 made them [much faster](#stage-3
 
 - The face, its bobbing and how it pops, in full colour and 16 colours.
 - The pop.
-- A dance floor: dull blue, purple and teal panels that keep the faces easy to see. They join the editor's palette in stage 4.
+- A dance floor: dull blue, purple and teal panels that keep the faces easy to see.
 
 ### Stage 3: make it fast on an STE (built)
 
@@ -79,9 +80,9 @@ In real play on the trial level, that is 21.0, 23.5 and then 23.9 frames a secon
 - **Rules:** a run of grinners moves in one loop, and no time goes on looking for cans, grenades or snakes in a level without any.
 - **Pre-shifted faces:** the processor draws them all together, from copies already shifted to each of the 16 places. Setting up the blitter takes too long for anything so small. The copies take 9 KB of memory and are made when first needed, so the program hardly grows.
 
-### Stage 4: the level
+### Stage 4: the level (built)
 
-- Second Summer of Love, balanced with the scripted player and then by playing it.
+- Second Summer of Love, with the layout and speed from the trial level.
 - The level editor and its estimate, the recorded game, test pictures, a profiler scene, the documents and the full checks.
 
 ## Ideas for later

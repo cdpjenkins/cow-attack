@@ -62,7 +62,7 @@ int main() {
         Editor editor;
         CHECK(editor.open(path));
         // Paint some mud, pick a calf and a dog and place them, then play for a moment.
-        click(width + 24, 40);
+        click(width + 104, 24);
         button(true, 100, 40);
         moveTo(150, 40);
         button(false, 150, 40);
@@ -128,9 +128,9 @@ int main() {
         Editor editor;
         CHECK(editor.open(path));
         SDL_SetModState(SDL_KMOD_LSHIFT);
-        click(width + 24, 40);
-        click(width + 24, 40);
-        click(width + 24, 40, SDL_BUTTON_RIGHT);
+        click(width + 104, 24);
+        click(width + 104, 24);
+        click(width + 104, 24, SDL_BUTTON_RIGHT);
         key(SDLK_E);
         // Three seconds is plenty, and closing the window then stops the test.
         const SDL_TimerID timer = SDL_AddTimer(
