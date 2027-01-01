@@ -367,6 +367,12 @@ const LevelSet &levels() {
         read(standard, sizeof standard - 1, chosen);
     return chosen;
 }
+int levelNamed(const char *name) {
+    int i = levels().count - 1;
+    while (i && !same(levels().levels[i].name, name))
+        --i;
+    return i;
+}
 Fault choose(const char *text, long length) {
     Fault fault = read(text, length, chosen);
     for (int i = 0; i < chosen.count && !fault; ++i)

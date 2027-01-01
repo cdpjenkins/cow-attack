@@ -1,4 +1,5 @@
 #include "atlas65536.hpp"
+#include "game/level.hpp"
 #include "field.hpp"
 #include "view/actors.hpp"
 #include <cmath>
@@ -182,12 +183,12 @@ static void checkHerd() {
         c.init(screen[0]);
         c.render(g);
         // Each Rustler's warning must survive the Ready panel.
-        if (level == 1)
+        if (level == levelNamed("Split Herd"))
             for (int i : {2, 3}) {
                 Point p = g.targetCalf(g.foes[i])->pos.pixels();
                 CHECK(screen[0][(p.y + hud - 13) * width + p.x] == 0xcaff);
             }
-        if (level == 2) {
+        if (level == levelNamed("Off the Lead")) {
             for (const auto &dog : g.foes) {
                 if (!dog.alive)
                     continue;

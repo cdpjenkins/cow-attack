@@ -1,4 +1,5 @@
 #include "game/game.hpp"
+#include "game/level.hpp"
 #include <cstdio>
 #include <initializer_list>
 using namespace cow;
@@ -42,7 +43,7 @@ int main() {
     CHECK(g.sounds == Rescue);
     g.tick({});
     CHECK(!g.sounds);
-    g.level = 2;
+    g.level = levelNamed("Off the Lead");
     g.load();
     g.tick({.enter = true});
     g.calves[0].pos = g.foes[0].pos;
@@ -50,7 +51,7 @@ int main() {
     CHECK(g.sounds == (Bark | Bleat) && g.lost == 1);
     g.tick({});
     CHECK(!g.sounds);
-    g.level = 3;
+    g.level = levelNamed("Snake in the Grass");
     g.load();
     g.foes[0].pos = at(122, 92);
     g.tick({.enter = true});
@@ -99,7 +100,7 @@ int main() {
     g.shots[0] = {g.foes[0].pos, at(1, 0), true};
     g.tick({});
     CHECK(g.sounds == Bang);
-    g.level = 4;
+    g.level = levelNamed("Lunch Break");
     g.load();
     g.tick({.enter = true});
     g.player = g.grass.pos;

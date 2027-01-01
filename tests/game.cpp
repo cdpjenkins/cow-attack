@@ -25,7 +25,7 @@ static Game playing() {
 }
 static void checkWarnings() {
     Game g;
-    g.level = 1;
+    g.level = levelNamed("Split Herd");
     g.load();
     CHECK(!g.targetCalf(g.foes[0]));
     CHECK(g.targetCalf(g.foes[2]) == &g.calves[2]);
@@ -143,7 +143,7 @@ static void checkShotRange() {
 
 static void checkDogs() {
     Game g;
-    g.level = 2;
+    g.level = levelNamed("Off the Lead");
     g.load();
     for (const auto &foe : g.foes)
         CHECK(!foe.alive || foe.type == FoeType::Dog);
@@ -190,7 +190,7 @@ static void checkDogs() {
 
 static void testGrass() {
     Game g;
-    g.level = 4;
+    g.level = levelNamed("Lunch Break");
     g.load();
     g.tick({.enter = true});
     g.player = g.grass.pos + at(11, 0);
@@ -230,8 +230,8 @@ static void checkWeapons() {
     Game g = playing();
     g.tick({.cycle = true});
     CHECK(g.arsenal.selected == Weapon::Plasma && !g.pickup.available());
-    for (int level : {1, 2, 4}) {
-        g.level = level;
+    for (const char *name : {"Split Herd", "Off the Lead", "Lunch Break"}) {
+        g.level = levelNamed(name);
         g.load();
         CHECK(g.pickup.available() && g.pickup.weapon == Weapon::Laser);
     }
@@ -653,7 +653,7 @@ static void checkZombies() {
     // Waves come up clear of Mr Cow and the calves until the ground is empty.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         g = Game(seed);
-        g.level = 9;
+        g.level = levelNamed("Night of the Grazing Dead");
         g.load();
         CHECK(g.buried == 30 && g.enemies() == 31);
         g.tick({.enter = true});
@@ -697,7 +697,7 @@ static void checkZombies() {
     CHECK(g.phase == Phase::Playing && g.enemies() == 1);
     // Dying puts them all back.
     g = Game(3);
-    g.level = 9;
+    g.level = levelNamed("Night of the Grazing Dead");
     g.load();
     g.tick({.enter = true});
     g.tick({});
@@ -844,7 +844,7 @@ static void checkRats() {
     // becomes a giant. Losing a life brings back the cheese.
     for (uint32_t seed = 1; seed <= 40; ++seed) {
         g = Game(seed);
-        g.level = 5;
+        g.level = levelNamed("The Big Cheese");
         g.load();
         CHECK(count(g, FoeType::Rat) == 4 && count(g, FoeType::Rustler) == 2);
         CHECK(g.cheeseCount == 5 && g.exposed() == 4 && g.enemies() == 6);
@@ -1097,7 +1097,7 @@ static void checkGrinners() {
 
 static void checkHerdOfThree() {
     Game g;
-    g.level = 12;
+    g.level = levelNamed("Three Is a Herd");
     g.load();
     CHECK(count(g, FoeType::Triangle) == 2 && g.enemies() == 2 && g.exposed() == 4);
     CHECK(g.pickup.weapon == Weapon::Laser);
@@ -1939,7 +1939,7 @@ int main() {
     CHECK(g.phase == Phase::Over);
     g.tick({.enter = true});
     CHECK(g.level == 0 && g.lives == 3 && !g.score);
-    g.level = 1;
+    g.level = levelNamed("Split Herd");
     g.load();
     g.tick({.enter = true});
     for (auto &f : g.foes)
@@ -1958,7 +1958,18 @@ int main() {
     g.tick({});
     CHECK(g.phase == Phase::Clear && g.score == 4250);
     g.tick({.enter = true});
-    CHECK(g.level == 3 && g.enemies() == 5 && g.exposed() == 5);
+    CHECK(g.level == 3 && g.space && g.enemies() == 3 && g.exposed() == 2);
+    for (const auto &f : g.foes)
+        CHECK(!f.alive || f.type == FoeType::Boulder);
+    g.tick({.enter = true});
+    for (auto &f : g.foes)
+        f.alive = false;
+    for (auto &c : g.calves)
+        c.pos = g.player;
+    g.tick({});
+    CHECK(g.phase == Phase::Clear && g.score == 5750);
+    g.tick({.enter = true});
+    CHECK(g.level == 4 && !g.space && g.enemies() == 5 && g.exposed() == 5);
     for (const auto &f : g.foes)
         CHECK(!f.alive || f.type == FoeType::Snake);
     g.tick({.enter = true});
@@ -1967,23 +1978,21 @@ int main() {
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Clear && g.score == 6500);
+    CHECK(g.phase == Phase::Clear && g.score == 8000);
     g.tick({.enter = true});
-    CHECK(g.level == 4 && g.grass.available && g.exposed() == 2 && g.enemies() == 2);
+    CHECK(g.level == 5 && g.grass.available && g.exposed() == 2 && g.enemies() == 2);
     g.tick({.enter = true});
     for (auto &f : g.foes)
         f.alive = false;
     for (auto &c : g.calves)
         c.pos = g.player;
     g.tick({});
-    CHECK(g.phase == Phase::Clear && g.grass.available && g.score == 8000);
+    CHECK(g.phase == Phase::Clear && g.grass.available && g.score == 9500);
     while (g.phase != Phase::Victory) {
         int level = g.level;
         g.tick({.enter = true});
         CHECK(g.phase == Phase::Ready && g.level == level + 1);
-        CHECK(g.cup.available == (g.level != 5 && g.level != 7 && g.level != 8 && g.level != 10 &&
-                                  g.level != 11 && g.level != 12 && g.level != 13 &&
-                                  g.level != 14 && g.level != 15));
+        CHECK(g.cup.available == bool(levels().levels[g.level].tea));
         g.tick({.enter = true});
         for (auto &f : g.foes)
             f.alive = false;

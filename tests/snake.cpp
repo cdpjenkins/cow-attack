@@ -1,4 +1,5 @@
 #include "game/game.hpp"
+#include "game/level.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
@@ -13,7 +14,7 @@ using namespace cow;
 
 static Game arena() {
     Game g;
-    g.level = 3;
+    g.level = levelNamed("Snake in the Grass");
     g.load();
     for (auto &c : g.calves)
         c.alive = false;

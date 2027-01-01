@@ -82,6 +82,30 @@ dog 296 26
 dog 160 168
 end
 
+level One Small Steer
+hint Push to speed up   Push back to slow down
+space
+map
+-------+-------+-+--
+--+--+--**---------+
+------+**---------+-
+-+-----+------------
+-*-*-+--++--+-----**
+---++------*+--+-*--
+-------+---*--+*+--+
++---+--+++++-+----+-
+--------------+-+---
+------*------+-----+
+--++--+---*---+-----
+----+-+--++---+-+---
+cow 160 92
+calf 120 70
+calf 205 110
+boulder 40 40
+boulder 280 40
+boulder 40 150
+end
+
 level Snake in the Grass
 hint Dodge the mark   Shoot the coiled snake
 map
@@ -190,6 +214,31 @@ sheep 290 168
 sheep 24 168
 end
 
+level The Milky Way
+hint Big ones break up twice   Mind the pieces
+space
+map
+-------++------+-+~~
+++-++--*---*-+-*~~~=
+--------+-*+--=~~~~~
+-+-----+---+~=~=~~+-
+---*-*-*---~~~~~~+--
+----*+--~~==~~-*+--+
+-*-++-=~~~~~++---*--
++*+-+~=~~~-+--+++++-
++-~~~~~=+---------++
+=~=~~~~-------*-----
+~~~~+--+--++--+---*-
+~~--++---+-------++-
+cow 160 92
+calf 120 70
+calf 205 80
+calf 155 140
+asteroid 40 40
+asteroid 280 40
+asteroid 40 150
+end
+
 level Fast Food
 hint Snakes eat rats   So let them
 map
@@ -274,31 +323,6 @@ calf 64 140
 calf 256 140
 can 110 22 right
 buried 30
-end
-
-level The Milky Way
-hint Push to speed up   Push back to slow down
-space
-map
--------++------+-+~~
-++-++--*---*-+-*~~~=
---------+-*+--=~~~~~
--+-----+---+~=~=~~+-
----*-*-*---~~~~~~+--
-----*+--~~==~~-*+--+
--*-++-=~~~~~++---*--
-+*+-+~=~~~-+--+++++-
-+-~~~~~=+---------++
-=~=~~~~-------*-----
-~~~~+--+--++--+---*-
-~~--++---+-------++-
-cow 160 92
-calf 120 70
-calf 205 80
-calf 155 140
-asteroid 40 40
-asteroid 280 40
-asteroid 40 150
 end
 
 level Raining Cats and Dogs

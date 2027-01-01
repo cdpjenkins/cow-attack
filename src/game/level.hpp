@@ -56,5 +56,7 @@ char letterOf(Tile tile);
 // The levels to play. These are the standard ones until others are chosen, and again if
 // the others turn out to be faulty.
 const LevelSet &levels();
+// For tests and timings, so that they do not depend on the order. Zero if there is none.
+int levelNamed(const char *name);
 Fault choose(const char *text, long length);
 } // namespace cow

@@ -7,24 +7,27 @@
 #include <stdio.h>
 
 namespace cow {
+// What to add to a level to make it as busy as it can get
+enum class Busy { Already, Shots, Rats, Zombies, Rocks, Glass, Swarm, Slop, Sheep };
 struct Workload {
     const char *name;
     int level;
     Game game{};
 
-    // The variant is a rarer moment in levels 10 and 17.
-    Workload(const char *title, int number, bool variant = false) : name(title), level(number - 1) {
-        game.level = level;
+    // The variant is a rarer moment in the same level.
+    Workload(const char *title, const char *level, Busy busy = Busy::Already, bool variant = false)
+        : name(title), level(levelNamed(level)) {
+        game.level = this->level;
         game.load();
         game.phase = Phase::Playing;
         game.fieldAge = 5; // Not the moment when a wave of zombies rises
         // As many shots as one cannon can keep in flight, then as many as fit.
         int shots = 4;
-        switch (number) {
-        case 2:
+        switch (busy) {
+        case Busy::Shots:
             shots = maxShots;
             break;
-        case 6:
+        case Busy::Rats:
             // Two giants on the loose, with the other rats eating
             for (int i = 0; i < 4; ++i) {
                 const Cheese &cheese = game.cheeses[i];
@@ -34,7 +37,7 @@ struct Workload {
                 game.foes[i].rat.cheese = i < 2 ? -1 : i;
             }
             break;
-        case 10:
+        case Busy::Zombies:
             game.tea = teaTicks;
             // A full crowd with a few bitten calves
             for (int i = 1; i <= maxCrowd + 3; ++i) {
@@ -49,14 +52,14 @@ struct Workload {
                     game.foes[i].alive = false;
             }
             break;
-        case 11:
+        case Busy::Rocks:
             // As many asteroids as real play ever has, in the usual mixture
             for (int i = 0; i < 15; ++i)
                 place(i, at(14 + i % 5 * 70, 20 + i / 5 * 55),
                       i < 1 ? FoeType::Asteroid : i < 4 ? FoeType::Boulder : FoeType::Pebble, at(1, 1), 1);
             game.drift = at(2, 1);
             break;
-        case 13:
+        case Busy::Glass:
             game.tea = teaTicks;
             // Every shard of both triangles, with a few choosing a direction. In real
             // play more than three hardly ever choose at once.
@@ -64,13 +67,13 @@ struct Workload {
                 place(i, at(20 + i % 6 * 55, 18 + i / 6 * 65), FoeType::Shard, at(1, 0),
                       i % 6 ? 7 + i : 0);
             break;
-        case 14:
+        case Busy::Swarm:
             // Only on the first tick do they all choose a direction at once.
             for (Foe &f : game.foes)
                 if (f.alive)
                     f.velocity = motion(game.player - f.pos, 31);
             break;
-        case 15:
+        case Busy::Slop:
             // Three grenades on their way while a fourth goes off
             game.foes[0].health = 8;
             game.foes[0].wanderTicks = throwTicks - 1;
@@ -83,7 +86,7 @@ struct Workload {
             game.foes[4].type = FoeType::Grenade;
             game.blasts[4] = {at(80, 60), 4};
             break;
-        case 17:
+        case Busy::Sheep:
             // A sheep has just blown up. Real play is hardly ever busier.
             game.foes[0].health = fullHealth(game.foes[0].type) / 2;
             shots = 3;
@@ -96,6 +99,8 @@ struct Workload {
                 game.shrapnel[i] = {at(60 + i % 8 * 18, 40 + i / 8 * 26), at(1, 0), 9};
             for (int i = 1; i < (variant ? 3 : 2); ++i)
                 game.blasts[i] = {at(80 * i, 60), 4};
+            break;
+        case Busy::Already:
             break;
         }
         for (int i = 0; i < shots; ++i)
@@ -116,11 +121,20 @@ void profile(Screen &front, Screen &back, Clock now, Show show) {
     FILE *file = fopen("TIMES.TXT", "w");
     if (!file)
         return;
-    static Workload workloads[] = {{"Split Herd", 2}, {"The Big Cheese", 6}, {"Fast Food", 8},
-                                   {"Grazing Dead", 10}, {"Wave Rising", 10, true}, {"Milky Way", 11},
-                                   {"Cats and Dogs", 12}, {"Three Is a Herd", 13}, {"Second Summer", 14},
-                                   {"Not Slop", 15}, {"Cat's Away", 16}, {"Final Iteration", 17},
-                                   {"Stress Test", 17, true}};
+    static Workload workloads[] = {
+        {"Split Herd", "Split Herd", Busy::Shots},
+        {"The Big Cheese", "The Big Cheese", Busy::Rats},
+        {"Fast Food", "Fast Food"},
+        {"Grazing Dead", "Night of the Grazing Dead", Busy::Zombies},
+        {"Wave Rising", "Night of the Grazing Dead", Busy::Zombies, true},
+        {"Milky Way", "The Milky Way", Busy::Rocks},
+        {"Cats and Dogs", "Raining Cats and Dogs"},
+        {"Three Is a Herd", "Three Is a Herd", Busy::Glass},
+        {"Second Summer", "Second Summer of Love", Busy::Swarm},
+        {"Not Slop", "Not Slop -- Load Bearing", Busy::Slop},
+        {"Cat's Away", "When the Cat's Away"},
+        {"Final Iteration", "Final Iteration", Busy::Sheep},
+        {"Stress Test", "Final Iteration", Busy::Sheep, true}};
     static Game game;
     const Input input;
     // Painting the field for the first time is slow, so get it out of the way.

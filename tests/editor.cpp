@@ -35,7 +35,7 @@ static void click(Editor &editor, int x, int y, bool right = false) {
 static void files(const std::string &standard) {
     // Each standard level is written just as it stands in the file.
     Document document;
-    CHECK(!parse(standard, document) && document.pages.size() == 17);
+    CHECK(!parse(standard, document) && document.pages.size() == 18);
     CHECK(document.text() == standard);
     for (const Page &page : document.pages)
         CHECK(page.source == page.clean);

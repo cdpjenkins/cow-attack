@@ -1,5 +1,6 @@
 #pragma once
 #include "game/game.hpp"
+#include "game/level.hpp"
 #include <algorithm>
 #include <iterator>
 
@@ -8,7 +9,7 @@ namespace cow {
 template <typename Record> void showScenes(Record record) {
     Game g(7);
     record(g);
-    g.level = 1;
+    g.level = levelNamed("Split Herd");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -32,14 +33,14 @@ template <typename Record> void showScenes(Record record) {
     record(g);
     g.tick({.enter = true});
     record(g);
-    g.level = 2;
+    g.level = levelNamed("Off the Lead");
     g.load();
     record(g);
     g.tick({.enter = true});
     for (int i = 0; i < 12; ++i)
         g.tick({.dy = 1});
     record(g);
-    g.level = 3;
+    g.level = levelNamed("Snake in the Grass");
     g.load();
     record(g);
     g.foes[0].pos = at(122, 92);
@@ -49,7 +50,7 @@ template <typename Record> void showScenes(Record record) {
         if (i == 10 || i == 16 || i == 21)
             record(g);
     }
-    g.level = 4;
+    g.level = levelNamed("Lunch Break");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -59,7 +60,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     g = Game(7);
-    g.level = 1;
+    g.level = levelNamed("Split Herd");
     g.load();
     g.tick({.enter = true});
     for (int i = 0; i < 9; ++i)
@@ -70,7 +71,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.cycle = true});
     record(g);
     // Tea, strong shots, a wounded sheep and two explosions
-    g.level = 6;
+    g.level = levelNamed("Baa Baa Boom");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -92,7 +93,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({.aim = at(20, 20), .fire = true, .cycle = true});
     record(g);
     // The Mandelbrot monster creeps, flashes when hit and blows up
-    g.level = 16;
+    g.level = levelNamed("Final Iteration");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -111,7 +112,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow grows, walks about with the laser, then shrinks when he is hit
-    g.level = 16;
+    g.level = levelNamed("Final Iteration");
     g.load();
     g.arsenal.owned[int(Weapon::Laser)] = true;
     g.arsenal.selected = Weapon::Laser;
@@ -130,7 +131,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({.dx = -1});
     record(g);
     // A can rolls, rattles, takes off through a Rustler and is left crushed
-    g.level = 8;
+    g.level = levelNamed("Shaken Not Stirred");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -142,7 +143,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Zombies rise, close in, stagger, splatter and turn a calf
-    g.level = 9;
+    g.level = levelNamed("Night of the Grazing Dead");
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -165,7 +166,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Two triangles glide in, flash when hit and fall apart down to shards
-    g.level = 12;
+    g.level = levelNamed("Three Is a Herd");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -196,7 +197,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Rats of every size, one of them eating, then a giant hurt and blown up
-    g.level = 5;
+    g.level = levelNamed("The Big Cheese");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -223,7 +224,7 @@ template <typename Record> void showScenes(Record record) {
             break;
         }
     // The AI thinks, throws, hits Mr Cow with slop and gets what it deserves
-    g.level = 14;
+    g.level = levelNamed("Not Slop -- Load Bearing");
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -244,7 +245,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({});
     record(g);
     // A snake coils beside a rat, strikes and eats it
-    g.level = 7;
+    g.level = levelNamed("Fast Food");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -257,7 +258,7 @@ template <typename Record> void showScenes(Record record) {
             record(g);
     }
     // Mr Cow drifts through space, crosses an edge, breaks two asteroids and saves a calf
-    g.level = 10;
+    g.level = levelNamed("The Milky Way");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -284,7 +285,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({});
     record(g);
     // Mr Cat runs from a dog, shoots, sits down to wash and is caught
-    g.level = 11;
+    g.level = levelNamed("Raining Cats and Dogs");
     g.arsenal.selected = Weapon::Plasma;
     g.load();
     record(g);
@@ -310,7 +311,7 @@ template <typename Record> void showScenes(Record record) {
         g.tick({});
     record(g);
     // He eats a giant rat, and survives the level
-    g.level = 15;
+    g.level = levelNamed("When the Cat's Away");
     g.load();
     record(g);
     g.tick({.enter = true});
@@ -329,7 +330,7 @@ template <typename Record> void showScenes(Record record) {
     g.tick({});
     record(g);
     // Grinners swarm over the dance floor, and two of them pop
-    g.level = 13;
+    g.level = levelNamed("Second Summer of Love");
     g.load();
     record(g);
     g.tick({.enter = true});
