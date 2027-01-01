@@ -125,6 +125,7 @@ void Game::destroy(Foe &f, Cues cues) {
     f.alive = false;
     // Grenades never run out, so they are worth nothing.
     score += f.type == FoeType::Grenade                             ? 0
+             : f.type == FoeType::Grinner                           ? 10
              : f.type == FoeType::Asteroid                          ? 20
              : f.type == FoeType::Boulder                           ? 50
              : f.type == FoeType::Mandelbrot || f.type == FoeType::AI ? 500

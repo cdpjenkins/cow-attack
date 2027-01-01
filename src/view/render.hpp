@@ -350,6 +350,10 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
             drawGrenade(f);
             continue;
         }
+        if (f.type == FoeType::Grinner) {
+            sprite(*art::grinner.sample(0, f.gait), p);
+            continue;
+        }
         if (isRat(f.type)) {
             drawRat(f);
             continue;

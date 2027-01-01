@@ -2,7 +2,7 @@
 
 A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
 
-Nothing is built yet. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+Stage 1 is built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -30,15 +30,17 @@ I made a rough stand-in from an existing 8 × 8 foe in a copy of the game. The s
 
 The scripted player is not a person, so these only say where to start.
 
+With the real foe, which spares calves, and 30 starting in a ring round the field, he always wins and nearly always saves every calf, even if they run at 65 to 77. He is good at running round a swarm while shooting at it. So how hard this is has to be judged by playing it.
+
 ### Speed on an STE
 
 | Scene | Rules | Sound | Drawing | Total |
 | --- | ---: | ---: | ---: | ---: |
-| 30 at once | 17.1 ms | 0.6 ms | 30.6 ms | 48.3 ms |
-| 20 at once | 13.1 ms | 0.6 ms | 23.9 ms | 37.6 ms |
-| Fast Food, for comparison | 15.9 ms | 0.7 ms | 16.3 ms | 32.8 ms |
+| 30 grinners | 17.7 ms | 0.6 ms | 26.8 ms | 45.1 ms |
+| 20 grinners | 13.5 ms | 0.7 ms | 21.4 ms | 35.6 ms |
+| Fast Food, for comparison | 15.9 ms | 0.6 ms | 16.3 ms | 32.7 ms |
 
-Each tick lasts 40 ms, so 30 at once is about 8 ms too slow to show every frame. The game would still run at full speed, but less smoothly until about ten have popped. The Falcon should manage easily, but has not been measured.
+These are for the real foe, in stage 1. Each tick lasts 40 ms, so 30 at once is about 5 ms too slow to show every frame. The game still runs at full speed, but less smoothly until about ten have popped. A Falcon takes 17.7 ms for 30 in true colour, and shows every frame.
 
 ## How they work
 
@@ -51,7 +53,7 @@ Each tick lasts 40 ms, so 30 at once is about 8 ms too slow to show every frame.
 
 ## Plan
 
-### Stage 1: the rules, and a level to try
+### Stage 1: the rules, and a level to try (built)
 
 - The new foe, with tests.
 - A trial level in `tests/`, drawn with a simple yellow face, for you to play before anything else is settled.
@@ -66,7 +68,7 @@ Each tick lasts 40 ms, so 30 at once is about 8 ms too slow to show every frame.
 
 Measure after each step and keep only what helps.
 
-- **Rules:** find out where the 17 ms goes, and do less for foes as simple as these.
+- **Rules:** find out where the 18 ms goes, and do less for foes as simple as these.
 - **Pre-shifted sprites:** this is the level to try them on. An 8 × 8 picture stored at all 16 shifts takes about 2 KB. Last time this saved 15 to 20% on each small sprite, so perhaps 2 or 3 ms here.
 - If it is still too slow, have fewer at once on the STE only as a last resort. Every machine plays the same game at present, and the tests rely on that.
 

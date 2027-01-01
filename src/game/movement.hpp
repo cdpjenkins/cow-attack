@@ -15,7 +15,8 @@ constexpr int radiusOf(FoeType type) {
                      type == FoeType::Boulder
                ? 7
            : type == FoeType::ZombieCalf || type == FoeType::Shard || type == FoeType::Rat ||
-                   type == FoeType::Grenade || type == FoeType::Pebble
+                   type == FoeType::Grenade || type == FoeType::Pebble ||
+                   type == FoeType::Grinner
                ? 4
                : body;
 }

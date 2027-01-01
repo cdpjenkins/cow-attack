@@ -1,0 +1,53 @@
+cow-attack-levels 1
+level Second Summer of Love
+hint One shot each   Do not get surrounded
+map
+%#%###%####%%###%###
+#......t.......t...#
+%.t................#
+#t.......t...t...t.%
+%...t.......t...t..#
+#..t...t...t...t...%
+%.....t.......t...t%
+%t.................%
+%...............t..#
+%..t.......t.......%
+%.........t.......t#
+%##%##%%%##%%%#%%%%%
+cow 160 92
+laser 196 92
+calf 80 56
+calf 240 56
+calf 80 136
+calf 240 136
+grinner 36 26
+grinner 63 26
+grinner 90 26
+grinner 118 26
+grinner 145 26
+grinner 172 26
+grinner 199 26
+grinner 226 26
+grinner 254 26
+grinner 281 26
+grinner 294 40
+grinner 294 67
+grinner 294 94
+grinner 294 122
+grinner 294 149
+grinner 284 166
+grinner 257 166
+grinner 230 166
+grinner 202 166
+grinner 175 166
+grinner 148 166
+grinner 121 166
+grinner 94 166
+grinner 66 166
+grinner 39 166
+grinner 26 152
+grinner 26 125
+grinner 26 98
+grinner 26 70
+grinner 26 43
+end

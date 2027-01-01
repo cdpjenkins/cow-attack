@@ -51,10 +51,14 @@ struct Calf {
 };
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
                      Rat, BigRat, GiantRat, AI, Grenade, Asteroid, Boulder, Pebble,
-                     Triangle, Fragment, Shard };
+                     Grinner, Triangle, Fragment, Shard };
 // A rat turns into the next size up when it finishes a piece of cheese.
 constexpr bool isRat(FoeType type) { return type >= FoeType::Rat && type <= FoeType::GiantRat; }
 constexpr bool hungry(FoeType type) { return type == FoeType::Rat || type == FoeType::BigRat; }
+// Rats step over calves until they are giants, grenades roll past and grinners only want Mr Cow.
+constexpr bool sparesCalves(FoeType type) {
+    return hungry(type) || type == FoeType::Grenade || type == FoeType::Grinner;
+}
 // A Sierpinski triangle falls apart into the three smaller ones it is made of.
 constexpr bool sierpinski(FoeType type) { return type >= FoeType::Triangle; }
 constexpr bool splits(FoeType type) {

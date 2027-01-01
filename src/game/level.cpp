@@ -26,7 +26,8 @@ struct TileTable {
 constexpr TileTable tileTable;
 constexpr const char *foeNames[] = {"stampeder", "rustler", "dog",      "snake",    "sheep",
                                     "mandelbrot", "can",    "zombie",   "zombiecalf", "rat",
-                                    "bigrat",    "giantrat", "ai",         "grenade", "asteroid", "boulder", "pebble", "triangle", "fragment", "shard"};
+                                    "bigrat",    "giantrat", "ai",         "grenade", "asteroid", "boulder", "pebble",
+                                    "grinner",   "triangle", "fragment",   "shard"};
 static_assert(sizeof foeNames / sizeof *foeNames == int(FoeType::Shard) + 1);
 struct Direction {
     const char *name;

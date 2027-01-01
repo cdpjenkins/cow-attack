@@ -419,9 +419,7 @@ void Game::tick(Input in) {
         const Box box(c.pos, widest + calfRadius);
         for (Foe *foe : roll) {
             Foe &f = *foe;
-            // Rats step over calves until they are giants, and grenades roll past.
-            if (!box.contains(f.pos) || !f.solid() || hungry(f.type) ||
-                f.type == FoeType::Grenade ||
+            if (!box.contains(f.pos) || !f.solid() || sparesCalves(f.type) ||
                 !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)

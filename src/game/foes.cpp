@@ -151,6 +151,17 @@ void moveCan(Foe &f, Game &game) {
     if (bounce(f) && f.can.state == CanState::Launched)
         game.sounds |= Clank;
 }
+// Move away from one other foe if it is too close. Each tick picks the next one, so a crowd
+// spreads out over time.
+void jostle(Foe &f, const Game &game, int index, int room) {
+    const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
+    if (!other.solid() || !touches(f.pos, other.pos, room))
+        return;
+    Point apart = f.pos - other.pos;
+    if (!square(apart))
+        apart = at(index % 2 ? 1 : -1, 1);
+    f.pos = f.pos + motion(apart, 2 * hz);
+}
 // Each zombie has its own pace and they jostle for room, so a crowd spreads out
 // instead of merging. They are so slow that checking one neighbour per tick is
 // enough, and so is taking turns to choose a new heading.
@@ -168,14 +179,21 @@ void moveZombie(Foe &f, Game &game) {
         f.velocity = stepTowards(game.quarry(f.pos) - f.pos, pace);
     }
     f.pos = f.pos + f.velocity;
-    const Foe &other = game.foes[(index + 1 + game.neighbour) % maxFoes];
-    if (other.solid() && touches(f.pos, other.pos, room)) {
-        Point apart = f.pos - other.pos;
-        if (!square(apart))
-            apart = at(index % 2 ? 1 : -1, 1);
-        f.pos = f.pos + motion(apart, 2 * hz);
-    }
+    jostle(f, game, index, room);
     f.pos = clear(f.pos, body);
+}
+// Loads of them, straight at Mr Cow or Mr Cat. They keep apart as zombies do.
+void moveGrinner(Foe &f, Game &game) {
+    constexpr int room = 9;
+    constexpr unsigned turns = 4;
+    constexpr int paces[] = {stride(25), stride(29), stride(33), stride(37)};
+    const int index = game.slotOf(f);
+    ++f.gait;
+    if ((index + game.fieldAge) % turns == 0 || (!f.velocity.x && !f.velocity.y))
+        f.velocity = stepTowards(game.quarry(f.pos) - f.pos, paces[index / turns % 4]);
+    f.pos = f.pos + f.velocity;
+    jostle(f, game, index, room);
+    f.pos = clear(f.pos, radius(f.type));
 }
 // It wanders until it smells cheese, runs over and eats. Each piece makes it a
 // size bigger, and a giant wants Mr Cow instead.
@@ -354,6 +372,10 @@ void moveFoe(Foe &f, Game &game) {
     }
     if (isRat(f.type)) {
         moveRat(f, game);
+        return;
+    }
+    if (f.type == FoeType::Grinner) {
+        moveGrinner(f, game);
         return;
     }
     if (f.type == FoeType::AI) {
