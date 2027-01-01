@@ -104,11 +104,25 @@ inline void keepClear(const Game &game, Input &in, int reach) {
         if (f.alive && f.type == FoeType::Sheep && squared(f.pos - game.player) < reach * reach)
             in.fire = false;
 }
+// How close something comes to Mr Cow, in square pixels, on a straight line past him
+inline int passing(Point from, Point to) {
+    from = from.pixels();
+    to = to.pixels();
+    const Point d = to - from;
+    const int length = d.x * d.x + d.y * d.y, along = -(from.x * d.x + from.y * d.y);
+    if (along <= 0 || !length)
+        return from.x * from.x + from.y * from.y;
+    if (along >= length)
+        return to.x * to.x + to.y * to.y;
+    const int across = (from.x * d.y - from.y * d.x) / 16;
+    return int(int64_t(across) * across * 256 / length);
+}
 // In space, imagine each way to push for a third of a second and then drift, and compare how
-// close that comes to every asteroid and to the nearest calf. Once they are all safe, go
-// after the asteroids instead, but stop within range.
+// close that comes to every asteroid, saucer and bullet, and to the nearest calf. Once they are all safe, go
+// after the foes instead, but stop within range.
 inline Input fly(const Game &game) {
     constexpr int push = 8, step = 4, steps = 8; // Ticks
+    constexpr int berth = 16, urgency = 4;       // For bullets
     Input in;
     // The nearest copy of something, as Mr Cow can cross the edges
     const auto offset = [&](Point p) { return game.nearest(p) - game.player; };
@@ -123,8 +137,11 @@ inline Input fly(const Game &game) {
     struct Rock {
         Point offset, velocity;
         int reach;
-    } rocks[maxFoes];
-    int count = 0;
+    } rocks[maxFoes], bullets[maxShrapnel];
+    int count = 0, incoming = 0;
+    for (const auto &piece : game.shrapnel)
+        if (piece.ticksLeft)
+            bullets[incoming++] = {offset(piece.pos), piece.velocity, berth};
     const Foe *target = nullptr;
     const int range = game.arsenal.selected == Weapon::Laser ? laserRange : plasmaRange;
     int closest = range * range;
@@ -135,7 +152,7 @@ inline Input fly(const Game &game) {
             continue;
         const Point d = offset(f.pos);
         if (squared(d) < 150 * 150)
-            rocks[count++] = {d, f.velocity, radius(f.type) + 18};
+            rocks[count++] = {d, f.velocity, radius(f.type) + (isSaucer(f.type) ? 28 : 18)};
         // Shots cannot cross the edges.
         const int far = squared(f.pos - game.player);
         if (f.solid() && far < closest) {
@@ -152,6 +169,7 @@ inline Input fly(const Game &game) {
         for (int dy = -1; dy <= 1; ++dy) {
             const int kick = dx && dy ? 34 : 49; // As much faster each tick
             int cost = 0;
+            Point before{};
             for (int i = 1; i <= steps; ++i) {
                 const int t = i * step;
                 const int pushed = t <= push ? t * (t + 1) / 2 : push * (push + 1) / 2 + push * (t - push);
@@ -162,6 +180,17 @@ inline Input fly(const Game &game) {
                     if (d < rock.reach * rock.reach)
                         cost += (rock.reach * rock.reach - d) * (steps + 3 - i);
                 }
+                // A bullet is so quick that it could pass him between two steps.
+                for (int n = 0; n < incoming; ++n) {
+                    const Rock &bullet = bullets[n];
+                    const Point v = bullet.velocity;
+                    const Point from = bullet.offset + Point{v.x * (t - step), v.y * (t - step)} - before;
+                    const Point to = bullet.offset + Point{v.x * t, v.y * t} - moved;
+                    const int d = passing(from, to);
+                    if (d < bullet.reach * bullet.reach)
+                        cost += (bullet.reach * bullet.reach - d) * (steps + 3 - i) * urgency;
+                }
+                before = moved;
                 if (i == steps) {
                     constexpr int near = 60;
                     if (calf)

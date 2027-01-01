@@ -9,7 +9,8 @@ Nothing here is built yet. The decisions come first, then how it all works, then
 1. Three new levels in space join [The Milky Way](cow-in-space.md), which makes four.
 2. Saucer bullets do not hurt calves. Calves cannot dodge, and asteroids already threaten them.
 3. Saucer bullets do not break asteroids. They pass over them.
-4. Saucers fly in after a few seconds, and are not there at the start. The level ends when they and all the asteroids are gone.
+4. The first two levels in space have no saucers at all. They are hard to deal with at first, so learn to drift before meeting one on level 14.
+5. Saucers fly in after a few seconds, and are not there at the start. The level ends when they and all the asteroids are gone.
 
 ### Still to decide
 

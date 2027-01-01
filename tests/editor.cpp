@@ -351,6 +351,23 @@ static void estimates() {
                                    {int16_t(40 + hard.foes % 8 * 34), int16_t(40 + hard.foes / 8 * 60)}, 0, 0};
     const Estimate bad = run(hard);
     CHECK(bad.wins < easy.wins / 2 && bad.perfect <= bad.wins);
+    // It dodges bullets. Before it learned to, it lost two games in three here.
+    {
+        Level siege;
+        siege.space = true;
+        std::fill(std::begin(siege.field.tiles), std::end(siege.field.tiles), Tile::Void);
+        siege.cow = {160, 92};
+        siege.herd[siege.calves++] = {120, 70};
+        siege.herd[siege.calves++] = {205, 80};
+        siege.threats[siege.foes++] = {FoeType::Asteroid, {40, 40}, 0, 0};
+        siege.threats[siege.foes++] = {FoeType::Asteroid, {280, 150}, 0, 0};
+        siege.threats[siege.foes++] = {FoeType::Saucer, {20, 50}, 0, 0};
+        siege.threats[siege.foes++] = {FoeType::SmallSaucer, {300, 130}, 0, 0};
+        siege.threats[siege.foes++] = {FoeType::SmallSaucer, {20, 120}, 0, 0};
+        CHECK(!flaw(siege));
+        const Estimate dodgy = run(siege);
+        CHECK(dodgy.wins * 10 > dodgy.games * 9);
+    }
     CHECK(describe({4, 3, 1, 3 * 10 * hz}, {4, 2, 0, 0}) ==
           "Wins 75 in 100   Saves all 25 in 100   10 seconds   Was 50 and 0");
     CHECK(describe({4, 0, 0, 0}, {}) == "Wins 0 in 100   Saves all 0 in 100");
