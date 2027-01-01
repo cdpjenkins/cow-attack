@@ -214,6 +214,126 @@ inline Input fly(const Game &game) {
     }
     return in;
 }
+// Round a sun, nothing goes straight. Follow the path of everything that matters, and of Mr Cow
+// for each way to push, then compare them in the same way.
+inline Input circle(const Game &game) {
+    constexpr int push = 8, step = 4, steps = 8; // Ticks
+    constexpr int heat = 40, berth = 16, near = 60, reachOfJet = 120;
+    struct Body {
+        Point path[steps];
+        int reach, weight;
+        bool wraps;
+    };
+    Body bodies[maxFoes + maxShrapnel];
+    int count = 0;
+    const auto follow = [&](Point pos, Point velocity, Grain grain, bool pulled, int margin, Point *path) {
+        for (int t = 1; t <= step * steps; ++t) {
+            if (pulled)
+                fall(pos, velocity, grain);
+            pos = pos + velocity;
+            if (margin >= 0)
+                pos = wrap(pos, margin);
+            if (t % step == 0)
+                path[t / step - 1] = pos;
+        }
+    };
+    // The nearest copy of something, if it can cross the edges
+    const auto apart = [](Point a, Point b, bool wraps) {
+        Point d = a - b;
+        if (wraps) {
+            d.x += d.x > width * scale / 2 ? -width * scale : d.x < -width * scale / 2 ? width * scale : 0;
+            d.y += d.y > height * scale / 2 ? -height * scale : d.y < -height * scale / 2 ? height * scale : 0;
+        }
+        return d;
+    };
+    const auto hidden = [](Point from, Point to) {
+        return passing(from - sunSpot, to - sunSpot) < (sunRadius + 2) * (sunRadius + 2);
+    };
+    const int range = game.arsenal.selected == Weapon::Laser ? laserRange : plasmaRange;
+    const Foe *target = nullptr;
+    const Point *prey = nullptr;
+    int closest = range * range, away = 0x7fffffff;
+    for (const auto &f : game.foes) {
+        if (!f.alive || f.waiting)
+            continue;
+        Body &body = bodies[count++];
+        follow(f.pos, f.velocity, f.grain, isRock(f.type), isRock(f.type) ? 16 : saucerMargin(f.type), body.path);
+        body.reach = radius(f.type) + (isSaucer(f.type) ? 28 : 18);
+        body.weight = 1;
+        body.wraps = true;
+        const int far = squared(f.pos - game.player);
+        if (f.solid() && far < closest && !hidden(game.player, f.pos)) {
+            closest = far;
+            target = &f;
+        }
+        if (far < away) {
+            away = far;
+            prey = body.path;
+        }
+    }
+    for (const auto &piece : game.shrapnel)
+        if (piece.ticksLeft) {
+            Body &body = bodies[count++];
+            follow(piece.pos, piece.velocity, piece.grain, true, -1, body.path);
+            body.reach = berth;
+            body.weight = 4;
+            body.wraps = false;
+        }
+    Point herd[maxCalves][steps];
+    int calves = 0;
+    for (const auto &c : game.calves)
+        if (c.alive)
+            follow(c.pos, c.velocity, c.grain, true, calfRadius, herd[calves++]);
+    Input in;
+    int least = 0x7fffffff;
+    for (int dx = -1; dx <= 1; ++dx)
+        for (int dy = -1; dy <= 1; ++dy) {
+            // Coast unless there is something to gain.
+            int cost = dx || dy ? 30 : 0, gain = 0x7fffffff;
+            Point pos = game.player, velocity = game.drift;
+            Grain grain = game.grain;
+            const Point kick = stepTowards(at(32 * dx, 32 * dy), stride(reachOfJet) / hz);
+            for (int i = 0; i < steps; ++i) {
+                const Point before = pos;
+                for (int t = 1; t <= step; ++t) {
+                    if (i * step + t <= push)
+                        velocity = velocity + kick;
+                    fall(pos, velocity, grain);
+                    pos = wrap(pos + velocity, 0);
+                }
+                const int soon = steps + 3 - i;
+                if (const int d = squared(pos - sunSpot); d < heat * heat)
+                    cost += (heat * heat - d) * soon * 2;
+                for (int n = 0; n < count; ++n) {
+                    const Body &body = bodies[n];
+                    const Point to = apart(body.path[i], pos, body.wraps);
+                    // Bullets are quick, so look at the stretch in between too.
+                    const int d = body.wraps || !i ? squared(to) : passing(apart(body.path[i - 1], before, false), to);
+                    if (d < body.reach * body.reach)
+                        cost += (body.reach * body.reach - d) * soon * body.weight;
+                }
+                for (int n = 0; n < calves; ++n)
+                    gain = std::min(gain, squared(apart(herd[n][i], pos, true)) / 8 + i * 8);
+                if (!calves && prey && i == steps / 2)
+                    gain = std::max(0, squared(prey[i] - pos) - near * near) / 8;
+            }
+            if (calves || prey)
+                cost += gain;
+            if (cost < least) {
+                least = cost;
+                in.dx = dx;
+                in.dy = dy;
+            }
+        }
+    if (target) {
+        int ticks = 0;
+        while (ticks * ticks * 64 < closest)
+            ++ticks;
+        in.aim = target->pos + Point{target->velocity.x * ticks, target->velocity.y * ticks};
+        in.fire = true;
+    }
+    return in;
+}
 inline Input steer(const Game &game, const Tactics &tactics) {
     Input in;
     if (game.phase != Phase::Playing) {
@@ -221,7 +341,7 @@ inline Input steer(const Game &game, const Tactics &tactics) {
         return in;
     }
     if (game.space)
-        return fly(game);
+        return game.sun ? circle(game) : fly(game);
     for (int i = 0; i < maxCalves; ++i) {
         const auto &c = game.calves[(i + tactics.first) % maxCalves];
         if (c.alive) {

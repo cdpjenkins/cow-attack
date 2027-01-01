@@ -367,6 +367,18 @@ static void estimates() {
         CHECK(!flaw(siege));
         const Estimate dodgy = run(siege);
         CHECK(dodgy.wins * 10 > dodgy.games * 9);
+        // It allows for the pull of a sun, and never falls in.
+        Level orbit = siege;
+        orbit.sun = true;
+        orbit.cow = {210, 92};
+        orbit.herd[0] = {135, 49};
+        orbit.herd[1] = {135, 135};
+        orbit.threats[0].pos = {160, 14};
+        orbit.threats[1].pos = {160, 170};
+        orbit.foes = 2;
+        CHECK(!flaw(orbit));
+        const Estimate round = run(orbit);
+        CHECK(round.wins * 100 >= round.games * 98);
     }
     CHECK(describe({4, 3, 1, 3 * 10 * hz}, {4, 2, 0, 0}) ==
           "Wins 75 in 100   Saves all 25 in 100   10 seconds   Was 50 and 0");
