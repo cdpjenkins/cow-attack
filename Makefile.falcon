@@ -2,6 +2,8 @@ CROSS ?= m68k-atari-mintelf-
 BUILD = build-falcon
 # The level to start on. To try out another: make -f Makefile.falcon LEVEL=14
 LEVEL = 1
+# Set to 1 to print how many VBLs each frame takes. Hatari needs --natfeats on.
+VBLS = 0
 # Link with the base runtime. The 020-060 runtime requires an external FPU.
 CXXFLAGS = -std=c++20 -m68030 -msoft-float -O2 -fno-exceptions -fno-rtti -Wall -Wextra -Isrc -I$(BUILD)
 GAME = $(addprefix $(BUILD)/src/game/,level.o game.o cat.o foes.o weapons.o)
@@ -32,9 +34,9 @@ $(BUILD)/%.PRG:
 $(BUILD)/%.o: %.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -c $< -o $@
-$(BUILD)/main%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon $(BUILD)/level.txt
+$(BUILD)/main%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon $(BUILD)/options.txt
 	mkdir -p $(@D)
-	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -DCOW_LEVEL=$(LEVEL) -c $< -o $@
+	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -DCOW_LEVEL=$(LEVEL) -DCOW_VBLS=$(VBLS) -c $< -o $@
 $(BUILD)/profile%.o: src/falcon/main.cpp $(HEADERS) Makefile.falcon
 	mkdir -p $(@D)
 	$(CROSS)g++ $(CXXFLAGS) -DCOW_COLOURS=$* -DCOW_PROFILE -c $< -o $@
@@ -56,9 +58,9 @@ $(BUILD)/levels.inc: tools/levels.py assets/levels/standard.txt
 	mkdir -p $(@D)
 	python3 tools/levels.py assets/levels/standard.txt $@
 
-# Remember the level, to build the program again only when it changes.
-$(BUILD)/level.txt: FORCE
+# Remember the options, to build the program again only when they change.
+$(BUILD)/options.txt: FORCE
 	mkdir -p $(@D)
-	echo '$(LEVEL)' | cmp -s - $@ || echo '$(LEVEL)' > $@
+	echo '$(LEVEL) $(VBLS)' | cmp -s - $@ || echo '$(LEVEL) $(VBLS)' > $@
 
 .PHONY: all FORCE

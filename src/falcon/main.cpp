@@ -12,6 +12,9 @@
 #ifdef COW_PROFILE
 #include "profile.hpp"
 #endif
+#if COW_VBLS
+#include "vbls.hpp"
+#endif
 #include <mint/osbind.h>
 #include <stdio.h>
 #include <string.h>
@@ -68,6 +71,9 @@ long ticks() { return *reinterpret_cast<volatile unsigned long *>(0x4ba); }
 uint32_t now() { return Supexec(ticks); }
 long refreshCount() { return *reinterpret_cast<volatile long *>(0x466); }
 Screen buffers[2];
+#if COW_VBLS
+VblLog vbls;
+#endif
 [[maybe_unused]] void play(uint16_t *memory, int rows) {
     for (int i = 0; i < 2; ++i)
         buffers[i].init(memory + rowWords * (rows * i + (rows - screenHeight) / 2));
@@ -131,6 +137,9 @@ Screen buffers[2];
         // the other page, which is still on show until then.
         Setscreen(-1L, memory + rowWords * rows * page, -1);
         Vsync();
+#if COW_VBLS
+        vbls.add(game, Supexec(refreshCount));
+#endif
         page ^= 1;
     }
     handoff([&] { Setexc(0x46, old); });

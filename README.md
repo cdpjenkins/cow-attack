@@ -132,6 +132,15 @@ hatari --machine ste --memsize 1 --monitor rgb --tos "$HOME/Dropbox/AtariST/TOS/
 
 To try out a later level, build with `LEVEL`, as in `make -f Makefile.ste LEVEL=14`. Each new game after that first one starts on level 1. This works for the Falcon too. A plain `make` goes back to starting on level 1.
 
+To see how many VBLs each frame takes, build with `VBLS=1` and give Hatari `--natfeats on`. The two options work together, as in `make -f Makefile.ste LEVEL=14 VBLS=1`. The game prints a digit for each frame, and a line for every 25, in the terminal that Hatari runs in. At 50 Hz, 2 is ideal:
+
+```
+Level 14, 30 foes: 2222333333233332332332222
+Level 14, 25 foes: 2222222222222222222222222
+```
+
+After each level or lost life, it also prints how many frames took each number of VBLs. At 60 Hz, a mixture of 2s and 3s is normal.
+
 It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06, 1.62 and 2.06, but never on a real STE. It is complete, but an 8 MHz 68000 cannot present all 25 frames per second in the busiest scenes. PROFSTE.PRG gives these times in Hatari, with a 60 Hz screen. A game speed below 100% means slow motion.
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
