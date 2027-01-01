@@ -9,29 +9,6 @@ void Arsenal::cycle() {
     selected = Weapon(next);
 }
 
-void Game::fire() {
-    switch (arsenal.selected) {
-    case Weapon::Plasma:
-        for (auto &s : shots)
-            if (!s.active) {
-                s = {player, direction, true};
-                s.strong = tea;
-                sounds |= Plasma;
-                flashAge = 0;
-                cooldown = hz / 5;
-                break;
-            }
-        break;
-    case Weapon::Laser:
-        beam = {player, player + motion(direction, laserRange * hz), beamTicks, tea > 0};
-        sounds |= LaserPulse;
-        cooldown = 10;
-        break;
-    case Weapon::Count:
-        break;
-    }
-}
-
 namespace {
 // Project foe centres onto the shot segment in sixteenth-pixels.
 // Return the first intersection distance, or -1 for a miss.
@@ -60,18 +37,17 @@ struct Segment {
                within(foe.pos.y - middle.y, half.y + margin);
     }
 
-    int entry(const Foe &foe) {
-        if (!near(foe))
-            return -1;
+    int entry(const Foe &foe) { return near(foe) ? entry(foe.pos, radius(foe.type)) : -1; }
+    int entry(Point target, int size) {
         if (len < 0) // Most shots never need it.
             len = root(times(vx, vx) + times(vy, vy));
         if (!len)
             return -1;
-        Point d = foe.pos - start;
+        Point d = target - start;
         int x = d.x / 16, y = d.y / 16;
         int along = over(times(x, vx) + times(y, vy), len),
                   side = over(times(x, vy) - times(y, vx), len);
-        const int reach = (radius(foe.type) + 1) * 16;
+        const int reach = (size + 1) * 16;
         if (side > reach || side < -reach)
             return -1;
         int half = root(times(reach, reach) - times(side, side));
@@ -81,6 +57,32 @@ struct Segment {
     }
 };
 } // namespace
+
+void Game::fire() {
+    switch (arsenal.selected) {
+    case Weapon::Plasma:
+        for (auto &s : shots)
+            if (!s.active) {
+                s = {player, direction, true};
+                s.strong = tea;
+                sounds |= Plasma;
+                flashAge = 0;
+                cooldown = hz / 5;
+                break;
+            }
+        break;
+    case Weapon::Laser:
+        beam = {player, player + motion(direction, laserRange * hz), beamTicks, tea > 0};
+        if (sun)
+            if (const int reached = Segment(beam.start, beam.end - beam.start).entry(sunSpot, sunRadius); reached >= 0)
+                beam.end = player + stepTowards(direction, reached * 16);
+        sounds |= LaserPulse;
+        cooldown = 10;
+        break;
+    case Weapon::Count:
+        break;
+    }
+}
 
 // The direction matters to cans, and to zombies that stagger back.
 void Game::damage(Foe &f, int amount, Point direction) {
@@ -276,8 +278,10 @@ void Game::moveShrapnel(const Roll &roll) {
     for (auto &piece : shrapnel) {
         if (!piece.ticksLeft || !--piece.ticksLeft)
             continue;
+        if (sun && piece.bullet())
+            fall(piece.pos, piece.velocity, piece.grain);
         Point p = piece.pos = piece.pos + piece.velocity;
-        if (p.x < 0 || p.x >= width * scale || p.y < 0 || p.y >= height * scale) {
+        if ((sun && burns(p)) || p.x < 0 || p.x >= width * scale || p.y < 0 || p.y >= height * scale) {
             piece.ticksLeft = 0;
             continue;
         }
@@ -328,6 +332,8 @@ void Game::resolveShots(const Roll &roll) {
     for (auto &s : shots) {
         if (!s.active)
             continue;
+        if (sun)
+            fall(s.pos, s.velocity, s.grain);
         Segment path(s.pos, s.velocity);
         Foe *hit = nullptr;
         int first = 0x7fffffff;
@@ -345,7 +351,7 @@ void Game::resolveShots(const Roll &roll) {
             s.active = false;
         }
         s.pos = s.pos + s.velocity;
-        if (--s.ticksLeft == 0 || s.pos.x < 0 || s.pos.x >= width * scale ||
+        if (--s.ticksLeft == 0 || (sun && burns(s.pos)) || s.pos.x < 0 || s.pos.x >= width * scale ||
             s.pos.y < 0 || s.pos.y >= height * scale)
             s.active = false;
     }

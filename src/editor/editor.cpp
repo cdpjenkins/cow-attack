@@ -520,6 +520,7 @@ void Editor::launch() {
     start();
     Level &l = edited();
     l.space = !l.space;
+    l.sun = false;
     const Level fresh = blankPage().level;
     for (int i = 0; i < tileCount; ++i) {
         const int pick = int(next(luck) >> 8) % 16;

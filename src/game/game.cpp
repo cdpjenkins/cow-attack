@@ -24,7 +24,9 @@ void Game::begin(const Level &l) {
     direction = {8 * scale, 0};
     facing = {0, 1};
     space = l.space;
-    drift = {};
+    sun = l.sun;
+    drift = sun ? orbit(player) : Point{};
+    grain = {};
     incoming = firstSaucerTicks;
     walking = false;
     poseAge = fieldAge = 0;
@@ -53,13 +55,17 @@ void Game::begin(const Level &l) {
     if (l.laser && !arsenal.owned[int(Weapon::Laser)])
         pickup = {l.laser, Weapon::Laser};
     for (int i = 0; i < maxCalves; ++i)
-        calves[i] = {l.herd[i], {}, 0, i < l.calves};
+        calves[i] = {l.herd[i], sun ? orbit(l.herd[i]) : Point{}, 0, i < l.calves};
     for (int i = 0; i < maxFoes; ++i) {
         const auto &s = l.threats[i];
         foes[i] = {s.pos, motion(at(32 * s.dx, 32 * s.dy), rollSpeed), s.type,
                    i < l.foes};
         if (isRock(s.type))
             foes[i].gait = 23 * i; // Each at a different angle
+        if (sun && isRock(s.type)) {
+            foes[i].velocity = orbit(s.pos);
+            foes[i].wanderTicks = 1; // It has its speed already.
+        }
         foes[i].waiting = foes[i].alive && isSaucer(s.type);
     }
     for (auto &f : foes)
@@ -79,10 +85,12 @@ void Game::resize(Cues cues) {
 // Calves are as helpless in space as asteroids are, but slower.
 void Game::tumble(Calf &calf) {
     constexpr int slowest = 8, range = 9;
-    while (!calf.velocity.x && !calf.velocity.y) {
+    while (!sun && !calf.velocity.x && !calf.velocity.y) {
         const Point way = anyWay(random);
         calf.velocity = motion(way, slowest + remainder(next(random), range));
     }
+    if (sun)
+        fall(calf.pos, calf.velocity, calf.grain);
     calf.pos = wrap(calf.pos + calf.velocity, calfRadius);
 }
 // While Mr Cow crosses an edge, he can be touched on both sides of the screen. Move
@@ -98,6 +106,8 @@ Point Game::around(Point p) const {
 void Game::coast(Point push) {
     if (push.x || push.y)
         drift = drift + stepTowards(at(32 * push.x, 32 * push.y), stride(thrust) / hz);
+    if (sun)
+        fall(player, drift, grain);
     if (!touches(drift, {}, 0) && square(drift) > times(stride(topSpeed) / 16, stride(topSpeed) / 16))
         drift = motion(drift, topSpeed);
     player = wrap(player + drift, 0);
@@ -153,7 +163,7 @@ void Game::split(const Foe &foe) {
 // Two or three pieces fly apart, in directions as different as possible.
 void Game::crumble(const Foe &rock) {
     const FoeType type = FoeType(int(rock.type) + 1);
-    const Point centre = rock.pos;
+    const Point centre = rock.pos, speed = rock.velocity;
     const int pieces = 2 + (next(random) >> 4 & 1);
     Point way{};
     while (square(way) < 16 * 16 * 256)
@@ -165,6 +175,12 @@ void Game::crumble(const Foe &rock) {
         piece->velocity = way;
         piece->rising = partTicks;
         piece->gait = next(random);
+        if (sun) {
+            // They carry on round it, more or less. At the usual speeds most would fall in.
+            const int kick = type == FoeType::Boulder ? 12 : 20;
+            piece->velocity = speed + motion(way, kick);
+            piece->wanderTicks = 1;
+        }
         // Turn half way round, or a third.
         way = pieces == 2 ? Point{-way.x, -way.y}
                           : Point{(-4 * way.x - 7 * way.y) / 8, (7 * way.x - 4 * way.y) / 8};
@@ -198,6 +214,15 @@ void Game::raiseWave() {
         ++crowd;
         sounds |= Groan;
     }
+}
+// Asteroids that fall into the sun are worth nothing.
+void Game::burnUp(const Roll &roll) {
+    for (Foe *f : roll)
+        if (f->alive && isRock(f->type) && burns(f->pos)) {
+            f->alive = false;
+            blasts[slotOf(*f)] = {f->pos, 0};
+            sounds |= Fizz;
+        }
 }
 // Let in the saucers one at a time, in the order that the level lists them. There is no need
 // to wait once nothing else is left to shoot.
@@ -388,6 +413,8 @@ void Game::tick(Input in) {
             ++i;
         }
     }
+    if (sun)
+        burnUp(roll);
     resolveShots(roll);
     if (roll.has(FoeType::Can))
         moveCans(roll);
@@ -396,7 +423,7 @@ void Game::tick(Input in) {
     moveShrapnel(roll);
     if (roll.has(FoeType::Snake))
         feedSnakes(roll);
-    bool struck = false, flying = false;
+    bool struck = sun && burns(player, girth()), flying = false;
     Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);
     for (Foe *f : roll)

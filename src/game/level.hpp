@@ -26,6 +26,7 @@ struct Level {
     uint8_t cheese[maxCheeses]{};  // Which tiles
     Field field{};
     bool space = false; // No hedges, and nothing to stop anyone from drifting
+    bool sun = false;   // In the middle, with everything that drifts in orbit round it
     int line = 0; // Where it starts in its file
 };
 constexpr int maxLevels = 32, mostBuried = 60;

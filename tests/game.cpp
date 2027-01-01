@@ -1605,6 +1605,154 @@ static void checkSaucers() {
         CHECK(!f.alive && g.score == (small ? 400 : 200));
     }
 }
+// Mr Cow, two calves and two asteroids in orbit, with any saucers
+static Game orbiting(const char *extra = "", uint32_t seed = 1) {
+    char text[700] = "cow-attack-levels 1\nlevel Sun\nspace\nsun\nmap\n";
+    for (int row = 0; row < tileRows; ++row)
+        strcat(text, "--------------------\n");
+    strcat(text, "cow 210 92\ncalf 135 49\ncalf 135 135\nasteroid 160 14\nasteroid 160 170\n");
+    strcat(text, extra);
+    strcat(text, "end\n");
+    static LevelSet set;
+    CHECK(!read(text, long(strlen(text)), set) && !flaw(set.levels[0]));
+    Game g(seed);
+    g.begin(set.levels[0]);
+    g.tick({.enter = true});
+    return g;
+}
+static void checkSun() {
+    const auto away = [](Point p) { return root(square(p - sunSpot)) / 16; };
+    {
+        // Left alone, everything stays in its orbit and nobody touches anybody.
+        Game g = orbiting();
+        for (int i = 0; i < 120 * hz; ++i) {
+            g.tick({});
+            CHECK(away(g.player) >= 47 && away(g.player) <= 52);
+            for (int n = 0; n < 2; ++n) {
+                CHECK(away(g.calves[n].pos) >= 47 && away(g.calves[n].pos) <= 52);
+                CHECK(away(g.foes[n].pos) >= 75 && away(g.foes[n].pos) <= 80);
+            }
+        }
+        CHECK(g.lives == 3 && g.exposed() == 2 && g.enemies() == 2);
+    }
+    {
+        // Falling in costs a life, but near the edge of the danger his jet can still save him.
+        for (const int from : {24, 36}) {
+            Game g = orbiting();
+            g.player = sunSpot + at(from, 0);
+            g.drift = {};
+            for (int i = 0; i < 20 && g.lives == 3; ++i)
+                g.tick({.dx = 1});
+            CHECK(g.lives == (from == 24 ? 2 : 3));
+        }
+    }
+    {
+        // An asteroid burns up for nothing.
+        Game g = orbiting();
+        g.foes[0].pos = sunSpot + at(20, 0);
+        g.foes[0].velocity = {};
+        for (int i = 0; i < 20; ++i)
+            g.tick({});
+        CHECK(!g.foes[0].alive && g.enemies() == 1 && !g.score && g.blasts[0].age < 20);
+    }
+    {
+        // Its pieces carry on round the sun. Most of them stay out of it for a while.
+        int pieces = 0, burnt = 0;
+        for (uint32_t seed = 1; seed <= 60; ++seed) {
+            Game g = orbiting("", seed);
+            g.foes[1].alive = false;
+            g.shots[0] = {g.foes[0].pos, at(1, 0), true};
+            g.tick({});
+            const int made = g.enemies();
+            CHECK(made == 2 || made == 3);
+            for (int i = 0; i < 5 * hz; ++i) {
+                g.safe = 9;
+                g.tick({});
+            }
+            pieces += made;
+            burnt += made - g.enemies();
+        }
+        CHECK(burnt * 10 < pieces);
+    }
+    for (const bool laser : {false, true}) {
+        // No shot gets past it, but one that misses it does.
+        Game g = orbiting();
+        for (auto &f : g.foes)
+            f.rising = 1000;
+        for (const int height : {0, 30}) {
+            g.player = sunSpot + at(40, height);
+            g.drift = {};
+            g.foes[0].pos = sunSpot + at(-30, height);
+            g.foes[0].velocity = {};
+            g.foes[0].rising = 0;
+            g.foes[0].alive = true;
+            g.arsenal.owned[1] = true;
+            g.arsenal.selected = laser ? Weapon::Laser : Weapon::Plasma;
+            g.cooldown = 0;
+            g.safe = 100;
+            g.tick({.aim = g.player - at(100, 0), .fire = true});
+            for (int i = 0; i < 9; ++i) {
+                g.player = sunSpot + at(40, height);
+                g.drift = {};
+                g.foes[0].pos = sunSpot + at(-30, height);
+                g.foes[0].velocity = {};
+                g.tick({.aim = g.player - at(100, 0)});
+            }
+            CHECK(g.foes[0].alive == !height);
+        }
+    }
+    {
+        // Bullets bend towards it, slow ones the most, and it stops them.
+        const auto bend = [](int speed, int height) {
+            Game g = orbiting();
+            g.safe = 1000;
+            g.shrapnel[0] = {at(4, 92 - height), motion(at(32, 0), speed), 150, false, 9};
+            int lowest = 0;
+            for (int i = 0; i < 150 && g.shrapnel[0].ticksLeft; ++i) {
+                g.safe = 1000;
+                g.tick({});
+                lowest = g.shrapnel[0].pos.y / scale;
+                if (g.shrapnel[0].pos.x > 300 * scale)
+                    break;
+            }
+            return lowest - (92 - height);
+        };
+        CHECK(bend(70, 60) > bend(110, 60) && bend(110, 60) > bend(200, 60) && bend(200, 60) > 3);
+        Game g = orbiting();
+        g.shrapnel[0] = {at(100, 92), at(4, 0), 150, false, 9};
+        for (int i = 0; i < 15; ++i)
+            g.tick({});
+        CHECK(!g.shrapnel[0].ticksLeft);
+    }
+    // Saucers fly round it, whatever height they come in at.
+    for (const bool small : {false, true})
+        for (int height = 20; height <= 164; height += 12) {
+            char line[40];
+            std::snprintf(line, sizeof line, "%s 20 %d\n", small ? "smallsaucer" : "saucer", height);
+            Game g = orbiting(line, height);
+            const Foe &f = g.foes[2];
+            int crossings = 0;
+            for (int i = 0; i < 60 * hz; ++i) {
+                g.safe = 9;
+                const int before = f.pos.x;
+                g.tick({});
+                crossings += f.pos.x < before - 200 * scale || f.pos.x > before + 200 * scale;
+                CHECK(f.waiting || away(f.pos) >= sunRadius + radius(f.type));
+            }
+            CHECK(crossings >= (small ? 1 : 3)); // A small one goes wherever it likes.
+        }
+    {
+        Level level = levels().levels[0];
+        level.sun = true;
+        CHECK(!strcmp(flaw(level), "Only a level in space can have a sun"));
+        level = levels().levels[levelNamed("The Milky Way")];
+        level.sun = true;
+        CHECK(!strcmp(flaw(level), "Something starts too close to the sun"));
+        level.cow = {210, 92};
+        level.herd[0] = level.herd[1] = level.herd[2] = {135, 49};
+        CHECK(!strcmp(flaw(level), "Something starts too far from the sun to go round it"));
+    }
+}
 static void checkSpace() {
     const auto speed = [](const Game &g) { return root(square(g.drift)) * 16 * hz / scale; };
     {
@@ -1864,6 +2012,7 @@ int main() {
     checkPhrases();
     checkSpace();
     checkSaucers();
+    checkSun();
     checkSpaceDrawing<16>();
     checkSpaceDrawing<256>();
     checkSpaceDrawing<65536>();

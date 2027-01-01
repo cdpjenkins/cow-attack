@@ -45,11 +45,20 @@ struct Input {
     bool fire = false, enter = false, cycle = false;
 };
 enum class Phase { Ready, Playing, Clear, Victory, Over };
+// What the sun's pull has added to a speed but is still too small to count, in parts of a
+// unit. Without it, orbits would wander.
+struct Grain {
+    int16_t x = 0, y = 0;
+};
 struct Calf {
     Point pos, velocity;
     int turns;
     bool alive;
+    Grain grain{};
 };
+// The sun is always in the middle of the screen.
+constexpr Point sunSpot = at(width / 2, height / 2);
+constexpr int sunRadius = 14;
 enum class FoeType { Stampeder, Rustler, Dog, Snake, Sheep, Mandelbrot, Can, Zombie, ZombieCalf,
                      Rat, BigRat, GiantRat, AI, Grenade, Asteroid, Boulder, Pebble,
                      Grinner, Saucer, SmallSaucer, Triangle, Fragment, Shard };
@@ -133,6 +142,7 @@ struct Foe {
     // Ticks until a zombie is out of the ground or a piece has flown clear of its
     // triangle. Nothing can touch it, or be touched by it, until then.
     int rising = 0;
+    Grain grain{};
     bool solid() const { return alive && !rising && !waiting; }
     bool flashing() const { return isSaucer(type) && trigger && trigger <= lightTicks; }
     bool airborne() const { return type == FoeType::Grenade && wanderTicks > fuseTicks; }
@@ -190,6 +200,7 @@ struct Shot {
     int ticksLeft = plasmaRange * hz / plasmaSpeed;
     bool strong = false; // Fired under the influence of tea
     bool feline = false; // Fired by Mr Cat
+    Grain grain{};
 };
 constexpr int maxShrapnel = 32, shrapnelPieces = 8;
 constexpr int shrapnelSpeed = 120, shrapnelRange = 48;
@@ -198,6 +209,7 @@ struct Shrapnel {
     int ticksLeft = 0; // In flight while positive
     bool slop = false; // From a grenade
     int8_t gunner = -1; // The slot of the saucer that fired it, if it is a bullet
+    Grain grain{};
     bool bullet() const { return gunner >= 0; }
 };
 // Zombies climb out of the ground in waves. No more than a crowd are about at
@@ -268,6 +280,8 @@ struct Game {
     Point facing{0, 1};
     bool space = false; // The keys push Mr Cow about instead of walking him
     Point drift{};      // His speed there
+    Grain grain{};
+    bool sun = false;   // It pulls on everything that drifts
     int incoming = 0;   // Ticks until the next saucer comes in
     bool walking = false;
     uint32_t poseAge = 0, fieldAge = 0;
@@ -325,6 +339,7 @@ struct Game {
     void raise(Point pos, FoeType type);
     void raiseWave();
     void admit();
+    void burnUp(const Roll &roll);
     void burnFuses(const Roll &roll);
     void explode(Point centre, bool slop);
     void moveShrapnel(const Roll &roll);
