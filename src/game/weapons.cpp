@@ -111,6 +111,7 @@ void Game::damage(Foe &f, int amount, Point direction) {
     }
     destroy(f, f.type == FoeType::Zombie || f.type == FoeType::ZombieCalf ? Squelch
                : f.type == FoeType::Grenade                                 ? Splat
+               : f.type == FoeType::Grinner                                 ? Pop
                : f.type == FoeType::AI                                      ? Bang | Shrink
                : f.type == FoeType::Shard                                   ? Chime
                : f.type == FoeType::Asteroid                                ? Bang

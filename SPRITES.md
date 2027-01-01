@@ -13,7 +13,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | South Devon calf | 8 × 8 | Easy to distinguish from enemies and projectiles |
 | Stampeder and Rustler | 8 × 8 | Preserve the red wedge and purple claw silhouettes |
 | Dog | 12 × 12 | White blaze and muzzle, brown ears, dark collar and wagging tail. Four running frames per heading. Fleeing advances the animation twice as fast. |
-| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Fourteen kinds of scenery, kept dull so that sprites stand out. Five kinds of sky for levels in space, two of them for the Milky Way. |
+| Background tiles | 16 × 16 | Plain grass and five arrangements of tufts, low in contrast so that nothing gets lost against them. A wedge of cheese, whole, with one bite gone, with two gone and as crumbs. Two pictures of a hedge. Seventeen kinds of scenery, three of them for a dance floor, kept dull so that sprites stand out. Five kinds of sky for levels in space, two of them for the Milky Way. |
 | Grass | 12 × 12 | Two swaying frames with yellow tips. Mr Cow dips toward the tuft under a progress bar, then a floating +1 LIFE confirms the reward. |
 | Snake | 16 × 16 | Green scales and a forked tongue. Four slither frames, three coil frames, three strike frames and two recovery frames, plus two feeding frames. Flash corners around the locked target position during the warning. |
 | Exploding sheep | 14 × 14 | White fleece, dark face and legs, and a burning fuse on its back. Four trotting frames and a red hit flash per heading. |
@@ -23,6 +23,7 @@ Mr Cow is a friendly South Devon cow. Use the supplied photograph for coat colou
 | Can of fizzy pop | 16 × 16 | Red with a cream stripe that turns as it rolls. Four rolling, two rattling and two flying frames per heading. Foam sprays from the top, which points backwards. A 24 × 24 splash leaves a crushed can. |
 | Sierpinski triangles | 32 × 32, 16 × 16 and 8 × 8 | Blue glass, computed from Pascal's triangle. Every size repeats the same 8 × 8 shard, so a triangle matches the pieces that replace it exactly. Four frames move a glint and a fifth is the hit flash. A six-frame shatter. |
 | Mandelbrot monster | 32 × 32 | Computed from the real set. Six frames cycle the colour bands outwards and a seventh is the hit flash. It never turns. |
+| Grinner | 8 × 9 | A yellow smiley face with a dark outline. Four frames rock it from side to side and lift it a pixel each time it is upright. It pops in four frames of 16 × 16, a ring that swells and breaks up. |
 | The AI | 32 × 32 | A boxy grey robot with red eyes, jagged teeth and "AI" on its chest. It faces the player instead of being seen from above, as it never turns and would lose its face. Four patrolling frames, three that count up dots as it thinks, one throwing and a hit flash. An 8 × 8 wisp of smoke rises from its head when its health is low. |
 | Slop grenade | 8 × 8 | Brown with a bright green edge. It flashes red, faster as the fuse burns down. |
 | Slop | 6 × 6 | Brown with a bright yellow and green edge, and larger than shrapnel so that it stands out. A six-frame 32 × 32 burst has the shape of the big explosion. |

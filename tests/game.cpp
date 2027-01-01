@@ -1052,7 +1052,8 @@ static void checkGrinners() {
     g = start();
     g.shots[0] = {g.foes[0].pos, at(1, 0), true};
     g.tick({});
-    CHECK(!g.foes[0].alive && g.score == 10 && !g.shots[0].active);
+    CHECK(!g.foes[0].alive && g.score == 10 && !g.shots[0].active && (g.sounds & Pop) &&
+          !(g.sounds & Explosion));
     // It runs over calves without hurting them, and Mr Cow can still save them.
     g = start();
     for (int i = 0; i < 10; ++i) {

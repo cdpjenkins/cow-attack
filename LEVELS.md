@@ -109,6 +109,7 @@ The map has 12 rows of 20 characters, one for each tile of 16 × 16 pixels. Only
 | `s` `m` `r` | Straw, dried mud, wheel ruts |
 | `g` `x` `l` | Dead grass, grave slab, fallen leaves |
 | `t` `o` `u` | Triangle, spiral, large triangle |
+| `1` `2` `3` | Dance floor: blue, purple and teal panels |
 | `-` `+` `*` | Empty space, stars, bright stars |
 | `~` `=` | The Milky Way, faint and bright |
 

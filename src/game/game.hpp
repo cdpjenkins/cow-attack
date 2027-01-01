@@ -25,6 +25,7 @@ enum class Tile : uint8_t {
     Straw, Mud, Ruts,
     DeadGrass, Slab, Leaves,
     Triangles, Spiral, Dust,
+    BluePanel, PurplePanel, TealPanel, // A dance floor
     Void, Stars, BrightStars, MilkyWay, BrightMilkyWay,
     Count
 };

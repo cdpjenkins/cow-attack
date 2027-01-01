@@ -9,7 +9,7 @@ const char standard[] =
 #include "levels.inc"
     ;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
-constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou-+*~=";
+constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou123-+*~=";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
 // The tile for each character, or Count if there is none. Searching the letters for every
 // tile took an STE a third of the time it needs to read a file.

@@ -337,9 +337,14 @@
     "clips": {"hit": [0, 2, 2, false]}
   },
   "grinner.png": {
-    "size": [8, 8],
-    "origin": [4, 4],
-    "clips": {"grinner": [0, 1, 1, true]}
+    "size": [8, 9],
+    "origin": [4, 5],
+    "clips": {"grinner": [0, 4, 3, true]}
+  },
+  "pop.png": {
+    "size": [16, 16],
+    "origin": [8, 8],
+    "clips": {"pop": [0, 4, 2, false]}
   },
   "mark.png": {
     "size": [5, 9],

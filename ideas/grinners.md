@@ -2,7 +2,7 @@
 
 A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
 
-Stage 1 is built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+Stages 1 and 2 are built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -47,7 +47,7 @@ These are for the real foe, in stage 1. Each tick lasts 40 ms, so 30 at once is 
 - **Swarming:** each heads for whichever of Mr Cow and Mr Cat is nearer. They take turns to choose a new direction, each once every four ticks, and run at slightly different speeds. As with zombies, each checks one neighbour a tick and moves apart if they overlap, so that they make a crowd and not a single blob.
 - **Popping:** one shot, or anything else that kills a foe. It is worth 10 points.
 - **Laser:** it pierces, so it can pop a whole row.
-- **Look:** 8 × 8, yellow with a dark outline, two eyes and a smile, bobbing as it runs. Yellow is also the colour of cheese and buttercups, so the level has neither.
+- **Look:** 8 × 8, yellow with a dark outline, two eyes and a smile, rocking from side to side as it runs. They all rock together, at 125 beats a minute. Yellow is also the colour of cheese and buttercups, so the level has neither.
 - **Sound:** a small pop.
 - **Level file:** `grinner 24 26`, like any other foe. At most two other foes fit beside 30 of them, as the game has room for 32.
 
@@ -58,11 +58,11 @@ These are for the real foe, in stage 1. Each tick lasts 40 ms, so 30 at once is 
 - The new foe, with tests.
 - A trial level in `tests/`, drawn with a simple yellow face, for you to play before anything else is settled.
 
-### Stage 2: artwork and sound
+### Stage 2: artwork and sound (built)
 
 - The face, its bobbing and how it pops, in full colour and 16 colours.
 - The pop.
-- A dance floor: two or three dull coloured tiles that keep the faces easy to see.
+- A dance floor: dull blue, purple and teal panels that keep the faces easy to see. They join the editor's palette in stage 4.
 
 ### Stage 3: make it fast on an STE
 

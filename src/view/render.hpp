@@ -393,7 +393,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
         drawBeam(g.beam);
     constexpr unsigned longestBurst =
         most(most(art::can_burst.duration(), art::splat.duration()),
-             most(most(art::shatter.duration(), art::slop_burst.duration()), most(art::boom.duration(), art::explosion.duration())));
+             most(most(art::shatter.duration(), art::slop_burst.duration()), most(most(art::pop.duration(), art::boom.duration()), art::explosion.duration())));
     const InUse bursts(g.blasts, [](const VisualEvent &b) { return b.age < longestBurst; });
     for (const auto *burst : bursts) {
         const FoeType type = g.foes[burst - g.blasts].type;
@@ -402,6 +402,7 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
                                ? art::splat
                            : sierpinski(type)     ? art::shatter
                            : type == FoeType::Grenade ? art::slop_burst
+                           : type == FoeType::Grinner ? art::pop
                            : type == FoeType::Asteroid || (fullHealth(type) > 1 && !isRat(type)) ? art::boom
                                                                   : art::explosion;
         if (auto frame = clip.sample(0, burst->age))

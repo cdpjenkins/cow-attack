@@ -15,7 +15,7 @@ constexpr const char *tileTitles[] = {
     "Grass",       "Tufts 1",   "Tufts 2",    "Tufts 3", "Tufts 4",       "Tufts 5", "Cheese",
     "",            "",          "",           "Hedge",   "Thick hedge",   "Daisies", "Buttercups",
     "Clover",      "Blanket",   "Crumbs",     "Straw",   "Mud",           "Ruts",    "Dead grass",
-    "Grave",       "Leaves",    "Triangles",  "Spiral",  "Large triangle", "Space",
+    "Grave",       "Leaves",    "Triangles",  "Spiral",  "Large triangle", "Dance floor 1", "Dance floor 2", "Dance floor 3", "Space",
     "Stars", "Bright stars", "Milky Way 1", "Milky Way 2"};
 static_assert(std::size(tileTitles) == size_t(Tile::Count));
 constexpr const char *foeTitles[] = {
