@@ -86,6 +86,9 @@ int main(int argc, char **argv) {
             }
         }
     }
+#ifdef __EMSCRIPTEN__ // Nobody would see the message on a web page, so choose the nearest level.
+    startLevel = SDL_clamp(startLevel, 1, Game::levelCount());
+#endif
     if (startLevel < 1 || (!edit && startLevel > Game::levelCount())) {
         std::fprintf(stderr, "--level requires a number from 1 to %d\n", Game::levelCount());
         return 2;

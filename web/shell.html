@@ -19,8 +19,11 @@ body { display: grid; place-items: center; }
 const statusLine = document.getElementById('status');
 const canvas = document.getElementById('canvas');
 canvas.addEventListener('contextmenu', event => event.preventDefault());
+// Start on another level with ?level=14 at the end of the address.
+const level = new URLSearchParams(location.search).get('level');
 var Module = {
   canvas,
+  arguments: /^\d+$/.test(level) ? ['--level', level] : [],
   onRuntimeInitialized() { statusLine.textContent = ''; },
   onAbort() { statusLine.textContent = 'Cow Attack could not start or has crashed. Try reloading the page.'; }
 };

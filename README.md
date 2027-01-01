@@ -1,5 +1,7 @@
 # Cow Attack
 
+**[Play in your browser](https://cdpjenkins.github.io/cow-attack/)** with a keyboard and mouse, or [download it](https://github.com/cdpjenkins/cow-attack/releases) for the Mac, Atari Falcon030 or Atari STE.
+
 Rescue the wandering calves and shoot every enemy. A hedge surrounds each field. Nobody can get through it, but shots fly over. A dead calf costs you the perfect rescue bonus, but you can still finish the level. Getting hit costs one of three lives and resets the current field and its points.
 
 Press **Enter** to start, advance or replay. Move with **WASD** or the **arrow keys**, aim with the **mouse**, and hold the **left button** to fire. **Escape** quits. Plasma shots travel up to **112 pixels**, about a third of the field width. On Split Herd, head towards the lower calves first to get within range of the purple claws.
@@ -94,7 +96,7 @@ cmake --build build-web
 emrun build-web/index.html
 ```
 
-Each push to main [builds the web version](.github/workflows/pages.yml) and publishes it at <https://cdpjenkins.github.io/cow-attack/>. This needs Settings → Pages → Source set to GitHub Actions.
+Each push to main [builds the web version](.github/workflows/pages.yml) and publishes it at <https://cdpjenkins.github.io/cow-attack/>. This needs Settings → Pages → Source set to GitHub Actions. To start on a later level, add it to the address, as in <https://cdpjenkins.github.io/cow-attack/?level=14>.
 
 To publish the game elsewhere, upload `index.html`, `index.js` and `index.wasm` from build-web to any static web host. Opening index.html directly from disk does not work. The game needs a keyboard and mouse, and Escape does nothing in the browser. The level editor is only in the desktop version.
 
