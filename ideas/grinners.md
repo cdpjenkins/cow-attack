@@ -1,0 +1,83 @@
+# Grinners
+
+A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
+
+Nothing is built yet. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+
+## Decisions
+
+1. Grinners run straight at Mr Cow. They do not dance in formation.
+2. Touching one kills Mr Cow.
+3. There are 30 in the level, all there from the start. No more arrive. That may change after playing it.
+4. Calves are safe from them. In the trial, a swarm that killed calves left almost nobody able to save them all. This way, calves give the player a reason to run through the swarm.
+5. They are called grinners. I believe "Smiley" and its logo are trademarks in many countries, so the face is our own drawing too.
+6. They get a new level of their own: level 14, **Second Summer of Love**, between Three Is a Herd and Not Slop. That makes 17 levels.
+
+## What a trial showed
+
+I made a rough stand-in from an existing 8 × 8 foe in a copy of the game. The scripted player played each version 300 times with the plasma gun. Here grinners still killed calves.
+
+| Speed in pixels a second | Wins, 30 in all | Wins, 60 in all | Wins, 90 in all |
+| --- | ---: | ---: | ---: |
+| 15 to 27 | 100% | 100% | 100% |
+| 25 to 37 | 100% | 85% | 79% |
+| 35 to 47 | 99% | 60% | 50% |
+| 45 to 57 | 94% | 12% | 1% |
+
+- **Speed matters most.** Mr Cow walks at 80, so he can always outrun them, but not for ever. Start with 25 to 37.
+- **It is quick.** Winning against 30 took 8 seconds on average.
+- **Calves:** even at the slowest speed with 30 grinners, every calf was saved in only 26% of games. At 25 to 37 it was 7%.
+
+The scripted player is not a person, so these only say where to start.
+
+### Speed on an STE
+
+| Scene | Rules | Sound | Drawing | Total |
+| --- | ---: | ---: | ---: | ---: |
+| 30 at once | 17.1 ms | 0.6 ms | 30.6 ms | 48.3 ms |
+| 20 at once | 13.1 ms | 0.6 ms | 23.9 ms | 37.6 ms |
+| Fast Food, for comparison | 15.9 ms | 0.7 ms | 16.3 ms | 32.8 ms |
+
+Each tick lasts 40 ms, so 30 at once is about 8 ms too slow to show every frame. The game would still run at full speed, but less smoothly until about ten have popped. The Falcon should manage easily, but has not been measured.
+
+## How they work
+
+- **Swarming:** each heads for whichever of Mr Cow and Mr Cat is nearer. They take turns to choose a new direction, each once every four ticks, and run at slightly different speeds. As with zombies, each checks one neighbour a tick and moves apart if they overlap, so that they make a crowd and not a single blob.
+- **Popping:** one shot, or anything else that kills a foe. It is worth 10 points.
+- **Laser:** it pierces, so it can pop a whole row.
+- **Look:** 8 × 8, yellow with a dark outline, two eyes and a smile, bobbing as it runs. Yellow is also the colour of cheese and buttercups, so the level has neither.
+- **Sound:** a small pop.
+- **Level file:** `grinner 24 26`, like any other foe. At most two other foes fit beside 30 of them, as the game has room for 32.
+
+## Plan
+
+### Stage 1: the rules, and a level to try
+
+- The new foe, with tests.
+- A trial level in `tests/`, drawn with a simple yellow face, for you to play before anything else is settled.
+
+### Stage 2: artwork and sound
+
+- The face, its bobbing and how it pops, in full colour and 16 colours.
+- The pop.
+- A dance floor: two or three dull coloured tiles that keep the faces easy to see.
+
+### Stage 3: make it fast on an STE
+
+Measure after each step and keep only what helps.
+
+- **Rules:** find out where the 17 ms goes, and do less for foes as simple as these.
+- **Pre-shifted sprites:** this is the level to try them on. An 8 × 8 picture stored at all 16 shifts takes about 2 KB. Last time this saved 15 to 20% on each small sprite, so perhaps 2 or 3 ms here.
+- If it is still too slow, have fewer at once on the STE only as a last resort. Every machine plays the same game at present, and the tests rely on that.
+
+### Stage 4: the level
+
+- Second Summer of Love, balanced with the scripted player and then by playing it.
+- The level editor and its estimate, the recorded game, test pictures, a profiler scene, the documents and the full checks.
+
+## Ideas for later
+
+- More arrive as others pop. The trial suggests that 60 in all would still be fair.
+- They dance: everyone steps on the beat, or they come as a conga line.
+- An acid bass line that speeds up as the swarm grows.
+- A giant grinner that bursts into small ones.
