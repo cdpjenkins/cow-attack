@@ -85,9 +85,7 @@ void Game::tumble(Calf &calf) {
 }
 // While Mr Cow crosses an edge, he can be touched on both sides of the screen. Move
 // something that he might touch to whichever side of him is closer.
-Point Game::nearest(Point p) const {
-    if (!space)
-        return p;
+Point Game::around(Point p) const {
     constexpr int across = width * scale, down = height * scale;
     const Point d = p - player;
     p.x += d.x > across / 2 ? -across : d.x < -across / 2 ? across : 0;
@@ -355,13 +353,22 @@ void Game::tick(Input in) {
     if (buried && remainder(fieldAge, waveTicks) == 1)
         raiseWave();
     const Roll roll(foes);
-    for (Foe *f : roll)
-        moveFoe(*f, *this);
+    for (int i = 0; i < roll.count;) {
+        if (roll.list[i]->type == FoeType::Grinner) {
+            i = moveGrinners(roll, i, *this);
+        } else {
+            moveFoe(*roll.list[i], *this, roll.slots[i]);
+            ++i;
+        }
+    }
     resolveShots(roll);
-    moveCans(roll);
-    burnFuses(roll);
+    if (roll.has(FoeType::Can))
+        moveCans(roll);
+    if (roll.has(FoeType::Grenade))
+        burnFuses(roll);
     moveShrapnel(roll);
-    feedSnakes(roll);
+    if (roll.has(FoeType::Snake))
+        feedSnakes(roll);
     bool struck = false, flying = false;
     Foe *burst = nullptr;
     const Box reach(player, bigBody + widest);
@@ -410,6 +417,10 @@ void Game::tick(Input in) {
         for (const Foe *f : roll)
             if (f->alive && f->type == FoeType::Stampeder && touches(player, f->pos, 64))
                 sounds |= Hooves;
+    Foe *threats[maxFoes], **end = threats;
+    for (Foe *f : roll)
+        if (f->solid() && !sparesCalves(f->type))
+            *end++ = f;
     for (int i = 0; i < maxCalves; ++i) {
         Calf &c = calves[i];
         if (!c.alive)
@@ -417,9 +428,9 @@ void Game::tick(Input in) {
         bool rescue = touches(player, nearest(c.pos), girth() + calfRadius);
         bool trampled = false, bitten = false;
         const Box box(c.pos, widest + calfRadius);
-        for (Foe *foe : roll) {
-            Foe &f = *foe;
-            if (!box.contains(f.pos) || !f.solid() || sparesCalves(f.type) ||
+        for (Foe **foe = threats; foe != end; ++foe) {
+            Foe &f = **foe;
+            if (!box.contains(f.pos) ||
                 !touches(f.pos, c.pos, radius(f.type) + calfRadius))
                 continue;
             if (!rescue && !trampled && f.type == FoeType::Dog)
@@ -456,13 +467,15 @@ void Game::tick(Input in) {
         effects[i] = {c.pos, calfEffectTicks, rescue};
         c.alive = false;
     }
+    if (grazing || exposed() || enemies())
+        return;
     // The last sheep can still take Mr Cow with it, and so can any grenades left behind.
     bool falling = false;
     for (const auto &f : foes)
         falling |= f.alive && f.type == FoeType::Grenade;
     for (const auto &piece : shrapnel)
         falling |= piece.ticksLeft > 0;
-    if (!grazing && !falling && !exposed() && !enemies()) {
+    if (!falling) {
         if (!lost) {
             score += 1000;
             sounds |= Perfect;

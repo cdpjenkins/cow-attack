@@ -2,7 +2,7 @@
 
 A grinner is a yellow smiley face, like the ones that were everywhere around 1990. One shot pops it. But there are loads of them, and they all swarm straight at Mr Cow.
 
-Stages 1 and 2 are built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
+Stages 1 to 3 are built. To try it, run `./build/cow_attack --levels tests/grinners.txt`. The decisions come first, then what a trial showed, then a [plan in four stages](#plan).
 
 ## Decisions
 
@@ -40,7 +40,7 @@ With the real foe, which spares calves, and 30 starting in a ring round the fiel
 | 20 grinners | 13.5 ms | 0.7 ms | 21.4 ms | 35.6 ms |
 | Fast Food, for comparison | 15.9 ms | 0.6 ms | 16.3 ms | 32.7 ms |
 
-These are for the real foe, in stage 1. Each tick lasts 40 ms, so 30 at once is about 5 ms too slow to show every frame. The game still runs at full speed, but less smoothly until about ten have popped. A Falcon takes 17.7 ms for 30 in true colour, and shows every frame.
+These are for the real foe, in stage 1. Stage 3 made them [much faster](#stage-3-make-it-fast-on-an-ste-built). Each tick lasts 40 ms, so 30 at once is about 5 ms too slow to show every frame. The game still runs at full speed, but less smoothly until about ten have popped. A Falcon takes 17.7 ms for 30 in true colour, and shows every frame.
 
 ## How they work
 
@@ -64,13 +64,20 @@ These are for the real foe, in stage 1. Each tick lasts 40 ms, so 30 at once is 
 - The pop.
 - A dance floor: dull blue, purple and teal panels that keep the faces easy to see. They join the editor's palette in stage 4.
 
-### Stage 3: make it fast on an STE
+### Stage 3: make it fast on an STE (built)
 
-Measure after each step and keep only what helps.
+Every game still plays exactly as before. With 30 grinners on the screen:
 
-- **Rules:** find out where the 18 ms goes, and do less for foes as simple as these.
-- **Pre-shifted sprites:** this is the level to try them on. An 8 × 8 picture stored at all 16 shifts takes about 2 KB. Last time this saved 15 to 20% on each small sprite, so perhaps 2 or 3 ms here.
-- If it is still too slow, have fewer at once on the STE only as a last resort. Every machine plays the same game at present, and the tests rely on that.
+| Step | Rules | Foes drawn | Total |
+| --- | ---: | ---: | ---: |
+| Before | 17.7 ms | 13.6 ms | 44.7 ms |
+| Less repeated work | 10.8 ms | 11.2 ms | 35.4 ms |
+| Pre-shifted faces | 10.8 ms | 8.0 ms | 32.1 ms |
+
+In real play on the trial level, that is 21.0, 23.5 and then 23.9 frames a second. A Falcon went from 17.7 ms to 14.6 ms in true colour.
+
+- **Rules:** a run of grinners moves in one loop, and no time goes on looking for cans, grenades or snakes in a level without any.
+- **Pre-shifted faces:** the processor draws them all together, from copies already shifted to each of the 16 places. Setting up the blitter takes too long for anything so small. The copies take 9 KB of memory and are made when first needed, so the program hardly grows.
 
 ### Stage 4: the level
 

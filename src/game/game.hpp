@@ -133,12 +133,21 @@ struct Foe {
 // Any that appear later in the tick cannot touch anything until the next.
 struct Roll {
     Foe *list[maxFoes];
+    uint8_t slots[maxFoes]; // Where each one is in the game's own list
     int count = 0;
+    bool present[int(FoeType::Shard) + 1]{};
     explicit Roll(Foe (&foes)[maxFoes]) {
-        for (auto &f : foes)
-            if (f.alive)
+        int slot = 0;
+        for (auto &f : foes) {
+            if (f.alive) {
+                present[int(f.type)] = true;
+                slots[count] = slot;
                 list[count++] = &f;
+            }
+            ++slot;
+        }
     }
+    bool has(FoeType type) const { return present[int(type)]; }
     Foe *const *begin() const { return list; }
     Foe *const *end() const { return list + count; }
 };
@@ -266,7 +275,8 @@ struct Game {
     int girth() const; // Mr Cow's collision radius
     int enemies() const; // Not counting grenades
     int exposed() const;
-    Point nearest(Point p) const; // To Mr Cow, who can be on both sides of space at once
+    // To Mr Cow, who can be on both sides of space at once
+    Point nearest(Point p) const { return space ? around(p) : p; }
     // Subtracting pointers would divide a 32-bit number.
     int slotOf(const Foe &foe) const {
         return uint16_t(reinterpret_cast<const char *>(&foe) - reinterpret_cast<const char *>(foes)) /
@@ -280,6 +290,7 @@ struct Game {
     void say(Phrase phrase);
 
   private:
+    Point around(Point p) const;
     void resize(Cues cues);
     void fire();
     void moveCat();

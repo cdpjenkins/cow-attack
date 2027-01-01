@@ -32,7 +32,9 @@ inline constexpr Radii radii;
 constexpr int radius(FoeType type) { return radii.of[int(type)]; }
 // The corners of a triangle, where its pieces lie and the only ways it can go.
 constexpr Point corners[] = {{0, -1}, {-1, 1}, {1, 1}};
-void moveFoe(Foe &f, Game &game);
+void moveFoe(Foe &f, Game &game, int index);
+// Start with the nth foe. Return the number of the first that is not a grinner.
+int moveGrinners(const Roll &roll, int n, Game &game);
 inline uint32_t next(uint32_t &state) {
 #if defined(__mc68000__) && !defined(__mc68020__)
     // The same product from 16-bit halves

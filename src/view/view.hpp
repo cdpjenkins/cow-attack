@@ -75,6 +75,8 @@ template <int Colours> struct Surface {
     void keepHud(); // Leave the HUD alone on the next restore
     void init(uint16_t *buffer);
     void sprite(const Frame<Colours> &frame, Point pos);
+    // The same picture in many places
+    void crowd(const Frame<Colours> &frame, const Point *spots, int count);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
     // One pixel wide, or three with the glow
@@ -87,6 +89,14 @@ template <int Colours> struct Surface {
   private:
 #ifdef COW_STE
     void spritePart(const Frame<Colours> &frame, int x, int y);
+    // A picture up to 8 pixels wide and high, shifted ready for each place in a group. Every
+    // row has the pixels to keep and then the artwork, once for each group that it covers.
+    struct Shifted {
+        static constexpr int size = 8;
+        const uint16_t *source;
+        Pair narrow[size + 1][size][3], wide[16 - size - 1][size][6];
+    };
+    static const Shifted &shifted(const Frame<Colours> &frame);
 #endif
     void fill(int group, int y, int h, uint16_t mask, unsigned colour);
 };
@@ -108,6 +118,7 @@ template <> struct Surface<65536> {
     void keepHud(); // Leave the HUD alone on the next restore
     void init(uint16_t *buffer);
     void sprite(const Frame<65536> &frame, Point pos);
+    void crowd(const Frame<65536> &frame, const Point *spots, int count);
     void box(int x, int y, int w, int h, Ink ink);
     void text(int x, int y, const char *str, Ink ink, int size = 1);
     // One pixel wide, or three with the glow
