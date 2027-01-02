@@ -4,6 +4,8 @@ Space comes round once in every five levels, and gets harder each time. The late
 
 All five stages are built. Run `./build/cow_attack --level 14` to meet the saucers, or `./build/cow_attack --levels tests/saucers.txt` for four trial levels. The decisions come first, then how it all works, then a [plan in five stages](#plan).
 
+[A sun with gravity](sun.md) came later. It moved They Come in Peace to level 20 and took away one of its asteroids, so the level numbers below are out of date.
+
 ## Decisions
 
 1. Three new levels in space join [The Milky Way](cow-in-space.md), which makes four.

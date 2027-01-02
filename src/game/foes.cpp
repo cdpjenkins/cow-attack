@@ -332,7 +332,7 @@ void moveRock(Foe &f, Game &game) {
     constexpr Pace paces[] = {{15, 11}, {25, 21}, {40, 31}};
     const int size = int(f.type) - int(FoeType::Asteroid);
     ++f.gait;
-    while (!f.velocity.x && !f.velocity.y)
+    while (!f.wanderTicks && !f.velocity.x && !f.velocity.y)
         f.velocity = anyWay(game.random);
     if (!f.wanderTicks) {
         // It has a direction, but not yet a speed.
@@ -341,6 +341,8 @@ void moveRock(Foe &f, Game &game) {
     }
     if (f.rising)
         --f.rising;
+    if (game.sun)
+        fall(f.pos, f.velocity, f.grain);
     f.pos = wrap(f.pos + f.velocity, 16 >> size);
 }
 // A flying saucer crosses the screen, weaving up and down. A small one darts about. Each fires
@@ -370,7 +372,12 @@ void moveSaucer(Foe &f, Game &game) {
         } while (f.velocity.x == old.x && f.velocity.y == old.y);
         f.wanderTicks = 15 + remainder(next(game.random), 21);
     }
-    f.pos = wrap(f.pos + f.velocity, saucerMargin(f.type));
+    Point step = f.velocity;
+    // Climb or dive round the sun, whichever is shorter.
+    constexpr int berth = 16, swerve = 100;
+    if (game.sun && burns(f.pos, radius(f.type) + berth))
+        step.y = f.pos.y < sunSpot.y ? -stride(swerve) : stride(swerve);
+    f.pos = wrap(f.pos + step, saucerMargin(f.type));
     // Its lights only start to flash if it can fire. If it no longer can once they finish, they
     // will have to flash again.
     if (f.trigger > lightTicks + 1 || (f.trigger == lightTicks + 1 && game.ready(f))) {

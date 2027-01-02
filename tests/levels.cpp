@@ -38,17 +38,17 @@ static void refuse(const std::string &text, int line, std::string_view message) 
         ok = false;
     }
     // The standard levels are back.
-    CHECK(Game::levelCount() == 20);
+    CHECK(Game::levelCount() == 21);
 }
 static void change(std::string_view from, std::string_view to, int line, std::string_view message) {
     refuse(replaced(plain, from, to), line, message);
 }
 static void standardLevels(const std::string &text) {
-    CHECK(Game::levelCount() == 20);
+    CHECK(Game::levelCount() == 21);
     CHECK(std::string_view(levels().levels[0].name) == "Home Field");
-    CHECK(std::string_view(levels().levels[19].name) == "Final Iteration");
+    CHECK(std::string_view(levels().levels[20].name) == "Final Iteration");
     static LevelSet set;
-    CHECK(!read(text.data(), text.size(), set) && set.count == 20);
+    CHECK(!read(text.data(), text.size(), set) && set.count == 21);
     for (int i = 0; i < set.count; ++i)
         CHECK(!flaw(set.levels[i]));
 }

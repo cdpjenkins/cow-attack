@@ -418,6 +418,8 @@ template <int Colours> void Canvas<Colours>::render(const Game &g) {
     }
     if (grinners)
         this->crowd(*face, spots, grinners);
+    if (g.sun) // Asteroids sink into it. Its glow is part of the field, and ends where his jet cannot win.
+        sprite(*art::sun.sample(0, g.fieldAge), sunSpot.pixels());
     if (g.beam.ticks)
         drawBeam(g.beam);
     constexpr unsigned longestBurst =

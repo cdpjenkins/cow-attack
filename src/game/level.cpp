@@ -9,7 +9,7 @@ const char standard[] =
 #include "levels.inc"
     ;
 // One letter for each tile, in the order of Tile. Only whole cheeses can be placed.
-constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou123-+*~=";
+constexpr char tileLetters[] = ".,;:'`C   #%dbckpsmrgxltou123-+*~=                    ";
 static_assert(sizeof tileLetters == int(Tile::Count) + 1);
 // The tile for each character, or Count if there is none. Searching the letters for every
 // tile took an STE a third of the time it needs to read a file.
@@ -220,6 +220,9 @@ class Reader {
             } else if (same(key, "space")) {
                 once(level.space);
                 level.space = true;
+            } else if (same(key, "sun")) {
+                once(level.sun);
+                level.sun = true;
             } else if (same(key, "buried")) {
                 once(level.buried);
                 level.buried = number(mostBuried);
@@ -325,6 +328,27 @@ const char *flaw(const Level &level) {
             return "The grass, tea or laser is in a hedge";
     if (level.space && (level.grass || level.tea))
         return "Grass and tea need the ground beneath them";
+    if (level.sun) {
+        if (!level.space)
+            return "Only a level in space can have a sun";
+        // Everything must fit on the screen all the way round.
+        bool close = false, far = false;
+        const auto place = [&](Point p, int radius) {
+            constexpr int gap = 4;
+            close |= burns(p, radius + gap);
+            far |= !touches(p, sunSpot, height / 2 - radius);
+        };
+        place(level.cow, body);
+        for (int i = 0; i < level.calves; ++i)
+            place(level.herd[i], calfRadius);
+        for (int i = 0; i < level.foes; ++i)
+            if (isRock(level.threats[i].type))
+                place(level.threats[i].pos, radius(level.threats[i].type));
+        if (close || (level.laser && burns(level.laser, treatRadius)))
+            return "Something starts too close to the sun";
+        if (far)
+            return "Something starts too far from the sun to go round it";
+    }
     int sheep = 0, robots = 0, most = 0;
     bool zombies = level.buried;
     for (int i = 0; i < level.foes; ++i) {

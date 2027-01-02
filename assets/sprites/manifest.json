@@ -212,6 +212,11 @@
     "origin": [4, 4],
     "clips": {"pebble": [0, 8, 3, true]}
   },
+  "sun.png": {
+    "size": [32, 32],
+    "origin": [16, 16],
+    "clips": {"sun": [0, 6, 5, true]}
+  },
   "saucer.png": {
     "size": [24, 16],
     "origin": [12, 8],

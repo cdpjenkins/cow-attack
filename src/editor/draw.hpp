@@ -72,6 +72,7 @@ constexpr const char *keys[] = {
     "E                 ESTIMATE HOW HARD IT IS",
     "D                 DANGER CIRCLES",
     "X                 INTO SPACE OR BACK TO A FIELD",
+    "O                 ADD A SUN OR TAKE IT AWAY",
     "N                 NAME",
     "H                 HINT",
     "K                 COLOUR OF THE HINT",
@@ -88,7 +89,6 @@ constexpr const char *keys[] = {
     "COMMAND Z         UNDO   WITH SHIFT TO REDO",
     "COMMAND S         SAVE",
     "ESCAPE            QUIT",
-    "",
     "CONTROL ALSO WORKS INSTEAD OF COMMAND"};
 
 // The tile at a point of the tools' own field, or Count if there is none
@@ -171,6 +171,20 @@ template <int Colours> class EditorArt {
         still(game);
         show(memory, game);
 
+        if (level.sun) {
+            // Every orbit
+            const auto circle = [&](Point p) {
+                ring({width / 2, height / 2}, root(square(p - sunSpot)) / 16, Ink::Shadow);
+            };
+            circle(level.cow);
+            for (int i = 0; i < level.calves; ++i)
+                circle(level.herd[i]);
+            for (int i = 0; i < level.foes; ++i)
+                if (isRock(level.threats[i].type))
+                    circle(level.threats[i].pos);
+            if (danger)
+                ring({width / 2, height / 2}, sunRadius + body, Ink::Coral);
+        }
         // Mr Cow is hit when his middle crosses a circle.
         if (danger)
             for (int i = 0; i < level.foes; ++i) {
@@ -217,7 +231,8 @@ template <int Colours> class EditorArt {
             surface.box(32 + 4 * int(editor.typed.size()), 9, 1, 5, Ink::White);
 
         if (help) {
-            constexpr int rows = int(std::size(keys)), left = 40, top = 22, line = 7;
+            constexpr int rows = int(std::size(keys)), left = 40, top = 20, line = 7;
+            static_assert(top + line * rows + 11 <= height + hud);
             outline(left - 1, top - 1, width - 2 * left + 2, line * rows + 12, Ink::Mint);
             surface.box(left, top, width - 2 * left, line * rows + 10, Ink::Panel);
             for (int i = 0; i < rows; ++i)

@@ -340,6 +340,24 @@ def zap(t, noise):
     return tanh(2.2 * sin(phase + 1.8 * sin(.5 * phase))) * exp(-13 * t) + .2 * noise * exp(-90 * t)
 
 
+def sizzle():
+    # Something falls into the sun: a whoosh, then spitting that dies away.
+    rng = Random(61)
+    spits = [(.05 + .55 * rng.random() ** 1.4, rng.uniform(.4, 1.1)) for _ in range(38)]
+    low = last = 0
+
+    def render(t, noise):
+        nonlocal low, last
+        low += .12 * (noise - low)
+        hiss, last = noise - last, noise
+        value = 2.6 * low * min(1, t * 30) * exp(-7 * t) + .3 * hiss * exp(-4.5 * t)
+        for start, gain in spits:
+            if 0 <= t - start < .03:
+                value += gain * noise * exp(-260 * (t - start)) * exp(-1.5 * t)
+        return tanh(1.4 * value)
+    return render
+
+
 def warble(low, high, wobbles):
     # A note that slides up and down. The game repeats it, so it swells and fades each time.
     length = .8
@@ -400,6 +418,7 @@ if __name__ == '__main__':
     save('yowl', .82, yowl())
     save('pop', .1, pop)
     save('zap', .22, zap)
+    save('sizzle', .7, sizzle())
     save('warble', .8, warble(300, 430, 4))
     save('high_warble', .8, warble(560, 860, 6))
     save('splat', .62, splat())

@@ -109,6 +109,40 @@ inline Point wrap(Point p, int margin) {
     p.y += p.y < -edge ? down : p.y >= down - edge ? -down : 0;
     return p;
 }
+// The pull of the sun for each sixteenth of a pixel from it, in 1/16384 of a unit, at every
+// half pixel of distance. It gets weaker with the square of the distance.
+struct Gravity {
+    static constexpr int reach = 416, fraction = 14;
+    int16_t of[reach]{};
+    constexpr Gravity() {
+        for (int i = 0; i < reach; ++i) {
+            const int64_t n = 2 * i + 1, pull = 3221225472ll / (n * n * n);
+            of[i] = pull > INT16_MAX ? INT16_MAX : int16_t(pull);
+        }
+    }
+};
+inline constexpr Gravity gravity;
+// Let the sun pull on something for a tick.
+inline void fall(Point pos, Point &velocity, Grain &grain) {
+    const Point d = sunSpot - pos;
+    const int slot = root(square(d)) >> 3, pull = gravity.of[slot < Gravity::reach ? slot : Gravity::reach - 1];
+    constexpr int half = 1 << (Gravity::fraction - 1);
+    const auto add = [&](int distance, int &speed, int16_t &rest) {
+        const int total = rest + times(distance / 16, pull), whole = (total + half) >> Gravity::fraction;
+        speed += whole;
+        rest = total - (whole << Gravity::fraction);
+    };
+    add(d.x, velocity.x, grain.x);
+    add(d.y, velocity.y, grain.y);
+}
+// The speed that keeps something going round the sun in a circle, always the same way round
+inline Point orbit(Point pos) {
+    const Point d = pos - sunSpot;
+    const int distance = root(square(d));
+    // Right in the middle there is no orbit, and the sum would not fit.
+    return distance >= 4 ? stepTowards({-d.y, d.x}, root(quotient(201326592, distance))) : Point{};
+}
+inline bool burns(Point pos, int margin = 0) { return touches(pos, sunSpot, sunRadius + margin); }
 // Wander about, turning every so often: after two calm spells on average.
 inline void roam(Point &pos, Point &velocity, int &turns, int speed, int radius, uint32_t &rng,
                  int calm = hz) {

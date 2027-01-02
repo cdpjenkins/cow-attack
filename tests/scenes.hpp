@@ -291,14 +291,13 @@ template <typename Record> void showScenes(Record record) {
     record(g);
     g.tick({.enter = true});
     g.safe = 1000;
-    for (int i = 0; i < 2; ++i)
-        g.foes[i].alive = false;
+    g.foes[0].alive = false;
     for (int i = 1; i <= 215; ++i) {
         g.tick({});
         if (i == 20 || i == 30 || i == 215)
             record(g);
     }
-    Foe &saucer = g.foes[2], &small = g.foes[3];
+    Foe &saucer = g.foes[1], &small = g.foes[2];
     saucer.pos = at(4, 3);
     small.pos = at(200, 60);
     g.shots[0] = {small.pos, at(1, 0), true};
@@ -306,6 +305,22 @@ template <typename Record> void showScenes(Record record) {
     for (int i = 1; i <= 9; ++i) {
         g.tick({});
         if (i == 1 || i == 5 || i == 9)
+            record(g);
+    }
+    // Round the sun: in orbit, while an asteroid sinks into it and burns up
+    g.level = levelNamed("Here Comes the Sun");
+    g.load();
+    record(g);
+    g.tick({.enter = true});
+    g.safe = 1000;
+    for (int i = 0; i < 40; ++i)
+        g.tick({});
+    record(g);
+    g.foes[0].pos = sunSpot + at(18, -8);
+    g.foes[0].velocity = {};
+    for (int i = 1; i <= 12; ++i) {
+        g.tick({});
+        if (i == 2 || i == 12)
             record(g);
     }
     // Mr Cat runs from a dog, shoots, sits down to wash and is caught

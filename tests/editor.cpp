@@ -35,7 +35,7 @@ static void click(Editor &editor, int x, int y, bool right = false) {
 static void files(const std::string &standard) {
     // Each standard level is written just as it stands in the file.
     Document document;
-    CHECK(!parse(standard, document) && document.pages.size() == 20);
+    CHECK(!parse(standard, document) && document.pages.size() == 21);
     CHECK(document.text() == standard);
     for (const Page &page : document.pages)
         CHECK(page.source == page.clean);
@@ -367,6 +367,18 @@ static void estimates() {
         CHECK(!flaw(siege));
         const Estimate dodgy = run(siege);
         CHECK(dodgy.wins * 10 > dodgy.games * 9);
+        // It allows for the pull of a sun, and never falls in.
+        Level orbit = siege;
+        orbit.sun = true;
+        orbit.cow = {210, 92};
+        orbit.herd[0] = {135, 49};
+        orbit.herd[1] = {135, 135};
+        orbit.threats[0].pos = {160, 14};
+        orbit.threats[1].pos = {160, 170};
+        orbit.foes = 2;
+        CHECK(!flaw(orbit));
+        const Estimate round = run(orbit);
+        CHECK(round.wins * 100 >= round.games * 98);
     }
     CHECK(describe({4, 3, 1, 3 * 10 * hz}, {4, 2, 0, 0}) ==
           "Wins 75 in 100   Saves all 25 in 100   10 seconds   Was 50 and 0");
@@ -401,6 +413,28 @@ static void circles() {
             ++(std::abs(distance - 12) < 1 ? inner : std::abs(distance - 60) < 1 ? outer : other);
         }
     CHECK(inner > 15 && outer > 80 && !other);
+}
+// A sun needs space. It moves whatever could not go round it, and undoing it puts that back.
+static void suns(const std::string &standard) {
+    Editor editor;
+    CHECK(editor.open(store(standard)));
+    const std::string field = editor.text();
+    editor.shine();
+    CHECK(editor.text() == field && !editor.level().sun && !editor.message.empty());
+    editor.go(8); // The Milky Way, where Mr Cow starts in the middle
+    const std::string before = editor.text();
+    editor.shine();
+    CHECK(editor.level().sun && !flaw(editor.level()) && editor.level().cow.x > 160);
+    Document check;
+    CHECK(!parse(editor.text(), check) && check.pages[8].level.sun);
+    editor.undo();
+    CHECK(editor.text() == before && !editor.level().sun);
+    editor.redo();
+    editor.shine();
+    CHECK(!editor.level().sun && !flaw(editor.level()));
+    editor.shine();
+    editor.launch();
+    CHECK(!editor.level().sun && !editor.level().space);
 }
 // Moving a level into space leaves behind what cannot follow, and undoing it brings it back.
 static void space(const std::string &standard) {
@@ -476,7 +510,8 @@ static void monkey(const std::string &standard) {
     for (int round = 0; round < 12; ++round) {
         for (int i = 0; i < 180; ++i) {
             const int x = roll(360) - 20, y = roll(220) - 20;
-            switch (roll(18)) {
+            switch (roll(20)) {
+            case 18: editor.shine(); break;
             case 17:
                 if (!roll(4))
                     editor.launch();
@@ -531,6 +566,7 @@ int main(int argc, char **argv) {
     estimates();
     circles();
     space(standard);
+    suns(standard);
     monkey(standard);
     std::filesystem::remove_all(folder);
     return ok ? 0 : 1;
