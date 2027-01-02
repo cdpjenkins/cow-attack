@@ -557,6 +557,43 @@ void Editor::launch() {
     commit();
     message = l.space ? "This level is in space   Add some asteroids" : "This level is on a field again";
 }
+void Editor::shine() {
+    if (pressed)
+        return;
+    if (!level().space) {
+        message = "Only a level in space can have a sun";
+        return;
+    }
+    start();
+    Level &l = edited();
+    l.sun = !l.sun;
+    if (l.sun) {
+        // Move everything to where it can go round the sun and stay on the screen.
+        const auto fit = [](Spot &spot, int nearest, int furthest) {
+            if (!spot)
+                return;
+            const double x = spot.x - width / 2, y = spot.y - height / 2, away = std::hypot(x, y);
+            const double wanted = std::clamp(away, double(nearest), double(furthest));
+            if (wanted == away)
+                return;
+            spot = {int16_t(width / 2 + std::lround(away ? x * wanted / away : wanted)),
+                    int16_t(height / 2 + std::lround(away ? y * wanted / away : 0))};
+        };
+        constexpr int gap = 6;
+        const auto circle = [&](Spot &spot, int radius) {
+            fit(spot, sunRadius + radius + gap, height / 2 - radius - 1);
+        };
+        circle(l.cow, body);
+        for (int i = 0; i < l.calves; ++i)
+            circle(l.herd[i], calfRadius);
+        for (int i = 0; i < l.foes; ++i)
+            if (isRock(l.threats[i].type))
+                circle(l.threats[i].pos, radius(l.threats[i].type));
+        fit(l.laser, sunRadius + treatRadius + gap, width);
+    }
+    commit();
+    message = l.sun ? "The rings show each orbit" : "The sun has gone";
+}
 void Editor::recolourHint() {
     if (pressed)
         return;

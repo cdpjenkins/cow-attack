@@ -414,6 +414,28 @@ static void circles() {
         }
     CHECK(inner > 15 && outer > 80 && !other);
 }
+// A sun needs space. It moves whatever could not go round it, and undoing it puts that back.
+static void suns(const std::string &standard) {
+    Editor editor;
+    CHECK(editor.open(store(standard)));
+    const std::string field = editor.text();
+    editor.shine();
+    CHECK(editor.text() == field && !editor.level().sun && !editor.message.empty());
+    editor.go(8); // The Milky Way, where Mr Cow starts in the middle
+    const std::string before = editor.text();
+    editor.shine();
+    CHECK(editor.level().sun && !flaw(editor.level()) && editor.level().cow.x > 160);
+    Document check;
+    CHECK(!parse(editor.text(), check) && check.pages[8].level.sun);
+    editor.undo();
+    CHECK(editor.text() == before && !editor.level().sun);
+    editor.redo();
+    editor.shine();
+    CHECK(!editor.level().sun && !flaw(editor.level()));
+    editor.shine();
+    editor.launch();
+    CHECK(!editor.level().sun && !editor.level().space);
+}
 // Moving a level into space leaves behind what cannot follow, and undoing it brings it back.
 static void space(const std::string &standard) {
     Editor editor;
@@ -488,7 +510,8 @@ static void monkey(const std::string &standard) {
     for (int round = 0; round < 12; ++round) {
         for (int i = 0; i < 180; ++i) {
             const int x = roll(360) - 20, y = roll(220) - 20;
-            switch (roll(18)) {
+            switch (roll(20)) {
+            case 18: editor.shine(); break;
             case 17:
                 if (!roll(4))
                     editor.launch();
@@ -543,6 +566,7 @@ int main(int argc, char **argv) {
     estimates();
     circles();
     space(standard);
+    suns(standard);
     monkey(standard);
     std::filesystem::remove_all(folder);
     return ok ? 0 : 1;

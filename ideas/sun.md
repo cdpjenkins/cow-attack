@@ -2,7 +2,7 @@
 
 A sun in the middle of the screen pulls on everything that drifts. Mr Cow, the calves and the asteroids start in orbit round it, and bullets bend as they pass.
 
-Nothing here is built yet. The decisions come first, then how it all works, then a [plan in five stages](#plan).
+All five stages are built. Run `./build/cow_attack --level 17` to try the sun, or `./build/cow_attack --levels tests/sun.txt` for three trial levels. The decisions come first, then how it all works, then a [plan in five stages](#plan).
 
 ## Decisions
 
@@ -11,9 +11,7 @@ Nothing here is built yet. The decisions come first, then how it all works, then
 3. The sun comes first in a new, gentler level with only asteroids, and then in They Come in Peace.
 4. Close Encounters, where the saucers first appear, has no sun.
 
-### Still to decide
-
-These are my suggestions. Change any that you do not like.
+### Also settled
 
 - **Touching the sun** kills Mr Cow. An asteroid burns up and scores nothing.
 - **The sun stops every shot**, including the laser, so it is something to hide behind.
@@ -31,7 +29,7 @@ One more level makes 21. The new one goes between Second Summer of Love and Not 
 | 4 | One Small Steer | As now |
 | 9 | The Milky Way | As now |
 | 14 | Close Encounters | As now, with no sun |
-| 17 | Here Comes the Sun | The sun, two large asteroids and two calves |
+| 17 | Here Comes the Sun | The sun, one large asteroid and two calves. The trial had two asteroids, which was too difficult for a first meeting. |
 | 20 | They Come in Peace | The sun, one large asteroid instead of two, two calves and the same three saucers |
 | 21 | Final Iteration | As now |
 
@@ -39,7 +37,7 @@ Levels 1 to 16 keep their numbers. Not Slop and When the Cat's Away become 18 an
 
 ## The pull
 
-It gets weaker with the square of the distance, as real gravity does. These numbers come from a small simulation outside the game, and are where to start:
+It gets weaker with the square of the distance, as real gravity does. These numbers come from a small simulation outside the game, and the game uses the same strength:
 
 | Distance from the middle | Speed to stay in orbit | Once round | Pull |
 | ---: | ---: | ---: | ---: |
@@ -65,7 +63,7 @@ Plasma usually stops sooner than in this table, as it only reaches 112 pixels, s
 Everything goes round the same way. Until something is shot, nobody can hit anybody:
 
 - **Mr Cow and the calves** go round at 50 pixels from the middle, at the same speed. He has to change orbit to catch them, which is the first thing the level teaches.
-- **Large asteroids** go round at 78, on opposite sides. That leaves 10 pixels clear between them and Mr Cow, and just keeps them on the screen.
+- **Large asteroids** go round at 78. That leaves 10 pixels clear between them and Mr Cow, and just keeps them on the screen.
 
 Touching nothing is therefore safe, until the saucers arrive in They Come in Peace. That makes a kind start.
 
@@ -76,9 +74,19 @@ Touching nothing is therefore safe, until the saucers arrive in They Come in Pea
 - **Finer speeds:** positions count in 1/256 of a pixel, and so do speeds. Out at 78 pixels the pull adds only 8 of those each tick. Rounded to whole numbers, that orbit wandered between 77 and 97 pixels in the simulation. In steps of 1/16 as big, it stayed between 78 and 80. So each thing that drifts needs to remember a small remainder.
 - **Working it out:** a table of the pull at each distance, then two multiplications. That should suit an STE, and gives the same answer on every machine.
 - **Crossing an edge:** the pull is the same size on both sides and always towards the middle, so nothing jumps.
-- **Editor:** a key adds or removes the sun. It should show each orbit as a faint ring.
+- **Editor:** a key adds or removes the sun. It shows each orbit as a faint ring.
+
+## How it turned out
+
+- **Orbits** stay steady for two minutes: Mr Cow between 48.8 and 51.0 pixels from the middle, and large asteroids between 76.8 and 78.5.
+- **Asteroids** break up more gently near a sun. Of the medium pieces, 2% burn within 5 seconds and 34% within 30.
+- **The scripted player** wins Here Comes the Sun every time and saves every calf. In They Come in Peace it wins 96 times in 100 and saves every calf 83 times.
+- **The glow** is made of background tiles, and the sun itself is a sprite, so that it can churn.
+- **STE speed:** both levels run at 25 fps in recorded games.
 
 ## Things to watch
+
+These were the worries before it was built.
 
 - **The sun does the work.** In the simulation, pieces of a large asteroid flew off at the speeds they have now, added to the speed of its orbit. About 45% were in the sun within 5 seconds and over 90% within 30. Mr Cow could break the large ones and wait. Gentler explosions would keep more pieces in orbit. Scoring nothing for those that burn also helps.
 - **Chaos.** The screen is only 184 pixels high. Anything in a wide orbit leaves at the top and comes back at the bottom, and its path is then hard to predict.

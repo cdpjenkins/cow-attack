@@ -22,6 +22,7 @@ Pick a tile or a thing on the right, then use it on the field.
 | P | Play this level. Escape comes back to the editor. |
 | E | Estimate how hard the level is |
 | X | Move the level into space, or back to a field |
+| O | Add a sun to a level in space, or take it away |
 | D | Show or hide the danger circles |
 | N, H | Type the name or the hint. Enter keeps it and Escape does not. |
 | K | Change the colour of the hint |
@@ -124,6 +125,14 @@ The only foes are `asteroid`, `boulder` and `pebble`, which are the three sizes,
 Saucers are not there at the start. They come in one at a time, in the order that the file lists them: the first after five seconds, and each of the others eight seconds after the one before, or at once if nothing else is left. The position says how far down, and which side: the left if it is in the left half. The editor shows them there.
 
 In the editor, press **X** to move a level into space or back to a field. This gives it a new map and leaves behind anything that cannot follow. A single undo brings it all back.
+
+### A sun
+
+Add a line that says `sun` after `space` to put a sun in the middle of the screen, at 160 92. Mr Cow, calves and asteroids then start in orbit round it, all going the same way. The closer they are, the faster they go. The game refuses a level where anything starts too close to the sun, or too far out for its orbit to fit on the screen. Saucers can start anywhere.
+
+Things at the same distance keep the same distance apart, so a level is safe until somebody pushes or shoots. Large asteroids fit best at about 78 pixels from the middle, and Mr Cow and the calves at about 50.
+
+In the editor, press **O** to add a sun or take it away. Anything that could not go round it moves to where it can. Faint rings show the orbits, and with the danger circles on, a red one shows how close Mr Cow can get to the sun.
 
 ## The other lines
 

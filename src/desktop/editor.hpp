@@ -195,6 +195,9 @@ class EditorWindow {
         case SDLK_X:
             editor.launch();
             break;
+        case SDLK_O:
+            editor.shine();
+            break;
         case SDLK_S:
             editor.scatter();
             break;

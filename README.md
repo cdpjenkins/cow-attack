@@ -36,11 +36,13 @@ In **Three Is a Herd**, two Sierpinski triangles glide after Mr Cow, always towa
 
 In **Second Summer of Love**, thirty yellow grinners close in across a dance floor, half from each side. One shot pops one for 10 points, but a single touch kills Mr Cow. They ignore calves, which you can rescue from the middle of a swarm. Keep moving, and use the laser to pop a whole row.
 
+In **Here Comes the Sun**, a sun in the middle pulls on everything that drifts. Mr Cow, two calves and a large asteroid all start in orbit, so nothing hits anything until you push or shoot. Stay out of the glow, as inside it the pull is stronger than the jet, and touching the sun is deadly. Asteroids that fall in burn up and score nothing. The sun stops every shot, and plasma bends on its way past, but the laser stays straight.
+
 In **Not Slop -- Load Bearing**, a robot AI patrols the right-hand side. It says "THINKING..." and raises a hand, then lobs two slop grenades every four seconds, or three once its health is low. A flashing marker shows where each will land. After that, it rolls straight on as fast as Mr Cow walks, bouncing off the hedges. It explodes when it hits him, when it is shot or after two seconds. The brown slop flies up to 48 pixels and kills Mr Cow and calves alike. The AI takes 24 plasma shots and is worth 500 points, but grenades are worth nothing. Its own slop hurts it too, so shoot a grenade just as it is thrown.
 
 In **When the Cat's Away**, ten small rats and three giants overrun the field, among plenty of cheese. Mr Cat is the best answer to them, but two dogs and two snakes are after him. Without him, you will hardly ever save all three calves.
 
-In **They Come in Peace**, a flying saucer and two small ones turn up among the asteroids. Small saucers are faster, change direction suddenly and aim at where Mr Cow will be if he keeps drifting, so keep changing course. One shot destroys a small one, for 400 points.
+In **They Come in Peace**, a flying saucer and two small ones turn up around another sun, with one large asteroid. Saucers ignore its pull, but their bullets bend, and you can hide behind it. Small saucers are faster, change direction suddenly and aim at where Mr Cow will be if he keeps drifting, so keep changing course. One shot destroys a small one, for 400 points.
 
 In **Final Iteration**, the Mandelbrot monster creeps towards Mr Cow, crushing any calf in its way. It takes 24 plasma shots and is worth 500 points. Luring a sheep next to it before shooting does extra damage, and so does launching a can into it. A medium Sierpinski triangle keeps it company.
 
@@ -52,7 +54,7 @@ The [sprite guide](SPRITES.md) covers the original South Devon artwork, animatio
 
 A moo announces a new run and each level clear. A perfect rescue adds a cowbell fanfare. A slurp and a rising wobble mean tea, and a falling wobble means Mr Cow has shrunk again. A higher moo signals a rescue, while a bleat signals a calf lost to any enemy. Dogs also bark on a kill. Snakes hiss before striking and snap as they lunge. Nearby Stampeders share one gallop rhythm. The game can run silently if audio is unavailable.
 
-Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the hedges. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. The AI beeps as it thinks, clanks when hit and winds down when destroyed, and its grenades burst with a splat. Grinners go pop. A flying saucer warbles while it is about, and a small one higher. Mr Cat yowls if anything catches him. Grazing plays three crunches and stops on death, and a rat eating cheese, or a snake or Mr Cat eating a rat, plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
+Each plasma shot plays a short zap. Defeating a foe triggers an explosion, with a bigger bang for sheep and the Mandelbrot monster. A dull thud marks a hit that a foe survives. A shaken can rattles, hisses as it takes off and clanks off the hedges. Zombies groan as each wave breaks through the earth, and squelch when they fall. Glass cracks when a Sierpinski triangle splits and chimes when a shard breaks. A rat squeaks when it grows, and more deeply when it turns into a giant. The AI beeps as it thinks, clanks when hit and winds down when destroyed, and its grenades burst with a splat. Grinners go pop. A flying saucer warbles while it is about, and a small one higher. Anything that falls into the sun sizzles. Mr Cat yowls if anything catches him. Grazing plays three crunches and stops on death, and a rat eating cheese, or a snake or Mr Cat eating a rat, plays the same crunches. An ascending jingle confirms the extra life. A descending moo signals a lost life and a longer, lower moo signals game over.
 
 To regenerate all the derived WAVs from the original moo and synthesized tones, run `python3 tools/synthesize.py`. This optional step overwrites the synthesized masters.
 
@@ -71,7 +73,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 With a multi-configuration generator, look in the Release subdirectory. On macOS with a single-configuration Homebrew build, run `sh tools/package-macos.sh` to create `build/Cow Attack.app` with SDL bundled. This is an ad hoc signed local build.
 
-Pass `--level N` to start on a specific level (1–20). For example, start on Off the Lead with either command below.
+Pass `--level N` to start on a specific level (1–21). For example, start on Off the Lead with either command below.
 
 ```sh
 ./build/cow_attack --level 3
@@ -155,22 +157,22 @@ It has been started, played briefly and quit in Hatari with EmuTOS and TOS 1.06,
 
 | Scene | Rules | Sound | Drawing | Total | Presented fps | Game speed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Split Herd | 8.7 ms | 0.6 ms | 16.5 ms | 25.8 ms | 24.9 | 99% |
-| The Big Cheese | 7.5 ms | 1.9 ms | 19.8 ms | 29.2 ms | 22.6 | 99% |
-| Fast Food | 15.5 ms | 0.9 ms | 16.1 ms | 32.4 ms | 22.2 | 99% |
-| Grazing Dead | 12.9 ms | 3.1 ms | 22.6 ms | 38.5 ms | 12.1 | 99% |
-| Wave Rising | 19.8 ms | 3.2 ms | 18.0 ms | 40.9 ms | 12.6 | 99% |
-| Milky Way | 9.1 ms | 1.3 ms | 17.4 ms | 27.7 ms | 22.0 | 99% |
-| Saucers | 8.8 ms | 0.7 ms | 16.3 ms | 25.7 ms | 22.8 | 99% |
-| Cats and Dogs | 13.5 ms | 0.6 ms | 20.1 ms | 34.1 ms | 21.0 | 99% |
-| Three Is a Herd | 10.8 ms | 0.6 ms | 20.1 ms | 31.5 ms | 22.8 | 99% |
-| Second Summer | 10.8 ms | 0.6 ms | 18.6 ms | 30.0 ms | 21.8 | 99% |
-| Not Slop | 11.4 ms | 1.2 ms | 22.7 ms | 35.3 ms | 20.5 | 99% |
-| Cat's Away | 17.9 ms | 0.7 ms | 22.8 ms | 41.4 ms | 11.9 | 99% |
-| Final Iteration | 9.2 ms | 0.6 ms | 17.8 ms | 27.6 ms | 22.6 | 99% |
-| Stress Test | 14.2 ms | 4.1 ms | 31.4 ms | 49.6 ms | 12.6 | 99% |
+| Split Herd | 9.3 ms | 0.7 ms | 16.5 ms | 26.4 ms | 24.9 | 99% |
+| The Big Cheese | 7.7 ms | 2.0 ms | 19.8 ms | 29.5 ms | 22.6 | 99% |
+| Fast Food | 15.8 ms | 0.9 ms | 16.0 ms | 32.7 ms | 22.0 | 99% |
+| Grazing Dead | 12.8 ms | 3.1 ms | 22.5 ms | 38.5 ms | 12.1 | 99% |
+| Wave Rising | 19.9 ms | 3.2 ms | 18.0 ms | 41.0 ms | 12.6 | 99% |
+| Milky Way | 9.5 ms | 1.3 ms | 17.2 ms | 28.0 ms | 21.8 | 99% |
+| Saucers | 12.2 ms | 0.7 ms | 17.2 ms | 30.1 ms | 22.5 | 99% |
+| Cats and Dogs | 13.7 ms | 0.7 ms | 20.0 ms | 34.2 ms | 20.7 | 99% |
+| Three Is a Herd | 10.8 ms | 0.7 ms | 19.9 ms | 31.5 ms | 22.8 | 99% |
+| Second Summer | 11.2 ms | 0.7 ms | 18.5 ms | 30.4 ms | 21.6 | 99% |
+| Not Slop | 11.4 ms | 1.2 ms | 22.9 ms | 35.6 ms | 15.6 | 99% |
+| Cat's Away | 18.2 ms | 0.8 ms | 22.7 ms | 41.6 ms | 11.9 | 99% |
+| Final Iteration | 9.6 ms | 0.7 ms | 17.9 ms | 28.1 ms | 22.7 | 99% |
+| Stress Test | 15.9 ms | 4.2 ms | 32.1 ms | 52.2 ms | 8.4 | 99% |
 
-Final Iteration is about as busy as level 20 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Saucers has all three from They Come in Peace, with two bullets each and nine small asteroids. Stress Test is Final Iteration with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
+Final Iteration is about as busy as level 21 gets in real play. Milky Way has fifteen asteroids, as many as the scripted player ever leaves. Saucers has the sun and all three saucers from They Come in Peace, with two bullets each and nine small asteroids. Stress Test is Final Iteration with every shot and piece of shrapnel there is room for, which it hardly ever reaches. The totals for Split Herd, Grazing Dead, Wave Rising, Three Is a Herd and Stress Test began at 61, 127, 158, 112 and 110 ms. Halving the zombie crowd accounts for about 15 ms of the saving in Grazing Dead and 19 ms in Wave Rising. Wave Rising is a single tick, at most once every four seconds, that the profiler repeats without a break. About 5 ms of the saving in Three Is a Herd comes from a fairer test: the profiler used to make all 18 shards choose a direction at once, which real play never does.
 
 Real play is smoother than these scenes, which the profiler resets before every tick. Four recorded games averaged 24 to 25 fps on every level with a 50 Hz screen, except When the Cat's Away at 22. There, each tick lasts two refreshes, and the game normally shows a frame two refreshes after starting it, even if it is ready sooner. Showing quick frames early made movement uneven.
 
@@ -189,7 +191,7 @@ On macOS with Homebrew SDL 3 and CrossMiNT on PATH, run `sh tools/package-releas
 
 ## Verification
 
-The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all twenty levels via normal inputs from seed 3 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 715 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
+The game tests cover close calls, retries, calf wandering, both endings and scoring. The SDL smoke test uses dummy audio and video drivers. The replay test plays all 21 levels via normal inputs from seed 3 and writes checkpoints every eight ticks and at victory to `build/REPLAY.TXT`. CTest checks all 721 checkpoints against [the reference trace](tests/replay.expected), as well as victory, lives, score and restarts after both endings.
 
 After an intentional gameplay change, run `ctest --test-dir build -C Release -R replay --output-on-failure` and inspect the differences with `git diff --no-index tests/replay.expected build/REPLAY.TXT`. If the new behaviour is correct, copy the reviewed trace to `tests/replay.expected`, rerun the tests and commit the updated reference alongside the change.
 

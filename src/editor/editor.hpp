@@ -46,6 +46,7 @@ class Editor {
     void bury(int more);
     void recolourHint();
     void launch(); // Move this level into space, or back to a field
+    void shine();  // Add a sun to a level in space, or take it away
     void go(int pages);
     void insert(bool copy); // Add a level after this one: a copy of it, or a blank one
     void discard();         // Delete this level

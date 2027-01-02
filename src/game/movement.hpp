@@ -139,7 +139,8 @@ inline void fall(Point pos, Point &velocity, Grain &grain) {
 inline Point orbit(Point pos) {
     const Point d = pos - sunSpot;
     const int distance = root(square(d));
-    return distance ? stepTowards({-d.y, d.x}, root(quotient(201326592, distance))) : Point{};
+    // Right in the middle there is no orbit, and the sum would not fit.
+    return distance >= 4 ? stepTowards({-d.y, d.x}, root(quotient(201326592, distance))) : Point{};
 }
 inline bool burns(Point pos, int margin = 0) { return touches(pos, sunSpot, sunRadius + margin); }
 // Wander about, turning every so often: after two calm spells on average.
